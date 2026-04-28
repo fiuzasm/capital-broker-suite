@@ -698,17 +698,86 @@ export function NewLeadDialog({ open, onOpenChange }: Props) {
               </div>
             </div>
           )}
+
+          {step === 4 && (
+            <div className="space-y-4 animate-in fade-in-50 duration-200">
+              <div className="rounded-lg border border-emerald-500/30 bg-emerald-500/5 p-3 flex items-start gap-2">
+                <CheckCircle2 className="h-4 w-4 text-emerald-600 mt-0.5 shrink-0" />
+                <div className="text-sm">
+                  <p className="font-medium leading-tight">Lead criado com sucesso</p>
+                  <p className="text-[11px] text-muted-foreground mt-0.5">
+                    Agora você pode anexar documentos do cliente. Esse passo é opcional — você poderá enviar mais arquivos depois na ficha do lead.
+                  </p>
+                </div>
+              </div>
+
+              {/* Dropzone */}
+              <div
+                onDragOver={(e) => { e.preventDefault(); }}
+                onDrop={(e) => {
+                  e.preventDefault();
+                  if (uploading) return;
+                  addPendingFiles(e.dataTransfer.files);
+                }}
+                onClick={() => { if (!uploading) fileInputRef.current?.click(); }}
+                className={cn(
+                  "rounded-xl border-2 border-dashed border-border bg-muted/20 hover:bg-muted/40 transition-colors cursor-pointer p-6 text-center",
+                  uploading && "opacity-60 cursor-wait"
+                )}
+              >
+                <FileUp className="h-6 w-6 text-muted-foreground mx-auto mb-2" strokeWidth={1.5} />
+                <p className="text-sm font-medium">Clique para selecionar ou arraste arquivos aqui</p>
+                <p className="text-[11px] text-muted-foreground mt-1">PDF, imagens ou outros — você pode escolher vários ao mesmo tempo</p>
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  multiple
+                  className="hidden"
+                  onChange={(e) => { addPendingFiles(e.target.files); if (fileInputRef.current) fileInputRef.current.value = ""; }}
+                />
+              </div>
+
+              {pendingFiles.length > 0 && (
+                <div className="rounded-xl border border-border bg-card overflow-hidden">
+                  <div className="px-4 py-2.5 border-b border-border bg-muted/30 text-xs uppercase tracking-wider text-muted-foreground flex items-center justify-between">
+                    <span>{pendingFiles.length} arquivo(s) prontos para envio</span>
+                  </div>
+                  <ul className="divide-y divide-border/60 max-h-56 overflow-y-auto">
+                    {pendingFiles.map((f, i) => (
+                      <li key={`${f.name}-${i}`} className="px-4 py-2 flex items-center gap-3 text-sm">
+                        <Paperclip className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
+                        <div className="min-w-0 flex-1">
+                          <p className="truncate font-medium">{f.name}</p>
+                          <p className="text-[11px] text-muted-foreground">{(f.size / 1024).toFixed(1)} KB</p>
+                        </div>
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          className="h-7 w-7 p-0 text-muted-foreground hover:text-destructive"
+                          disabled={uploading}
+                          onClick={() => removePendingFile(i)}
+                          title="Remover da lista"
+                        >
+                          <X className="h-4 w-4" />
+                        </Button>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+            </div>
+          )}
         </div>
 
         {/* Footer */}
         <DialogFooter className="px-6 py-4 border-t border-border/60 bg-muted/20 flex-row sm:justify-between gap-2">
           <div className="flex items-center gap-2">
-            {step > 1 && (
+            {step > 1 && step < 4 && (
               <Button variant="ghost" size="sm" onClick={() => setStep(step - 1)}>
                 <ArrowLeft className="h-4 w-4 mr-1" /> Voltar
               </Button>
             )}
-            {(isFormDirty(form) || draftMeta) && (
+            {step < 4 && (isFormDirty(form) || draftMeta) && (
               <Button
                 variant="ghost"
                 size="sm"
@@ -721,16 +790,18 @@ export function NewLeadDialog({ open, onOpenChange }: Props) {
             )}
           </div>
           <div className="flex items-center gap-2">
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={saveAndClose}
-              disabled={!isFormDirty(form)}
-              title="Salvar como rascunho e fechar"
-            >
-              <Save className="h-4 w-4 mr-1" /> Salvar e fechar
-            </Button>
-            {step < 3 ? (
+            {step < 4 && (
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={saveAndClose}
+                disabled={!isFormDirty(form)}
+                title="Salvar como rascunho e fechar"
+              >
+                <Save className="h-4 w-4 mr-1" /> Salvar e fechar
+              </Button>
+            )}
+            {step < 3 && (
               <Button
                 size="sm"
                 disabled={step === 1 && !canNextStep1}
@@ -739,7 +810,8 @@ export function NewLeadDialog({ open, onOpenChange }: Props) {
               >
                 Continuar <ArrowRight className="h-4 w-4 ml-1" />
               </Button>
-            ) : (
+            )}
+            {step === 3 && (
               <Button
                 size="sm"
                 disabled={!canSubmit}
@@ -748,6 +820,30 @@ export function NewLeadDialog({ open, onOpenChange }: Props) {
               >
                 {create.isPending ? "Criando..." : (<>Criar lead <Check className="h-4 w-4 ml-1" /></>)}
               </Button>
+            )}
+            {step === 4 && (
+              <>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  disabled={uploading}
+                  onClick={() => finishAndGo(true)}
+                >
+                  Pular e abrir lead
+                </Button>
+                <Button
+                  size="sm"
+                  disabled={uploading}
+                  onClick={() => finishAndGo(false)}
+                  className="bg-gold text-gold-foreground hover:bg-gold/90 shadow-gold"
+                >
+                  {uploading ? (<><Loader2 className="h-4 w-4 mr-1 animate-spin" /> Enviando...</>) : (
+                    pendingFiles.length > 0
+                      ? <>Enviar {pendingFiles.length} e concluir <Check className="h-4 w-4 ml-1" /></>
+                      : <>Concluir <Check className="h-4 w-4 ml-1" /></>
+                  )}
+                </Button>
+              </>
             )}
           </div>
         </DialogFooter>
