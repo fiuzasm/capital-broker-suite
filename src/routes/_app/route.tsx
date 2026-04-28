@@ -12,15 +12,18 @@ import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/_app")({
   beforeLoad: async () => {
+    // A sessão Supabase fica em localStorage; durante SSR não existe.
+    // Só validamos no cliente para evitar redirect prematuro.
+    if (typeof window === "undefined") return;
     const { data: { session } } = await supabase.auth.getSession();
     if (!session) throw redirect({ to: "/login" });
-    // Bloqueia se a conta não estiver aprovada
-    const { data: profile } = await supabase
+    const { data: profile, error } = await supabase
       .from("profiles")
       .select("approval_status")
       .eq("id", session.user.id)
       .maybeSingle();
-    if (profile && profile.approval_status !== "approved") {
+    // Em caso de erro de rede, não deslogar — apenas seguir
+    if (!error && profile && profile.approval_status !== "approved") {
       await supabase.auth.signOut();
       throw redirect({ to: "/login" });
     }
