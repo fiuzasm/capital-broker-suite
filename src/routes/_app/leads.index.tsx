@@ -41,11 +41,12 @@ function LeadsPage() {
     <PageContainer>
       <PageHeader title="Leads" description={`${filtered.length} leads encontrados`}
         actions={
-          <Button className="gradient-primary text-primary-foreground shadow-elegant">
+          <Button onClick={() => setNewOpen(true)} className="gradient-primary text-primary-foreground shadow-elegant">
             <Plus className="h-4 w-4 mr-2" /> Novo Lead
           </Button>
         }
       />
+      <NewLeadDialog open={newOpen} onOpenChange={setNewOpen} />
 
       <Card className="p-4 mb-4 border-border/60 shadow-card">
         <div className="flex flex-col md:flex-row gap-3">
