@@ -55,7 +55,9 @@ type DocGroup = { doc_name: string; current: DocVersion; history: DocVersion[] }
 function LeadDetail() {
   const { id } = Route.useParams();
   const qc = useQueryClient();
-  const { user } = useAuth();
+  const { user, role } = useAuth();
+  const canBulkDownload = role === "admin" || role === "gerente";
+  const [downloadingZip, setDownloadingZip] = useState(false);
   const newFileInputRef = useRef<HTMLInputElement>(null);
   const replaceInputRef = useRef<HTMLInputElement>(null);
   const [uploading, setUploading] = useState(false);
