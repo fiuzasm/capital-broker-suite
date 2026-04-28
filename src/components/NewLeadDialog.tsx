@@ -251,6 +251,27 @@ export function NewLeadDialog({ open, onOpenChange }: Props) {
             </div>
           </DialogHeader>
 
+          {/* Banner de retomada de rascunho */}
+          {hasPendingDraft && draftMeta && (
+            <div className="mt-4 rounded-lg border border-gold/40 bg-gold/10 px-3 py-2.5 flex items-center gap-3 animate-in fade-in-50 slide-in-from-top-1">
+              <div className="h-8 w-8 rounded-md bg-gold/25 flex items-center justify-center shrink-0">
+                <FileClock className="h-4 w-4 text-gold-foreground" strokeWidth={1.75} />
+              </div>
+              <div className="flex-1 min-w-0">
+                <p className="text-sm font-medium leading-tight">Você tem um cadastro em andamento</p>
+                <p className="text-[11px] text-muted-foreground">Salvo {timeAgo(draftMeta.savedAt)} — deseja continuar de onde parou?</p>
+              </div>
+              <div className="flex items-center gap-1.5 shrink-0">
+                <Button size="sm" variant="ghost" className="h-8 px-2 text-muted-foreground hover:text-destructive" onClick={discardDraft}>
+                  <Trash2 className="h-3.5 w-3.5 mr-1" /> Descartar
+                </Button>
+                <Button size="sm" className="h-8 bg-gold text-gold-foreground hover:bg-gold/90" onClick={restoreDraft}>
+                  Continuar
+                </Button>
+              </div>
+            </div>
+          )}
+
           {/* Stepper */}
           <div className="mt-5 flex items-center gap-2">
             {STEPS.map((s, i) => {
