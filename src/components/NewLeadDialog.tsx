@@ -42,6 +42,7 @@ function parseCurrency(v: string): number | null {
 const initialForm = {
   client_name: "", phone: "", email: "", city: "",
   client_type: "PF" as "PF" | "PJ",
+  tax_id: "",
   property_value: "", desired_credit: "", monthly_income: "",
   broker_id: "" as string,
 };
@@ -56,7 +57,10 @@ function loadDraft(uid?: string): DraftPayload | null {
   try {
     const raw = window.localStorage.getItem(draftKey(uid));
     if (!raw) return null;
-    return JSON.parse(raw) as DraftPayload;
+    const parsed = JSON.parse(raw) as DraftPayload;
+    // backwards-compat: garante tax_id presente
+    parsed.form = { ...initialForm, ...parsed.form };
+    return parsed;
   } catch { return null; }
 }
 function saveDraft(uid: string | undefined, data: DraftPayload) {
@@ -71,7 +75,7 @@ function isFormDirty(f: typeof initialForm) {
   return (
     f.client_name.trim() !== "" || f.phone !== "" || f.email !== "" || f.city !== "" ||
     f.property_value !== "" || f.desired_credit !== "" || f.monthly_income !== "" ||
-    f.broker_id !== "" || f.client_type !== "PF"
+    f.broker_id !== "" || f.client_type !== "PF" || f.tax_id !== ""
   );
 }
 function timeAgo(ts: number) {
