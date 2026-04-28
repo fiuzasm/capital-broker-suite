@@ -1199,11 +1199,14 @@ export function NewLeadDialog({ open, onOpenChange }: Props) {
                     <Row label="Situação profissional" value={PROFESSIONAL_SITUATIONS.find((p) => p.v === form.professional_situation)?.label ?? form.professional_situation} />
                   )}
                   {form.occupation && <Row label="Ocupação" value={form.occupation} />}
-                  {form.operation_type && (
-                    <Row label="Operação" value={OPERATION_TYPES.find((o) => o.v === form.operation_type)?.label ?? form.operation_type} />
+                  {form.credit_purpose && (
+                    <Row label="Finalidade" value={CREDIT_PURPOSES.find((o) => o.v === form.credit_purpose)?.label ?? form.credit_purpose} />
                   )}
                   {form.property_type && <Row label="Tipo do imóvel" value={form.property_type} />}
                   <Row label="Situação imóvel" value={form.property_paid_off ? "Quitado" : "Alienado / Financiado"} />
+                  {!form.property_paid_off && !isCurrencyEmpty(form.property_remaining_balance) && (
+                    <Row label="Saldo devedor" value={form.property_remaining_balance} />
+                  )}
                   {form.property_cep && <Row label="CEP imóvel" value={form.property_cep} />}
                   {(form.property_street || form.property_number) && (
                     <Row label="Endereço" value={[form.property_street, form.property_number].filter(Boolean).join(", ")} />
