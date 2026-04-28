@@ -76,6 +76,27 @@ function UsersPage() {
     qc.invalidateQueries({ queryKey: ["admin-users"] });
   };
 
+  const approveUser = async (u: UserRow) => {
+    const { error } = await supabase.functions.invoke("admin-users", {
+      body: { action: "approve_user", user_id: u.id },
+    });
+    if (error) return toast.error(error.message);
+    toast.success(`${u.email} aprovado`);
+    qc.invalidateQueries({ queryKey: ["admin-users"] });
+  };
+
+  const rejectUser = async (u: UserRow) => {
+    if (!confirm(`Rejeitar acesso de "${u.email}"? O usuário não poderá entrar.`)) return;
+    const { error } = await supabase.functions.invoke("admin-users", {
+      body: { action: "reject_user", user_id: u.id },
+    });
+    if (error) return toast.error(error.message);
+    toast.success("Acesso rejeitado");
+    qc.invalidateQueries({ queryKey: ["admin-users"] });
+  };
+
+  const pendingUsers = users.filter((u) => u.approval_status === "pending");
+
   return (
     <PageContainer>
       <PageHeader
