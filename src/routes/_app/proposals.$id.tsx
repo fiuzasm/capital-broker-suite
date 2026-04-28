@@ -49,13 +49,13 @@ function ProposalDetail() {
   const ltv = lead.property_value ? (Number(lead.desired_credit) / Number(lead.property_value)) * 100 : 0;
 
   async function updateStatus(newStatus: string) {
-    const { error } = await supabase.from("leads").update({ status: newStatus }).eq("id", id);
+    const { error } = await supabase.from("leads").update({ status: newStatus as never }).eq("id", id);
     if (error) toast.error(error.message);
     else { toast.success("Status atualizado"); qc.invalidateQueries({ queryKey: ["proposal", id] }); }
   }
 
   async function updateDoc(docId: string, status: string) {
-    const { error } = await supabase.from("documents").update({ doc_status: status }).eq("id", docId);
+    const { error } = await supabase.from("documents").update({ doc_status: status as never }).eq("id", docId);
     if (error) toast.error(error.message);
     else { toast.success("Documento atualizado"); qc.invalidateQueries({ queryKey: ["proposal-docs", id] }); }
   }
