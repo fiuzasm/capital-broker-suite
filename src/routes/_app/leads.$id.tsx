@@ -66,7 +66,7 @@ function LeadDetail() {
   const qc = useQueryClient();
   const { user, role } = useAuth();
   const canBulkDownload = role === "admin" || role === "gerente";
-  const [downloadingZip, setDownloadingZip] = useState(false);
+  const [downloadingZip, setDownloadingZip] = useState<string | null>(null); // "__all__" ou nome da seção
   const newFileInputRef = useRef<HTMLInputElement>(null);
   const replaceInputRef = useRef<HTMLInputElement>(null);
   const [uploading, setUploading] = useState(false);
