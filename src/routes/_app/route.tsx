@@ -59,6 +59,17 @@ function AppLayout() {
   const navigate = useNavigate();
   const pathname = useRouterState({ select: (s) => s.location.pathname });
 
+  const [collapsed, setCollapsed] = useState<boolean>(() => {
+    if (typeof window === "undefined") return false;
+    return window.localStorage.getItem(SIDEBAR_STORAGE_KEY) === "1";
+  });
+
+  useEffect(() => {
+    if (typeof window !== "undefined") {
+      window.localStorage.setItem(SIDEBAR_STORAGE_KEY, collapsed ? "1" : "0");
+    }
+  }, [collapsed]);
+
   useEffect(() => {
     if (!loading && !user) navigate({ to: "/login" });
   }, [loading, user, navigate]);
@@ -70,75 +81,140 @@ function AppLayout() {
   const isAdminOrManager = role === "admin" || role === "gerente";
 
   return (
-    <div className="min-h-screen flex bg-background">
-      <aside className="w-64 gradient-sidebar text-sidebar-foreground flex flex-col border-r border-sidebar-border relative">
-        <div className="absolute inset-y-0 right-0 w-px bg-gradient-to-b from-transparent via-gold/30 to-transparent" aria-hidden />
+    <TooltipProvider delayDuration={200}>
+      <div className="min-h-screen flex bg-background">
+        <aside
+          className={cn(
+            "gradient-sidebar text-sidebar-foreground flex flex-col border-r border-sidebar-border relative transition-[width] duration-300 ease-out",
+            collapsed ? "w-[64px]" : "w-64",
+          )}
+        >
+          <div className="absolute inset-y-0 right-0 w-px bg-gradient-to-b from-transparent via-gold/30 to-transparent" aria-hidden />
 
-        {/* Brand */}
-        <div className="px-6 pt-7 pb-6">
-          <Link to="/dashboard" className="flex flex-col gap-2.5 group">
-            <BrandLogo variant="dark" className="h-7 group-hover:opacity-80 transition-opacity origin-left" />
-            <div className="text-[9.5px] text-muted-foreground tracking-[0.32em] uppercase font-semibold pl-px">
-              CRM · Private Banking
-            </div>
-          </Link>
-        </div>
+          {/* Toggle button — sempre visível, no canto superior direito */}
+          <button
+            type="button"
+            onClick={() => setCollapsed((c) => !c)}
+            aria-label={collapsed ? "Expandir menu" : "Minimizar menu"}
+            className="absolute -right-3 top-7 z-20 h-6 w-6 rounded-full bg-card border border-border shadow-card flex items-center justify-center text-muted-foreground hover:text-foreground hover:border-gold/50 hover:shadow-elegant transition-all"
+          >
+            {collapsed
+              ? <PanelLeftOpen className="h-3.5 w-3.5" strokeWidth={2} />
+              : <PanelLeftClose className="h-3.5 w-3.5" strokeWidth={2} />}
+          </button>
 
-        {/* Nav */}
-        <nav className="flex-1 overflow-y-auto px-3 pb-4 scrollbar-refined">
-          <div className="px-3 pb-2 text-[10px] uppercase tracking-[0.18em] text-muted-foreground/70 font-semibold">
-            Operação
+          {/* Brand */}
+          <div className={cn("pt-7 pb-6 transition-all", collapsed ? "px-3" : "px-6")}>
+            <Link to="/dashboard" className="flex flex-col gap-2.5 group">
+              {collapsed ? (
+                <div className="h-9 w-9 mx-auto rounded-lg bg-foreground text-background flex items-center justify-center font-bold text-[13px] tracking-tight group-hover:opacity-85 transition-opacity">
+                  FC
+                </div>
+              ) : (
+                <>
+                  <BrandLogo variant="dark" className="h-7 group-hover:opacity-80 transition-opacity origin-left" />
+                  <div className="text-[9.5px] text-muted-foreground tracking-[0.32em] uppercase font-semibold pl-px">
+                    CRM · Private Banking
+                  </div>
+                </>
+              )}
+            </Link>
           </div>
-          <div className="space-y-px">
-            {NAV.filter((i) => {
-              if (i.adminOnly) return role === "admin";
-              if (i.admin) return isAdminOrManager;
-              return true;
-            }).map((item) => {
-              const active = pathname === item.to || pathname.startsWith(item.to + "/");
-              const Icon = item.icon;
-              return (
-                <Link
-                  key={item.to}
-                  to={item.to}
-                  className={cn(
-                    "relative flex items-center gap-3 px-3 py-2 rounded-md text-[13px] font-medium transition-colors group",
-                    active
-                      ? "bg-gold/15 text-foreground"
-                      : "text-foreground/65 hover:bg-sidebar-accent/70 hover:text-foreground",
-                  )}
-                >
-                  {active && (
-                    <span className="absolute left-0 top-2 bottom-2 w-[2px] rounded-r-full bg-gold" aria-hidden />
-                  )}
-                  <Icon className={cn("h-[15px] w-[15px] flex-shrink-0 transition-colors", active ? "text-foreground" : "text-foreground/45 group-hover:text-foreground/80")} strokeWidth={1.75} />
-                  <span className="truncate">{item.label}</span>
-                </Link>
-              );
-            })}
-          </div>
-        </nav>
 
-        {/* User */}
-        <div className="p-3 border-t border-sidebar-border">
-          <div className="flex items-center gap-3 px-2.5 py-2 mb-1 rounded-md">
-            <div className="h-8 w-8 rounded-full bg-gold/20 ring-1 ring-gold/40 flex items-center justify-center text-foreground font-semibold text-[13px] flex-shrink-0">
-              {(user.email?.[0] ?? "?").toUpperCase()}
-            </div>
-            <div className="min-w-0 flex-1">
-              <div className="text-[12.5px] font-medium truncate text-foreground">{user.email}</div>
-              <div className="text-[9.5px] uppercase tracking-[0.18em] text-muted-foreground mt-0.5 font-semibold">{role}</div>
-            </div>
-          </div>
-          <Button onClick={signOut} variant="ghost" size="sm" className="w-full justify-start text-muted-foreground hover:bg-sidebar-accent hover:text-foreground text-[13px] font-medium h-8">
-            <LogOut className="h-3.5 w-3.5 mr-2" strokeWidth={1.75} /> Sair
-          </Button>
-        </div>
-      </aside>
+          {/* Nav */}
+          <nav className={cn("flex-1 overflow-y-auto pb-4 scrollbar-refined", collapsed ? "px-2" : "px-3")}>
+            {!collapsed && (
+              <div className="px-3 pb-2 text-[10px] uppercase tracking-[0.18em] text-muted-foreground/70 font-semibold">
+                Operação
+              </div>
+            )}
+            <div className="space-y-px">
+              {NAV.filter((i) => {
+                if (i.adminOnly) return role === "admin";
+                if (i.admin) return isAdminOrManager;
+                return true;
+              }).map((item) => {
+                const active = pathname === item.to || pathname.startsWith(item.to + "/");
+                const Icon = item.icon;
+                const linkEl = (
+                  <Link
+                    to={item.to}
+                    className={cn(
+                      "relative flex items-center gap-3 rounded-md text-[13px] font-medium transition-colors group",
+                      collapsed ? "justify-center px-2 py-2.5" : "px-3 py-2",
+                      active
+                        ? "bg-gold/15 text-foreground"
+                        : "text-foreground/65 hover:bg-sidebar-accent/70 hover:text-foreground",
+                    )}
+                  >
+                    {active && (
+                      <span className="absolute left-0 top-2 bottom-2 w-[2px] rounded-r-full bg-gold" aria-hidden />
+                    )}
+                    <Icon className={cn("h-[15px] w-[15px] flex-shrink-0 transition-colors", active ? "text-foreground" : "text-foreground/45 group-hover:text-foreground/80")} strokeWidth={1.75} />
+                    {!collapsed && <span className="truncate">{item.label}</span>}
+                  </Link>
+                );
 
-      <main className="flex-1 overflow-auto scrollbar-refined">
-        <Outlet />
-      </main>
-    </div>
+                if (collapsed) {
+                  return (
+                    <Tooltip key={item.to}>
+                      <TooltipTrigger asChild>{linkEl}</TooltipTrigger>
+                      <TooltipContent side="right" className="text-xs">{item.label}</TooltipContent>
+                    </Tooltip>
+                  );
+                }
+                return <div key={item.to}>{linkEl}</div>;
+              })}
+            </div>
+          </nav>
+
+          {/* User */}
+          <div className={cn("border-t border-sidebar-border", collapsed ? "p-2" : "p-3")}>
+            {collapsed ? (
+              <div className="flex flex-col items-center gap-1.5">
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <div className="h-8 w-8 rounded-full bg-gold/20 ring-1 ring-gold/40 flex items-center justify-center text-foreground font-semibold text-[13px] cursor-default">
+                      {(user.email?.[0] ?? "?").toUpperCase()}
+                    </div>
+                  </TooltipTrigger>
+                  <TooltipContent side="right" className="text-xs">
+                    <div className="font-medium">{user.email}</div>
+                    <div className="text-[10px] uppercase tracking-wider text-muted-foreground mt-0.5">{role}</div>
+                  </TooltipContent>
+                </Tooltip>
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <Button onClick={signOut} variant="ghost" size="icon" className="h-8 w-8 text-muted-foreground hover:bg-sidebar-accent hover:text-foreground">
+                      <LogOut className="h-3.5 w-3.5" strokeWidth={1.75} />
+                    </Button>
+                  </TooltipTrigger>
+                  <TooltipContent side="right" className="text-xs">Sair</TooltipContent>
+                </Tooltip>
+              </div>
+            ) : (
+              <>
+                <div className="flex items-center gap-3 px-2.5 py-2 mb-1 rounded-md">
+                  <div className="h-8 w-8 rounded-full bg-gold/20 ring-1 ring-gold/40 flex items-center justify-center text-foreground font-semibold text-[13px] flex-shrink-0">
+                    {(user.email?.[0] ?? "?").toUpperCase()}
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <div className="text-[12.5px] font-medium truncate text-foreground">{user.email}</div>
+                    <div className="text-[9.5px] uppercase tracking-[0.18em] text-muted-foreground mt-0.5 font-semibold">{role}</div>
+                  </div>
+                </div>
+                <Button onClick={signOut} variant="ghost" size="sm" className="w-full justify-start text-muted-foreground hover:bg-sidebar-accent hover:text-foreground text-[13px] font-medium h-8">
+                  <LogOut className="h-3.5 w-3.5 mr-2" strokeWidth={1.75} /> Sair
+                </Button>
+              </>
+            )}
+          </div>
+        </aside>
+
+        <main className="flex-1 overflow-auto scrollbar-refined">
+          <Outlet />
+        </main>
+      </div>
+    </TooltipProvider>
   );
 }
