@@ -22,6 +22,7 @@ import { Route as AppCommissionsRouteImport } from './routes/_app/commissions'
 import { Route as AppBrokersRouteImport } from './routes/_app/brokers'
 import { Route as AppProposalsIndexRouteImport } from './routes/_app/proposals.index'
 import { Route as AppProposalsIdRouteImport } from './routes/_app/proposals.$id'
+import { Route as AppLeadsIdRouteImport } from './routes/_app/leads.$id'
 
 const LoginRoute = LoginRouteImport.update({
   id: '/login',
@@ -87,6 +88,11 @@ const AppProposalsIdRoute = AppProposalsIdRouteImport.update({
   path: '/proposals/$id',
   getParentRoute: () => AppRouteRoute,
 } as any)
+const AppLeadsIdRoute = AppLeadsIdRouteImport.update({
+  id: '/$id',
+  path: '/$id',
+  getParentRoute: () => AppLeadsRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -95,10 +101,11 @@ export interface FileRoutesByFullPath {
   '/commissions': typeof AppCommissionsRoute
   '/dashboard': typeof AppDashboardRoute
   '/funnel': typeof AppFunnelRoute
-  '/leads': typeof AppLeadsRoute
+  '/leads': typeof AppLeadsRouteWithChildren
   '/messages': typeof AppMessagesRoute
   '/reports': typeof AppReportsRoute
   '/settings': typeof AppSettingsRoute
+  '/leads/$id': typeof AppLeadsIdRoute
   '/proposals/$id': typeof AppProposalsIdRoute
   '/proposals/': typeof AppProposalsIndexRoute
 }
@@ -109,10 +116,11 @@ export interface FileRoutesByTo {
   '/commissions': typeof AppCommissionsRoute
   '/dashboard': typeof AppDashboardRoute
   '/funnel': typeof AppFunnelRoute
-  '/leads': typeof AppLeadsRoute
+  '/leads': typeof AppLeadsRouteWithChildren
   '/messages': typeof AppMessagesRoute
   '/reports': typeof AppReportsRoute
   '/settings': typeof AppSettingsRoute
+  '/leads/$id': typeof AppLeadsIdRoute
   '/proposals/$id': typeof AppProposalsIdRoute
   '/proposals': typeof AppProposalsIndexRoute
 }
@@ -125,10 +133,11 @@ export interface FileRoutesById {
   '/_app/commissions': typeof AppCommissionsRoute
   '/_app/dashboard': typeof AppDashboardRoute
   '/_app/funnel': typeof AppFunnelRoute
-  '/_app/leads': typeof AppLeadsRoute
+  '/_app/leads': typeof AppLeadsRouteWithChildren
   '/_app/messages': typeof AppMessagesRoute
   '/_app/reports': typeof AppReportsRoute
   '/_app/settings': typeof AppSettingsRoute
+  '/_app/leads/$id': typeof AppLeadsIdRoute
   '/_app/proposals/$id': typeof AppProposalsIdRoute
   '/_app/proposals/': typeof AppProposalsIndexRoute
 }
@@ -145,6 +154,7 @@ export interface FileRouteTypes {
     | '/messages'
     | '/reports'
     | '/settings'
+    | '/leads/$id'
     | '/proposals/$id'
     | '/proposals/'
   fileRoutesByTo: FileRoutesByTo
@@ -159,6 +169,7 @@ export interface FileRouteTypes {
     | '/messages'
     | '/reports'
     | '/settings'
+    | '/leads/$id'
     | '/proposals/$id'
     | '/proposals'
   id:
@@ -174,6 +185,7 @@ export interface FileRouteTypes {
     | '/_app/messages'
     | '/_app/reports'
     | '/_app/settings'
+    | '/_app/leads/$id'
     | '/_app/proposals/$id'
     | '/_app/proposals/'
   fileRoutesById: FileRoutesById
@@ -277,15 +289,34 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppProposalsIdRouteImport
       parentRoute: typeof AppRouteRoute
     }
+    '/_app/leads/$id': {
+      id: '/_app/leads/$id'
+      path: '/$id'
+      fullPath: '/leads/$id'
+      preLoaderRoute: typeof AppLeadsIdRouteImport
+      parentRoute: typeof AppLeadsRoute
+    }
   }
 }
+
+interface AppLeadsRouteChildren {
+  AppLeadsIdRoute: typeof AppLeadsIdRoute
+}
+
+const AppLeadsRouteChildren: AppLeadsRouteChildren = {
+  AppLeadsIdRoute: AppLeadsIdRoute,
+}
+
+const AppLeadsRouteWithChildren = AppLeadsRoute._addFileChildren(
+  AppLeadsRouteChildren,
+)
 
 interface AppRouteRouteChildren {
   AppBrokersRoute: typeof AppBrokersRoute
   AppCommissionsRoute: typeof AppCommissionsRoute
   AppDashboardRoute: typeof AppDashboardRoute
   AppFunnelRoute: typeof AppFunnelRoute
-  AppLeadsRoute: typeof AppLeadsRoute
+  AppLeadsRoute: typeof AppLeadsRouteWithChildren
   AppMessagesRoute: typeof AppMessagesRoute
   AppReportsRoute: typeof AppReportsRoute
   AppSettingsRoute: typeof AppSettingsRoute
@@ -298,7 +329,7 @@ const AppRouteRouteChildren: AppRouteRouteChildren = {
   AppCommissionsRoute: AppCommissionsRoute,
   AppDashboardRoute: AppDashboardRoute,
   AppFunnelRoute: AppFunnelRoute,
-  AppLeadsRoute: AppLeadsRoute,
+  AppLeadsRoute: AppLeadsRouteWithChildren,
   AppMessagesRoute: AppMessagesRoute,
   AppReportsRoute: AppReportsRoute,
   AppSettingsRoute: AppSettingsRoute,

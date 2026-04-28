@@ -104,7 +104,7 @@ function LeadsPage() {
                   </td>
                   <td className="py-3 px-4"><StatusBadge status={l.status} /></td>
                   <td className="py-3 px-4 text-right">
-                    <Link to="/proposals/$id" params={{ id: l.id }}>
+                    <Link to="/leads/$id" params={{ id: l.id }}>
                       <Button size="sm" variant="ghost"><Eye className="h-4 w-4" /></Button>
                     </Link>
                   </td>
