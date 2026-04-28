@@ -2,14 +2,34 @@ import { ReactNode } from "react";
 import { cn } from "@/lib/utils";
 
 export function PageHeader({
-  title, description, actions, className,
-}: { title: string; description?: string; actions?: ReactNode; className?: string }) {
+  title,
+  description,
+  actions,
+  eyebrow,
+  className,
+}: {
+  title: string;
+  description?: string;
+  actions?: ReactNode;
+  eyebrow?: string;
+  className?: string;
+}) {
   return (
-    <div className={cn("relative flex items-start justify-between gap-4 mb-8 pb-5 border-b border-border/50", className)}>
-      <div className="absolute left-0 -bottom-px h-[2px] w-20 gradient-gold rounded-full" aria-hidden />
-      <div className="animate-float-up">
-        <h1 className="text-3xl md:text-4xl font-bold text-primary tracking-tight">{title}</h1>
-        {description && <p className="text-muted-foreground mt-1.5 text-sm md:text-base">{description}</p>}
+    <div className={cn("flex items-end justify-between gap-6 mb-10", className)}>
+      <div className="animate-float-up min-w-0">
+        {eyebrow && (
+          <div className="text-[10.5px] uppercase tracking-[0.22em] text-gold font-semibold mb-2">
+            {eyebrow}
+          </div>
+        )}
+        <h1 className="text-[28px] md:text-[34px] leading-[1.1] font-semibold text-foreground tracking-[-0.025em]">
+          {title}
+        </h1>
+        {description && (
+          <p className="text-muted-foreground mt-2 text-[14px] md:text-[15px] max-w-2xl leading-relaxed">
+            {description}
+          </p>
+        )}
       </div>
       {actions && <div className="flex items-center gap-2 flex-shrink-0">{actions}</div>}
     </div>
@@ -17,5 +37,9 @@ export function PageHeader({
 }
 
 export function PageContainer({ children, className }: { children: ReactNode; className?: string }) {
-  return <div className={cn("p-6 md:p-8 max-w-[1600px] mx-auto bg-mesh-soft min-h-full", className)}>{children}</div>;
+  return (
+    <div className={cn("p-8 md:p-10 lg:p-12 max-w-[1600px] mx-auto min-h-full", className)}>
+      {children}
+    </div>
+  );
 }
