@@ -386,7 +386,7 @@ function LeadDetail() {
         {/* === CHECKLIST + DOCUMENTOS === */}
         <TabsContent value="checklist" className="space-y-4">
           <Card className="p-5 border-border/60 shadow-card">
-            <div className="flex items-center justify-between mb-4">
+            <div className="flex items-center justify-between mb-4 gap-2 flex-wrap">
               <h3 className="font-semibold">Checklist Inteligente ({checklist.length} docs exigidos)</h3>
               <Button onClick={() => newFileInputRef.current?.click()} disabled={uploading}
                 className="gradient-primary text-primary-foreground shadow-elegant">
@@ -394,22 +394,36 @@ function LeadDetail() {
                 Anexar documento livre
               </Button>
             </div>
-            <p className="text-xs text-muted-foreground mb-4">Lista calculada automaticamente conforme tipo de cliente, estado civil, situação do imóvel e tipo de operação.</p>
-            <div className="space-y-2">
-              {checklist.map((req) => {
-                const has = uploadedNames.some((u) => u.toLowerCase().includes(req.doc_name.toLowerCase()) || req.doc_name.toLowerCase().includes(u.toLowerCase()));
+            <p className="text-xs text-muted-foreground mb-4">Lista calculada automaticamente conforme tipo de cliente, estado civil, situação do imóvel e tipo de operação. Organizada por seção.</p>
+            <div className="space-y-5">
+              {SECTIONS.map((section) => {
+                const items = checklist.filter((r) => sectionFor(r.doc_name) === section);
+                if (!items.length) return null;
                 return (
-                  <div key={req.doc_name} className={cn("flex items-center gap-3 p-3 rounded-lg border", has ? "bg-green-500/5 border-green-500/20" : "bg-amber-500/5 border-amber-500/20")}>
-                    {has ? <CheckCircle2 className="h-5 w-5 text-green-600 flex-shrink-0" /> : <XCircle className="h-5 w-5 text-amber-600 flex-shrink-0" />}
-                    <div className="flex-1 min-w-0">
-                      <div className="font-medium text-sm">{req.doc_name}</div>
-                      {req.description && <div className="text-xs text-muted-foreground">{req.description}</div>}
+                  <div key={section}>
+                    <div className="flex items-center gap-2 mb-2">
+                      <span className={cn("text-[11px] font-bold uppercase tracking-wider px-2 py-0.5 rounded border", SECTION_STYLE[section])}>{section}</span>
+                      <span className="text-xs text-muted-foreground">{items.length} {items.length === 1 ? "documento" : "documentos"}</span>
                     </div>
-                    {!has && (
-                      <Button size="sm" variant="outline" onClick={() => uploadForRequiredDoc(req.doc_name)}>
-                        <Upload className="h-3.5 w-3.5 mr-1" />Anexar
-                      </Button>
-                    )}
+                    <div className="space-y-2">
+                      {items.map((req) => {
+                        const has = uploadedNames.some((u) => u.toLowerCase().includes(req.doc_name.toLowerCase()) || req.doc_name.toLowerCase().includes(u.toLowerCase()));
+                        return (
+                          <div key={req.doc_name} className={cn("flex items-center gap-3 p-3 rounded-lg border", has ? "bg-green-500/5 border-green-500/20" : "bg-amber-500/5 border-amber-500/20")}>
+                            {has ? <CheckCircle2 className="h-5 w-5 text-green-600 flex-shrink-0" /> : <XCircle className="h-5 w-5 text-amber-600 flex-shrink-0" />}
+                            <div className="flex-1 min-w-0">
+                              <div className="font-medium text-sm">{req.doc_name}</div>
+                              {req.description && <div className="text-xs text-muted-foreground">{req.description}</div>}
+                            </div>
+                            {!has && (
+                              <Button size="sm" variant="outline" onClick={() => uploadForRequiredDoc(req.doc_name)}>
+                                <Upload className="h-3.5 w-3.5 mr-1" />Anexar
+                              </Button>
+                            )}
+                          </div>
+                        );
+                      })}
+                    </div>
                   </div>
                 );
               })}
@@ -417,51 +431,72 @@ function LeadDetail() {
           </Card>
 
           <Card className="p-5 border-border/60 shadow-card">
-            <h3 className="font-semibold mb-4">Documentos enviados ({groups.length})</h3>
+            <div className="flex items-center justify-between mb-4 gap-2 flex-wrap">
+              <h3 className="font-semibold">Documentos enviados ({groups.length})</h3>
+              {canBulkDownload && groups.length > 0 && (
+                <Button onClick={handleDownloadAll} disabled={downloadingZip} variant="outline" className="border-primary/30">
+                  {downloadingZip ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <Download className="h-4 w-4 mr-2" />}
+                  Baixar todos (ZIP)
+                </Button>
+              )}
+            </div>
             {docsLoading && <div className="text-sm text-muted-foreground py-4">Carregando...</div>}
             {!docsLoading && groups.length === 0 && (
               <div className="border-2 border-dashed rounded-lg py-8 text-center text-sm text-muted-foreground">Nenhum documento ainda</div>
             )}
-            <div className="space-y-2">
-              {groups.map((g) => {
-                const isOpen = expanded.has(g.doc_name);
-                const hasHistory = g.history.length > 0;
+            <div className="space-y-5">
+              {SECTIONS.map((section) => {
+                const items = groups.filter((g) => sectionFor(g.doc_name) === section);
+                if (!items.length) return null;
                 return (
-                  <div key={g.doc_name} className="rounded-lg border border-border/60">
-                    <div className="flex items-center gap-3 p-3 hover:bg-accent/40">
-                      <FileText className="h-4 w-4 text-primary flex-shrink-0" />
-                      <div className="flex-1 min-w-0">
-                        <div className="flex items-center gap-2">
-                          <span className="text-sm font-medium truncate">{g.doc_name}</span>
-                          <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-primary/10 text-primary">v{g.current.version}</span>
-                          {hasHistory && <span className="text-[10px] px-1.5 py-0.5 rounded bg-gold/15 text-gold">{g.history.length + 1} versões</span>}
-                        </div>
-                        <div className="text-xs text-muted-foreground">{fmtDate(g.current.created_at)}</div>
-                      </div>
-                      <Button size="sm" variant="ghost" onClick={() => handleDownload(g.current)}><Download className="h-4 w-4" /></Button>
-                      <Button size="sm" variant="ghost" onClick={() => { setReplacingDocName(g.doc_name); setTimeout(() => replaceInputRef.current?.click(), 0); }}><RefreshCw className="h-4 w-4" /></Button>
-                      {hasHistory && <Button size="sm" variant="ghost" onClick={() => setExpanded((s) => { const ns = new Set(s); ns.has(g.doc_name) ? ns.delete(g.doc_name) : ns.add(g.doc_name); return ns; })}>{isOpen ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}</Button>}
-                      <Button size="sm" variant="ghost" onClick={() => handleDeleteGroup(g)} className="text-destructive"><Trash2 className="h-4 w-4" /></Button>
+                  <div key={section}>
+                    <div className="flex items-center gap-2 mb-2">
+                      <span className={cn("text-[11px] font-bold uppercase tracking-wider px-2 py-0.5 rounded border", SECTION_STYLE[section])}>{section}</span>
+                      <span className="text-xs text-muted-foreground">{items.length} {items.length === 1 ? "arquivo" : "arquivos"}</span>
                     </div>
-                    {isOpen && hasHistory && (
-                      <div className="bg-secondary/30 border-t px-3 py-2">
-                        <div className="flex items-center gap-2 text-xs font-semibold text-muted-foreground mb-2"><History className="h-3 w-3" />Versões anteriores</div>
-                        {g.history.map((v) => (
-                          <div key={v.id} className="flex items-center gap-3 py-1.5 text-xs">
-                            <span className="font-bold w-8">v{v.version}</span>
-                            <span className="flex-1 truncate text-muted-foreground">{v.original_filename}</span>
-                            <span className="text-muted-foreground">{fmtDate(v.created_at)}</span>
-                            <Button size="sm" variant="ghost" className="h-6 w-6 p-0" onClick={() => handleDownload(v)}><Download className="h-3 w-3" /></Button>
+                    <div className="space-y-2">
+                      {items.map((g) => {
+                        const isOpen = expanded.has(g.doc_name);
+                        const hasHistory = g.history.length > 0;
+                        return (
+                          <div key={g.doc_name} className="rounded-lg border border-border/60">
+                            <div className="flex items-center gap-3 p-3 hover:bg-accent/40">
+                              <FileText className="h-4 w-4 text-primary flex-shrink-0" />
+                              <div className="flex-1 min-w-0">
+                                <div className="flex items-center gap-2">
+                                  <span className="text-sm font-medium truncate">{g.doc_name}</span>
+                                  <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-primary/10 text-primary">v{g.current.version}</span>
+                                  {hasHistory && <span className="text-[10px] px-1.5 py-0.5 rounded bg-gold/15 text-gold">{g.history.length + 1} versões</span>}
+                                </div>
+                                <div className="text-xs text-muted-foreground">{fmtDate(g.current.created_at)}</div>
+                              </div>
+                              <Button size="sm" variant="ghost" onClick={() => handleDownload(g.current)}><Download className="h-4 w-4" /></Button>
+                              <Button size="sm" variant="ghost" onClick={() => { setReplacingDocName(g.doc_name); setTimeout(() => replaceInputRef.current?.click(), 0); }}><RefreshCw className="h-4 w-4" /></Button>
+                              {hasHistory && <Button size="sm" variant="ghost" onClick={() => setExpanded((s) => { const ns = new Set(s); ns.has(g.doc_name) ? ns.delete(g.doc_name) : ns.add(g.doc_name); return ns; })}>{isOpen ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}</Button>}
+                              <Button size="sm" variant="ghost" onClick={() => handleDeleteGroup(g)} className="text-destructive"><Trash2 className="h-4 w-4" /></Button>
+                            </div>
+                            {isOpen && hasHistory && (
+                              <div className="bg-secondary/30 border-t px-3 py-2">
+                                <div className="flex items-center gap-2 text-xs font-semibold text-muted-foreground mb-2"><History className="h-3 w-3" />Versões anteriores</div>
+                                {g.history.map((v) => (
+                                  <div key={v.id} className="flex items-center gap-3 py-1.5 text-xs">
+                                    <span className="font-bold w-8">v{v.version}</span>
+                                    <span className="flex-1 truncate text-muted-foreground">{v.original_filename}</span>
+                                    <span className="text-muted-foreground">{fmtDate(v.created_at)}</span>
+                                    <Button size="sm" variant="ghost" className="h-6 w-6 p-0" onClick={() => handleDownload(v)}><Download className="h-3 w-3" /></Button>
+                                  </div>
+                                ))}
+                              </div>
+                            )}
                           </div>
-                        ))}
-                      </div>
-                    )}
+                        );
+                      })}
+                    </div>
                   </div>
                 );
               })}
             </div>
           </Card>
-        </TabsContent>
 
         {/* === BANCOS === */}
         <TabsContent value="banks">
