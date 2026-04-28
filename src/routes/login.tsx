@@ -23,35 +23,43 @@ function LoginPage() {
   async function handleLogin(e: FormEvent) {
     e.preventDefault();
     setLoading(true);
-    const { data, error } = await supabase.auth.signInWithPassword({ email, password });
-    if (error) {
+    try {
+      const { data, error } = await supabase.auth.signInWithPassword({ email, password });
+      if (error) {
+        toast.error("Falha no login", { description: error.message });
+        setLoading(false);
+        return;
+      }
+      // Verifica aprovação (não bloqueia em caso de erro de rede)
+      const { data: profile } = await supabase
+        .from("profiles")
+        .select("approval_status")
+        .eq("id", data.user.id)
+        .maybeSingle();
+      if (profile?.approval_status === "pending") {
+        await supabase.auth.signOut();
+        toast.warning("Conta aguardando aprovação", {
+          description: "Um administrador precisa aprovar seu acesso.",
+        });
+        setLoading(false);
+        return;
+      }
+      if (profile?.approval_status === "rejected") {
+        await supabase.auth.signOut();
+        toast.error("Acesso negado", {
+          description: "Sua conta foi recusada. Entre em contato com o administrador.",
+        });
+        setLoading(false);
+        return;
+      }
+      toast.success("Bem-vindo de volta!");
+      // Hard redirect garante que o guard rode com a sessão já persistida
+      window.location.href = "/dashboard";
+    } catch (err) {
+      console.error("[login] erro inesperado", err);
+      toast.error("Erro inesperado", { description: String(err) });
       setLoading(false);
-      toast.error("Falha no login", { description: error.message });
-      return;
     }
-    // Verifica aprovação
-    const { data: profile } = await supabase
-      .from("profiles")
-      .select("approval_status")
-      .eq("id", data.user.id)
-      .maybeSingle();
-    setLoading(false);
-    if (profile?.approval_status === "pending") {
-      await supabase.auth.signOut();
-      toast.warning("Conta aguardando aprovação", {
-        description: "Um administrador precisa aprovar seu acesso. Você será notificado.",
-      });
-      return;
-    }
-    if (profile?.approval_status === "rejected") {
-      await supabase.auth.signOut();
-      toast.error("Acesso negado", {
-        description: "Sua conta foi recusada. Entre em contato com o administrador.",
-      });
-      return;
-    }
-    toast.success("Bem-vindo de volta!");
-    navigate({ to: "/dashboard" });
   }
 
   async function handleSignup(e: FormEvent) {
