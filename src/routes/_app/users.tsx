@@ -84,7 +84,7 @@ function UsersPage() {
     });
     if (error) return toast.error(error.message);
     toast.success("Usuário removido");
-    qc.invalidateQueries({ queryKey: ["admin-users"] });
+    refreshAll();
   };
 
   const approveUser = async (u: UserRow) => {
@@ -92,7 +92,7 @@ function UsersPage() {
     const { error } = await supabase.rpc("admin_approve_user", { _target_user_id: u.id });
     if (error) return toast.error(error.message);
     toast.success(`${u.email} aprovado`);
-    qc.invalidateQueries({ queryKey: ["admin-users"] });
+    refreshAll();
   };
 
   const rejectUser = async (u: UserRow) => {
@@ -100,7 +100,7 @@ function UsersPage() {
     const { error } = await supabase.rpc("admin_reject_user", { _target_user_id: u.id });
     if (error) return toast.error(error.message);
     toast.success("Acesso rejeitado");
-    qc.invalidateQueries({ queryKey: ["admin-users"] });
+    refreshAll();
   };
 
   const pendingUsers = users.filter((u) => u.approval_status === "pending");
