@@ -16,25 +16,49 @@ export type Database = {
     Tables: {
       banks: {
         Row: {
+          accepted_client_types: string[] | null
+          accepted_products: string[] | null
+          accepted_property_types: string[] | null
           active: boolean
           created_at: string
           id: string
+          max_ltv: number | null
+          max_value: number | null
+          min_income: number | null
+          min_value: number | null
           name: string
           notes: string | null
+          observations: string | null
         }
         Insert: {
+          accepted_client_types?: string[] | null
+          accepted_products?: string[] | null
+          accepted_property_types?: string[] | null
           active?: boolean
           created_at?: string
           id?: string
+          max_ltv?: number | null
+          max_value?: number | null
+          min_income?: number | null
+          min_value?: number | null
           name: string
           notes?: string | null
+          observations?: string | null
         }
         Update: {
+          accepted_client_types?: string[] | null
+          accepted_products?: string[] | null
+          accepted_property_types?: string[] | null
           active?: boolean
           created_at?: string
           id?: string
+          max_ltv?: number | null
+          max_value?: number | null
+          min_income?: number | null
+          min_value?: number | null
           name?: string
           notes?: string | null
+          observations?: string | null
         }
         Relationships: []
       }
@@ -128,6 +152,86 @@ export type Database = {
           },
         ]
       }
+      contact_logs: {
+        Row: {
+          channel: string
+          created_at: string
+          created_by: string | null
+          direction: string
+          id: string
+          lead_id: string
+          next_contact_at: string | null
+          summary: string
+        }
+        Insert: {
+          channel: string
+          created_at?: string
+          created_by?: string | null
+          direction?: string
+          id?: string
+          lead_id: string
+          next_contact_at?: string | null
+          summary: string
+        }
+        Update: {
+          channel?: string
+          created_at?: string
+          created_by?: string | null
+          direction?: string
+          id?: string
+          lead_id?: string
+          next_contact_at?: string | null
+          summary?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "contact_logs_lead_id_fkey"
+            columns: ["lead_id"]
+            isOneToOne: false
+            referencedRelation: "leads"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      document_requirements: {
+        Row: {
+          active: boolean
+          client_type: string | null
+          created_at: string
+          description: string | null
+          doc_name: string
+          id: string
+          marital_status: string | null
+          operation_type: string | null
+          property_status: string | null
+          required: boolean
+        }
+        Insert: {
+          active?: boolean
+          client_type?: string | null
+          created_at?: string
+          description?: string | null
+          doc_name: string
+          id?: string
+          marital_status?: string | null
+          operation_type?: string | null
+          property_status?: string | null
+          required?: boolean
+        }
+        Update: {
+          active?: boolean
+          client_type?: string | null
+          created_at?: string
+          description?: string | null
+          doc_name?: string
+          id?: string
+          marital_status?: string | null
+          operation_type?: string | null
+          property_status?: string | null
+          required?: boolean
+        }
+        Relationships: []
+      }
       document_versions: {
         Row: {
           created_at: string
@@ -219,17 +323,30 @@ export type Database = {
           city: string | null
           client_name: string
           client_type: Database["public"]["Enums"]["client_type"]
+          commercial_defense: string | null
+          commercial_defense_generated_at: string | null
           contract_at: string | null
           created_at: string
+          credit_purpose: string | null
           desired_credit: number | null
+          docs_completion_percent: number | null
           email: string | null
           id: string
           internal_notes: string | null
+          internal_score: number | null
+          last_stage_change_at: string | null
+          loss_reason_id: string | null
+          ltv: number | null
+          marital_status: string | null
+          max_releasable: number | null
           monthly_income: number | null
+          operation_type: string | null
           origin: string | null
           paid_at: string | null
           phone: string | null
+          pre_analysis_status: string | null
           product_id: string | null
+          property_paid_off: boolean | null
           property_type: string | null
           property_value: number | null
           rejection_reason: string | null
@@ -243,17 +360,30 @@ export type Database = {
           city?: string | null
           client_name: string
           client_type?: Database["public"]["Enums"]["client_type"]
+          commercial_defense?: string | null
+          commercial_defense_generated_at?: string | null
           contract_at?: string | null
           created_at?: string
+          credit_purpose?: string | null
           desired_credit?: number | null
+          docs_completion_percent?: number | null
           email?: string | null
           id?: string
           internal_notes?: string | null
+          internal_score?: number | null
+          last_stage_change_at?: string | null
+          loss_reason_id?: string | null
+          ltv?: number | null
+          marital_status?: string | null
+          max_releasable?: number | null
           monthly_income?: number | null
+          operation_type?: string | null
           origin?: string | null
           paid_at?: string | null
           phone?: string | null
+          pre_analysis_status?: string | null
           product_id?: string | null
+          property_paid_off?: boolean | null
           property_type?: string | null
           property_value?: number | null
           rejection_reason?: string | null
@@ -267,17 +397,30 @@ export type Database = {
           city?: string | null
           client_name?: string
           client_type?: Database["public"]["Enums"]["client_type"]
+          commercial_defense?: string | null
+          commercial_defense_generated_at?: string | null
           contract_at?: string | null
           created_at?: string
+          credit_purpose?: string | null
           desired_credit?: number | null
+          docs_completion_percent?: number | null
           email?: string | null
           id?: string
           internal_notes?: string | null
+          internal_score?: number | null
+          last_stage_change_at?: string | null
+          loss_reason_id?: string | null
+          ltv?: number | null
+          marital_status?: string | null
+          max_releasable?: number | null
           monthly_income?: number | null
+          operation_type?: string | null
           origin?: string | null
           paid_at?: string | null
           phone?: string | null
+          pre_analysis_status?: string | null
           product_id?: string | null
+          property_paid_off?: boolean | null
           property_type?: string | null
           property_value?: number | null
           rejection_reason?: string | null
@@ -293,6 +436,30 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      loss_reasons: {
+        Row: {
+          active: boolean
+          category: string
+          created_at: string
+          id: string
+          label: string
+        }
+        Insert: {
+          active?: boolean
+          category?: string
+          created_at?: string
+          id?: string
+          label: string
+        }
+        Update: {
+          active?: boolean
+          category?: string
+          created_at?: string
+          id?: string
+          label?: string
+        }
+        Relationships: []
       }
       message_templates: {
         Row: {
@@ -403,6 +570,83 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: "proposal_history_lead_id_fkey"
+            columns: ["lead_id"]
+            isOneToOne: false
+            referencedRelation: "leads"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      stage_sla: {
+        Row: {
+          created_at: string
+          id: string
+          max_days: number
+          stage: string
+          warning_days: number
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          max_days: number
+          stage: string
+          warning_days: number
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          max_days?: number
+          stage?: string
+          warning_days?: number
+        }
+        Relationships: []
+      }
+      tasks: {
+        Row: {
+          assigned_to: string | null
+          completed_at: string | null
+          created_at: string
+          created_by: string | null
+          description: string | null
+          due_at: string | null
+          id: string
+          lead_id: string | null
+          priority: string
+          status: string
+          title: string
+          updated_at: string
+        }
+        Insert: {
+          assigned_to?: string | null
+          completed_at?: string | null
+          created_at?: string
+          created_by?: string | null
+          description?: string | null
+          due_at?: string | null
+          id?: string
+          lead_id?: string | null
+          priority?: string
+          status?: string
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          assigned_to?: string | null
+          completed_at?: string | null
+          created_at?: string
+          created_by?: string | null
+          description?: string | null
+          due_at?: string | null
+          id?: string
+          lead_id?: string | null
+          priority?: string
+          status?: string
+          title?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "tasks_lead_id_fkey"
             columns: ["lead_id"]
             isOneToOne: false
             referencedRelation: "leads"

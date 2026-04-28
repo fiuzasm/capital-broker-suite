@@ -13,14 +13,17 @@ import { Route as LoginRouteImport } from './routes/login'
 import { Route as AppRouteRouteImport } from './routes/_app/route'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AppUsersRouteImport } from './routes/_app/users'
+import { Route as AppTasksRouteImport } from './routes/_app/tasks'
 import { Route as AppSettingsRouteImport } from './routes/_app/settings'
 import { Route as AppReportsRouteImport } from './routes/_app/reports'
+import { Route as AppPendingRouteImport } from './routes/_app/pending'
 import { Route as AppMessagesRouteImport } from './routes/_app/messages'
 import { Route as AppLeadsRouteImport } from './routes/_app/leads'
 import { Route as AppFunnelRouteImport } from './routes/_app/funnel'
 import { Route as AppDashboardRouteImport } from './routes/_app/dashboard'
 import { Route as AppCommissionsRouteImport } from './routes/_app/commissions'
 import { Route as AppBrokersRouteImport } from './routes/_app/brokers'
+import { Route as AppBanksRouteImport } from './routes/_app/banks'
 import { Route as AppProposalsIndexRouteImport } from './routes/_app/proposals.index'
 import { Route as AppProposalsIdRouteImport } from './routes/_app/proposals.$id'
 import { Route as AppLeadsIdRouteImport } from './routes/_app/leads.$id'
@@ -44,6 +47,11 @@ const AppUsersRoute = AppUsersRouteImport.update({
   path: '/users',
   getParentRoute: () => AppRouteRoute,
 } as any)
+const AppTasksRoute = AppTasksRouteImport.update({
+  id: '/tasks',
+  path: '/tasks',
+  getParentRoute: () => AppRouteRoute,
+} as any)
 const AppSettingsRoute = AppSettingsRouteImport.update({
   id: '/settings',
   path: '/settings',
@@ -52,6 +60,11 @@ const AppSettingsRoute = AppSettingsRouteImport.update({
 const AppReportsRoute = AppReportsRouteImport.update({
   id: '/reports',
   path: '/reports',
+  getParentRoute: () => AppRouteRoute,
+} as any)
+const AppPendingRoute = AppPendingRouteImport.update({
+  id: '/pending',
+  path: '/pending',
   getParentRoute: () => AppRouteRoute,
 } as any)
 const AppMessagesRoute = AppMessagesRouteImport.update({
@@ -84,6 +97,11 @@ const AppBrokersRoute = AppBrokersRouteImport.update({
   path: '/brokers',
   getParentRoute: () => AppRouteRoute,
 } as any)
+const AppBanksRoute = AppBanksRouteImport.update({
+  id: '/banks',
+  path: '/banks',
+  getParentRoute: () => AppRouteRoute,
+} as any)
 const AppProposalsIndexRoute = AppProposalsIndexRouteImport.update({
   id: '/proposals/',
   path: '/proposals/',
@@ -103,14 +121,17 @@ const AppLeadsIdRoute = AppLeadsIdRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/login': typeof LoginRoute
+  '/banks': typeof AppBanksRoute
   '/brokers': typeof AppBrokersRoute
   '/commissions': typeof AppCommissionsRoute
   '/dashboard': typeof AppDashboardRoute
   '/funnel': typeof AppFunnelRoute
   '/leads': typeof AppLeadsRouteWithChildren
   '/messages': typeof AppMessagesRoute
+  '/pending': typeof AppPendingRoute
   '/reports': typeof AppReportsRoute
   '/settings': typeof AppSettingsRoute
+  '/tasks': typeof AppTasksRoute
   '/users': typeof AppUsersRoute
   '/leads/$id': typeof AppLeadsIdRoute
   '/proposals/$id': typeof AppProposalsIdRoute
@@ -119,14 +140,17 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/login': typeof LoginRoute
+  '/banks': typeof AppBanksRoute
   '/brokers': typeof AppBrokersRoute
   '/commissions': typeof AppCommissionsRoute
   '/dashboard': typeof AppDashboardRoute
   '/funnel': typeof AppFunnelRoute
   '/leads': typeof AppLeadsRouteWithChildren
   '/messages': typeof AppMessagesRoute
+  '/pending': typeof AppPendingRoute
   '/reports': typeof AppReportsRoute
   '/settings': typeof AppSettingsRoute
+  '/tasks': typeof AppTasksRoute
   '/users': typeof AppUsersRoute
   '/leads/$id': typeof AppLeadsIdRoute
   '/proposals/$id': typeof AppProposalsIdRoute
@@ -137,14 +161,17 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/_app': typeof AppRouteRouteWithChildren
   '/login': typeof LoginRoute
+  '/_app/banks': typeof AppBanksRoute
   '/_app/brokers': typeof AppBrokersRoute
   '/_app/commissions': typeof AppCommissionsRoute
   '/_app/dashboard': typeof AppDashboardRoute
   '/_app/funnel': typeof AppFunnelRoute
   '/_app/leads': typeof AppLeadsRouteWithChildren
   '/_app/messages': typeof AppMessagesRoute
+  '/_app/pending': typeof AppPendingRoute
   '/_app/reports': typeof AppReportsRoute
   '/_app/settings': typeof AppSettingsRoute
+  '/_app/tasks': typeof AppTasksRoute
   '/_app/users': typeof AppUsersRoute
   '/_app/leads/$id': typeof AppLeadsIdRoute
   '/_app/proposals/$id': typeof AppProposalsIdRoute
@@ -155,14 +182,17 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/login'
+    | '/banks'
     | '/brokers'
     | '/commissions'
     | '/dashboard'
     | '/funnel'
     | '/leads'
     | '/messages'
+    | '/pending'
     | '/reports'
     | '/settings'
+    | '/tasks'
     | '/users'
     | '/leads/$id'
     | '/proposals/$id'
@@ -171,14 +201,17 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/login'
+    | '/banks'
     | '/brokers'
     | '/commissions'
     | '/dashboard'
     | '/funnel'
     | '/leads'
     | '/messages'
+    | '/pending'
     | '/reports'
     | '/settings'
+    | '/tasks'
     | '/users'
     | '/leads/$id'
     | '/proposals/$id'
@@ -188,14 +221,17 @@ export interface FileRouteTypes {
     | '/'
     | '/_app'
     | '/login'
+    | '/_app/banks'
     | '/_app/brokers'
     | '/_app/commissions'
     | '/_app/dashboard'
     | '/_app/funnel'
     | '/_app/leads'
     | '/_app/messages'
+    | '/_app/pending'
     | '/_app/reports'
     | '/_app/settings'
+    | '/_app/tasks'
     | '/_app/users'
     | '/_app/leads/$id'
     | '/_app/proposals/$id'
@@ -238,6 +274,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppUsersRouteImport
       parentRoute: typeof AppRouteRoute
     }
+    '/_app/tasks': {
+      id: '/_app/tasks'
+      path: '/tasks'
+      fullPath: '/tasks'
+      preLoaderRoute: typeof AppTasksRouteImport
+      parentRoute: typeof AppRouteRoute
+    }
     '/_app/settings': {
       id: '/_app/settings'
       path: '/settings'
@@ -250,6 +293,13 @@ declare module '@tanstack/react-router' {
       path: '/reports'
       fullPath: '/reports'
       preLoaderRoute: typeof AppReportsRouteImport
+      parentRoute: typeof AppRouteRoute
+    }
+    '/_app/pending': {
+      id: '/_app/pending'
+      path: '/pending'
+      fullPath: '/pending'
+      preLoaderRoute: typeof AppPendingRouteImport
       parentRoute: typeof AppRouteRoute
     }
     '/_app/messages': {
@@ -294,6 +344,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppBrokersRouteImport
       parentRoute: typeof AppRouteRoute
     }
+    '/_app/banks': {
+      id: '/_app/banks'
+      path: '/banks'
+      fullPath: '/banks'
+      preLoaderRoute: typeof AppBanksRouteImport
+      parentRoute: typeof AppRouteRoute
+    }
     '/_app/proposals/': {
       id: '/_app/proposals/'
       path: '/proposals'
@@ -331,28 +388,34 @@ const AppLeadsRouteWithChildren = AppLeadsRoute._addFileChildren(
 )
 
 interface AppRouteRouteChildren {
+  AppBanksRoute: typeof AppBanksRoute
   AppBrokersRoute: typeof AppBrokersRoute
   AppCommissionsRoute: typeof AppCommissionsRoute
   AppDashboardRoute: typeof AppDashboardRoute
   AppFunnelRoute: typeof AppFunnelRoute
   AppLeadsRoute: typeof AppLeadsRouteWithChildren
   AppMessagesRoute: typeof AppMessagesRoute
+  AppPendingRoute: typeof AppPendingRoute
   AppReportsRoute: typeof AppReportsRoute
   AppSettingsRoute: typeof AppSettingsRoute
+  AppTasksRoute: typeof AppTasksRoute
   AppUsersRoute: typeof AppUsersRoute
   AppProposalsIdRoute: typeof AppProposalsIdRoute
   AppProposalsIndexRoute: typeof AppProposalsIndexRoute
 }
 
 const AppRouteRouteChildren: AppRouteRouteChildren = {
+  AppBanksRoute: AppBanksRoute,
   AppBrokersRoute: AppBrokersRoute,
   AppCommissionsRoute: AppCommissionsRoute,
   AppDashboardRoute: AppDashboardRoute,
   AppFunnelRoute: AppFunnelRoute,
   AppLeadsRoute: AppLeadsRouteWithChildren,
   AppMessagesRoute: AppMessagesRoute,
+  AppPendingRoute: AppPendingRoute,
   AppReportsRoute: AppReportsRoute,
   AppSettingsRoute: AppSettingsRoute,
+  AppTasksRoute: AppTasksRoute,
   AppUsersRoute: AppUsersRoute,
   AppProposalsIdRoute: AppProposalsIdRoute,
   AppProposalsIndexRoute: AppProposalsIndexRoute,
