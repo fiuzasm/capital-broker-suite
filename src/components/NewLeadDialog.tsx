@@ -400,6 +400,9 @@ export function NewLeadDialog({ open, onOpenChange }: Props) {
         broker_id = b?.id ?? null;
         if (!broker_id) throw new Error("Você não está vinculado a um corretor.");
       }
+      const isMarried = form.marital_status === "casado" || form.marital_status === "uniao_estavel";
+      const spouseTax = digitsOnly(form.spouse_tax_id).slice(0, 11);
+      const spouseTaxValid = spouseTax.length === 11 && validateTaxId(form.spouse_tax_id).isValid;
       const payload = {
         client_name: form.client_name.trim(),
         phone: form.phone || null,
@@ -407,6 +410,23 @@ export function NewLeadDialog({ open, onOpenChange }: Props) {
         city: form.city || null,
         client_type: form.client_type,
         tax_id: taxValidation.isValid ? taxValidation.digits : null,
+        marital_status: form.marital_status || null,
+        professional_situation: form.professional_situation || null,
+        occupation: form.occupation || null,
+        spouse_name: isMarried && form.spouse_name ? form.spouse_name.trim() : null,
+        spouse_tax_id: isMarried && spouseTaxValid ? spouseTax : null,
+        spouse_phone: isMarried && form.spouse_phone ? form.spouse_phone : null,
+        spouse_email: isMarried && form.spouse_email ? form.spouse_email : null,
+        property_type: form.property_type || null,
+        property_paid_off: form.property_paid_off,
+        operation_type: form.operation_type || null,
+        property_cep: form.property_cep ? form.property_cep.replace(/\D/g, "") : null,
+        property_street: form.property_street || null,
+        property_number: form.property_number || null,
+        property_complement: form.property_complement || null,
+        property_neighborhood: form.property_neighborhood || null,
+        property_city: form.property_city || null,
+        property_state: form.property_state || null,
         property_value: parseCurrency(form.property_value),
         desired_credit: parseCurrency(form.desired_credit),
         monthly_income: parseCurrency(form.monthly_income),
