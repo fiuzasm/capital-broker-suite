@@ -533,27 +533,51 @@ export function NewLeadDialog({ open, onOpenChange }: Props) {
   // ---- Upload de documentos (após criar o lead) ----
   const sanitize = (n: string) => n.replace(/[^\w.\-]+/g, "_");
 
-  const addPendingFiles = (files: FileList | File[] | null) => {
+  // Categorias visíveis conforme o perfil do lead atual
+  const visibleDocCategories = useMemo<DocCategory[]>(() => {
+    return DOC_CATEGORIES_BASE.filter((c) => {
+      if (c.forClientType && c.forClientType !== "both") {
+        if (c.forClientType !== form.client_type) return false;
+      }
+      if (c.conditional === "spouse" && !isMarried) return false;
+      if (c.conditional === "not_paid_off" && form.property_paid_off) return false;
+      return true;
+    });
+  }, [form.client_type, form.property_paid_off, isMarried]);
+
+  const totalPendingFiles = useMemo(
+    () => Object.values(pendingFiles).reduce((acc, arr) => acc + arr.length, 0),
+    [pendingFiles],
+  );
+
+  const addFilesToCategory = (categoryKey: string, files: FileList | File[] | null) => {
     if (!files) return;
     const arr = Array.from(files).filter(Boolean);
     if (!arr.length) return;
     setPendingFiles((prev) => {
-      // dedup por nome+tamanho
-      const seen = new Set(prev.map((f) => `${f.name}::${f.size}`));
-      const merged = [...prev];
+      const current = prev[categoryKey] ?? [];
+      const seen = new Set(current.map((f) => `${f.name}::${f.size}`));
+      const merged = [...current];
       for (const f of arr) {
         const k = `${f.name}::${f.size}`;
         if (!seen.has(k)) { merged.push(f); seen.add(k); }
       }
-      return merged;
+      return { ...prev, [categoryKey]: merged };
     });
   };
 
-  const removePendingFile = (idx: number) => {
-    setPendingFiles((prev) => prev.filter((_, i) => i !== idx));
+  const removeFileFromCategory = (categoryKey: string, idx: number) => {
+    setPendingFiles((prev) => {
+      const current = prev[categoryKey] ?? [];
+      const next = current.filter((_, i) => i !== idx);
+      const copy = { ...prev };
+      if (next.length === 0) delete copy[categoryKey];
+      else copy[categoryKey] = next;
+      return copy;
+    });
   };
 
-  async function uploadOneToLead(leadId: string, file: File) {
+  async function uploadOneToLead(leadId: string, file: File, docName: string) {
     const path = `${leadId}/${Date.now()}-${sanitize(file.name)}`;
     const { error: upErr } = await supabase.storage
       .from("lead-documents")
@@ -561,7 +585,7 @@ export function NewLeadDialog({ open, onOpenChange }: Props) {
     if (upErr) throw upErr;
     const { error: insErr } = await supabase.from("document_versions").insert({
       lead_id: leadId,
-      doc_name: file.name,
+      doc_name: docName,
       file_path: path,
       original_filename: file.name,
       version: 1,
@@ -578,13 +602,16 @@ export function NewLeadDialog({ open, onOpenChange }: Props) {
 
   const finishAndGo = async (skipUpload = false) => {
     if (!createdLeadId) return;
-    if (!skipUpload && pendingFiles.length > 0) {
+    if (!skipUpload && totalPendingFiles > 0) {
       setUploading(true);
       let ok = 0;
       try {
-        for (const f of pendingFiles) {
-          try { await uploadOneToLead(createdLeadId, f); ok++; }
-          catch (e: any) { toast.error(`Falha em ${f.name}`, { description: e.message }); }
+        for (const cat of visibleDocCategories) {
+          const files = pendingFiles[cat.key] ?? [];
+          for (const f of files) {
+            try { await uploadOneToLead(createdLeadId, f, cat.label); ok++; }
+            catch (e: any) { toast.error(`Falha em ${f.name}`, { description: e.message }); }
+          }
         }
         if (ok > 0) toast.success(`${ok} documento(s) enviado(s)`);
       } finally {
