@@ -149,7 +149,7 @@ function LoginPage() {
 
         <div className="w-full max-w-[420px] relative">
           <div className="lg:hidden flex justify-center mb-8">
-            <BrandLogo variant="dark" className="h-8" />
+            <BrandLogo variant="dark" className="h-6" />
           </div>
 
           <Card className="relative p-8 sm:p-10 shadow-lift border-border/60 ribbon-gold animate-float-up overflow-hidden bg-card/95 backdrop-blur">
