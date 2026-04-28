@@ -3,9 +3,9 @@ import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import {
-  LayoutDashboard, Users, UserCog, KanbanSquare, FileText,
+  LayoutDashboard, Users, UserCog, KanbanSquare,
   MessageSquare, DollarSign, BarChart3, Settings, LogOut, ShieldCheck,
-  AlertTriangle, CheckSquare, Building2, Calculator,
+  AlertTriangle, Building2, Calculator,
   PanelLeftClose, PanelLeftOpen,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
