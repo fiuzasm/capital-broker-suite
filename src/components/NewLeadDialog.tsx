@@ -1361,6 +1361,8 @@ export function NewLeadDialog({ open, onOpenChange }: Props) {
             )}
           </div>
         </DialogFooter>
+        </>
+        )}
       </DialogContent>
     </Dialog>
   );
