@@ -219,19 +219,35 @@ export function NewLeadDialog({ open, onOpenChange }: Props) {
   const canSubmit = canNextStep1 && !create.isPending;
 
   return (
-    <Dialog open={open} onOpenChange={(o) => { onOpenChange(o); if (!o) reset(); }}>
+    <Dialog open={open} onOpenChange={(o) => {
+      // Ao fechar com dados, autossalva como rascunho (não reseta — preserva em memória)
+      if (!o && isFormDirty(form)) {
+        const payload = { form, step, savedAt: Date.now() };
+        saveDraft(user?.id, payload);
+      }
+      onOpenChange(o);
+    }}>
       <DialogContent className="max-w-2xl p-0 gap-0 overflow-hidden">
         {/* Header */}
         <div className="px-6 pt-6 pb-4 border-b border-border/60 bg-gradient-to-b from-muted/30 to-transparent">
           <DialogHeader className="space-y-1">
-            <div className="flex items-center gap-2">
-              <div className="h-8 w-8 rounded-lg bg-gold/15 border border-gold/30 flex items-center justify-center">
-                <Sparkles className="h-4 w-4 text-gold-foreground" />
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <div className="h-8 w-8 rounded-lg bg-gold/15 border border-gold/30 flex items-center justify-center">
+                  <Sparkles className="h-4 w-4 text-gold-foreground" />
+                </div>
+                <div>
+                  <DialogTitle className="text-xl tracking-tight">Novo lead</DialogTitle>
+                  <DialogDescription className="text-xs">
+                    {resumed ? "Continuando rascunho salvo." : "Cadastre um cliente em poucos passos."}
+                  </DialogDescription>
+                </div>
               </div>
-              <div>
-                <DialogTitle className="text-xl tracking-tight">Novo lead</DialogTitle>
-                <DialogDescription className="text-xs">Cadastre um cliente em poucos passos.</DialogDescription>
-              </div>
+              {draftMeta && (
+                <span className="hidden sm:inline-flex items-center gap-1.5 text-[11px] text-muted-foreground bg-muted/60 border border-border rounded-full px-2.5 py-1">
+                  <Save className="h-3 w-3" /> Salvo {timeAgo(draftMeta.savedAt)}
+                </span>
+              )}
             </div>
           </DialogHeader>
 
