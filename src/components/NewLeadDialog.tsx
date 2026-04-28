@@ -232,6 +232,7 @@ export function NewLeadDialog({ open, onOpenChange }: Props) {
         email: form.email || null,
         city: form.city || null,
         client_type: form.client_type,
+        tax_id: taxValidation.isValid ? taxValidation.digits : null,
         property_value: parseCurrency(form.property_value),
         desired_credit: parseCurrency(form.desired_credit),
         monthly_income: parseCurrency(form.monthly_income),
@@ -254,7 +255,9 @@ export function NewLeadDialog({ open, onOpenChange }: Props) {
     onError: (e: any) => toast.error(e.message ?? "Erro ao criar lead"),
   });
 
-  const canNextStep1 = form.client_name.trim().length >= 3;
+  // Bloqueia avanço se documento foi preenchido mas é inválido
+  const taxIdOk = !form.tax_id || taxValidation.isValid;
+  const canNextStep1 = form.client_name.trim().length >= 3 && taxIdOk;
   const canSubmit = canNextStep1 && !create.isPending;
 
   return (
