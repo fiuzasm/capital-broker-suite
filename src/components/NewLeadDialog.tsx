@@ -207,6 +207,7 @@ export function NewLeadDialog({ open, onOpenChange }: Props) {
       toast.success("Lead criado com sucesso");
       qc.invalidateQueries({ queryKey: ["leads-list"] });
       qc.invalidateQueries({ queryKey: ["dashboard"] });
+      clearDraft(user?.id);
       onOpenChange(false);
       reset();
       navigate({ to: "/leads/$id", params: { id: data.id } });
