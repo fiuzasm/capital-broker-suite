@@ -110,11 +110,10 @@ function LoginPage() {
           backgroundSize: "44px 44px",
         }} aria-hidden />
         <div className="relative z-10 flex flex-col justify-between p-12 text-primary-foreground w-full">
-          <div className="flex items-center gap-3 animate-float-up">
-            <div className="h-12 w-12 rounded-xl gradient-gold flex items-center justify-center font-bold text-gold-foreground shadow-gold ring-1 ring-gold/40">FC</div>
-            <div>
-              <div className="font-bold text-lg leading-tight">Ferreira Costa</div>
-              <div className="text-xs text-gold tracking-[0.2em] uppercase">Capital</div>
+          <div className="flex flex-col gap-2 animate-float-up">
+            <BrandLogo variant="light" className="h-9" />
+            <div className="text-[11px] text-gold tracking-[0.3em] uppercase font-semibold pl-px">
+              Crédito com Garantia de Imóvel
             </div>
           </div>
 
