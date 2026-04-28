@@ -42,6 +42,15 @@ const SECTION_STYLE: Record<Section, string> = {
   "Empresa": "bg-blue-500/10 text-blue-700 border-blue-500/20",
   "Outros": "bg-muted text-muted-foreground border-border",
 };
+// Mostra o nome real (cliente/cônjuge) quando disponível, mantendo o rótulo da seção como contexto
+function sectionLabel(section: Section, lead: any): string {
+  if (section === "Cliente" && lead?.client_name) return lead.client_name;
+  if (section === "Cônjuge" && lead?.spouse_name) return lead.spouse_name;
+  return section;
+}
+function slugify(s: string) {
+  return (s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^\w\-]+/g, "_").replace(/^_+|_+$/g, "").slice(0, 60) || "documentos";
+}
 
 export const Route = createFileRoute("/_app/leads/$id")({ component: LeadDetail });
 
@@ -57,7 +66,7 @@ function LeadDetail() {
   const qc = useQueryClient();
   const { user, role } = useAuth();
   const canBulkDownload = role === "admin" || role === "gerente";
-  const [downloadingZip, setDownloadingZip] = useState(false);
+  const [downloadingZip, setDownloadingZip] = useState<string | null>(null); // "__all__" ou nome da seção
   const newFileInputRef = useRef<HTMLInputElement>(null);
   const replaceInputRef = useRef<HTMLInputElement>(null);
   const [uploading, setUploading] = useState(false);
@@ -188,15 +197,14 @@ function LeadDetail() {
     window.open(data.signedUrl, "_blank");
   };
 
-  // Baixa TODOS os documentos atuais em um ZIP organizado por seção
-  const handleDownloadAll = async () => {
-    if (!groups.length) return toast.info("Nenhum documento para baixar");
-    setDownloadingZip(true);
+  // Baixa um conjunto de documentos como ZIP organizado por seção (ou da seção informada)
+  const downloadZip = async (items: DocGroup[], opts: { key: string; zipName: string; flat?: boolean }) => {
+    if (!items.length) return toast.info("Nenhum documento para baixar");
+    setDownloadingZip(opts.key);
     try {
       const zip = new JSZip();
-      const clientSlug = (lead?.client_name ?? "lead").replace(/[^\w\-]+/g, "_").slice(0, 40);
       let ok = 0;
-      for (const g of groups) {
+      for (const g of items) {
         const v = g.current;
         const { data, error } = await supabase.storage.from("lead-documents")
           .createSignedUrl(v.file_path, 120);
@@ -204,10 +212,15 @@ function LeadDetail() {
         const res = await fetch(data.signedUrl);
         if (!res.ok) continue;
         const blob = await res.blob();
-        const section = sectionFor(g.doc_name);
         const ext = v.original_filename.includes(".") ? v.original_filename.split(".").pop() : "bin";
         const safeName = g.doc_name.replace(/[^\w\-\sÀ-ÿ]+/g, "_").trim();
-        zip.folder(section)!.file(`${safeName}.${ext}`, blob);
+        if (opts.flat) {
+          zip.file(`${safeName}.${ext}`, blob);
+        } else {
+          const section = sectionFor(g.doc_name);
+          const folderName = sectionLabel(section, lead);
+          zip.folder(folderName)!.file(`${safeName}.${ext}`, blob);
+        }
         ok++;
       }
       if (!ok) return toast.error("Não foi possível baixar os arquivos");
@@ -215,15 +228,27 @@ function LeadDetail() {
       const url = URL.createObjectURL(content);
       const a = document.createElement("a");
       a.href = url;
-      a.download = `documentos_${clientSlug}.zip`;
+      a.download = `${opts.zipName}.zip`;
       document.body.appendChild(a); a.click(); a.remove();
       URL.revokeObjectURL(url);
       toast.success(`${ok} documento(s) baixado(s)`);
     } catch (e: any) {
       toast.error(e?.message ?? "Erro ao gerar ZIP");
     } finally {
-      setDownloadingZip(false);
+      setDownloadingZip(null);
     }
+  };
+
+  const handleDownloadAll = () => {
+    const clientSlug = slugify(lead?.client_name ?? "lead");
+    return downloadZip(groups, { key: "__all__", zipName: `documentos_${clientSlug}` });
+  };
+
+  const handleDownloadSection = (section: Section) => {
+    const items = groups.filter((g) => sectionFor(g.doc_name) === section);
+    const clientSlug = slugify(lead?.client_name ?? "lead");
+    const sectionSlug = slugify(sectionLabel(section, lead));
+    return downloadZip(items, { key: section, zipName: `${clientSlug}_${sectionSlug}`, flat: true });
   };
 
   const handleDeleteGroup = async (group: DocGroup) => {
@@ -401,9 +426,10 @@ function LeadDetail() {
                 if (!items.length) return null;
                 return (
                   <div key={section}>
-                    <div className="flex items-center gap-2 mb-2">
+                    <div className="flex items-center gap-2 mb-2 flex-wrap">
                       <span className={cn("text-[11px] font-bold uppercase tracking-wider px-2 py-0.5 rounded border", SECTION_STYLE[section])}>{section}</span>
-                      <span className="text-xs text-muted-foreground">{items.length} {items.length === 1 ? "documento" : "documentos"}</span>
+                      <span className="text-sm font-medium text-foreground">{sectionLabel(section, lead)}</span>
+                      <span className="text-xs text-muted-foreground">· {items.length} {items.length === 1 ? "documento" : "documentos"}</span>
                     </div>
                     <div className="space-y-2">
                       {items.map((req) => {
@@ -434,8 +460,8 @@ function LeadDetail() {
             <div className="flex items-center justify-between mb-4 gap-2 flex-wrap">
               <h3 className="font-semibold">Documentos enviados ({groups.length})</h3>
               {canBulkDownload && groups.length > 0 && (
-                <Button onClick={handleDownloadAll} disabled={downloadingZip} variant="outline" className="border-primary/30">
-                  {downloadingZip ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <Download className="h-4 w-4 mr-2" />}
+                <Button onClick={handleDownloadAll} disabled={!!downloadingZip} variant="outline" className="border-primary/30">
+                  {downloadingZip === "__all__" ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <Download className="h-4 w-4 mr-2" />}
                   Baixar todos (ZIP)
                 </Button>
               )}
@@ -450,9 +476,25 @@ function LeadDetail() {
                 if (!items.length) return null;
                 return (
                   <div key={section}>
-                    <div className="flex items-center gap-2 mb-2">
+                    <div className="flex items-center gap-2 mb-2 flex-wrap">
                       <span className={cn("text-[11px] font-bold uppercase tracking-wider px-2 py-0.5 rounded border", SECTION_STYLE[section])}>{section}</span>
-                      <span className="text-xs text-muted-foreground">{items.length} {items.length === 1 ? "arquivo" : "arquivos"}</span>
+                      <span className="text-sm font-medium text-foreground">{sectionLabel(section, lead)}</span>
+                      <span className="text-xs text-muted-foreground">· {items.length} {items.length === 1 ? "arquivo" : "arquivos"}</span>
+                      {canBulkDownload && (
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          className="ml-auto h-7 text-xs text-primary hover:bg-primary/10"
+                          onClick={() => handleDownloadSection(section)}
+                          disabled={!!downloadingZip}
+                          title={`Baixar documentos de ${sectionLabel(section, lead)} em ZIP`}
+                        >
+                          {downloadingZip === section
+                            ? <Loader2 className="h-3.5 w-3.5 mr-1 animate-spin" />
+                            : <Download className="h-3.5 w-3.5 mr-1" />}
+                          Baixar seção
+                        </Button>
+                      )}
                     </div>
                     <div className="space-y-2">
                       {items.map((g) => {
