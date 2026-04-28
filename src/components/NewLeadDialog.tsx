@@ -630,6 +630,7 @@ export function NewLeadDialog({ open, onOpenChange }: Props) {
           )}
 
           {/* Stepper */}
+          {productSelected && (
           <div className="mt-5 flex items-center gap-2">
             {STEPS.map((s, i) => {
               const Icon = s.icon;
@@ -656,7 +657,66 @@ export function NewLeadDialog({ open, onOpenChange }: Props) {
               );
             })}
           </div>
+          )}
         </div>
+
+        {/* Product gate */}
+        {!productSelected && (
+          <div className="px-6 py-8">
+            <div className="text-center mb-6">
+              <h3 className="text-lg font-semibold tracking-tight">Qual produto deseja oferecer?</h3>
+              <p className="text-xs text-muted-foreground mt-1">Selecione a modalidade do empréstimo antes de cadastrar o cliente.</p>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 max-w-2xl mx-auto">
+              <button
+                type="button"
+                onClick={() => setProductSelected(true)}
+                className="group text-left rounded-xl border-2 border-gold bg-gold/5 hover:bg-gold/10 p-4 transition-all shadow-card"
+              >
+                <div className="h-10 w-10 rounded-lg bg-gold/20 border border-gold/40 flex items-center justify-center mb-3">
+                  <Home className="h-5 w-5 text-gold-foreground" strokeWidth={1.75} />
+                </div>
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-sm font-semibold">Home Equity</span>
+                  <span className="text-[10px] uppercase tracking-wide bg-gold text-gold-foreground px-1.5 py-0.5 rounded font-semibold">Disponível</span>
+                </div>
+                <p className="text-xs text-muted-foreground mt-1.5 leading-snug">Crédito com garantia de imóvel (CGI). Maiores valores e melhores taxas.</p>
+                <div className="mt-3 flex items-center gap-1 text-xs font-medium text-foreground group-hover:gap-2 transition-all">
+                  Continuar <ArrowRight className="h-3.5 w-3.5" />
+                </div>
+              </button>
+
+              <div className="rounded-xl border border-dashed border-border bg-muted/20 p-4 opacity-70 cursor-not-allowed">
+                <div className="h-10 w-10 rounded-lg bg-muted flex items-center justify-center mb-3">
+                  <Wallet className="h-5 w-5 text-muted-foreground" strokeWidth={1.75} />
+                </div>
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-sm font-medium">Crédito Pessoal</span>
+                  <span className="text-[10px] uppercase tracking-wide text-muted-foreground bg-muted px-1.5 py-0.5 rounded">Em breve</span>
+                </div>
+                <p className="text-xs text-muted-foreground mt-1.5 leading-snug">Empréstimo sem garantia, liberação rápida.</p>
+              </div>
+
+              <div className="rounded-xl border border-dashed border-border bg-muted/20 p-4 opacity-70 cursor-not-allowed">
+                <div className="h-10 w-10 rounded-lg bg-muted flex items-center justify-center mb-3">
+                  <Briefcase className="h-5 w-5 text-muted-foreground" strokeWidth={1.75} />
+                </div>
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-sm font-medium">Consignado</span>
+                  <span className="text-[10px] uppercase tracking-wide text-muted-foreground bg-muted px-1.5 py-0.5 rounded">Em breve</span>
+                </div>
+                <p className="text-xs text-muted-foreground mt-1.5 leading-snug">Desconto direto em folha de pagamento.</p>
+              </div>
+            </div>
+            <p className="text-center text-[11px] text-muted-foreground mt-6">
+              No momento operamos exclusivamente com <strong className="text-foreground">Home Equity</strong>.
+            </p>
+          </div>
+        )}
+
+        {productSelected && (
+        <>
+
 
         {/* Body */}
         <div className="px-6 py-6 max-h-[60vh] overflow-y-auto">
