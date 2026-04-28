@@ -10,8 +10,9 @@ import { PageContainer, PageHeader } from "@/components/PageHeader";
 import { Card } from "@/components/ui/card";
 import { fmtBRL, STATUS_LABELS, STATUS_ORDER } from "@/lib/format";
 import { toast } from "sonner";
-import { GripVertical } from "lucide-react";
+import { GripVertical, Lock } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { useAuth } from "@/hooks/useAuth";
 
 export const Route = createFileRoute("/_app/funnel")({ component: FunnelPage });
 
@@ -22,6 +23,8 @@ type Lead = {
 
 function FunnelPage() {
   const qc = useQueryClient();
+  const { role } = useAuth();
+  const canEdit = role === "admin" || role === "gerente";
   const [activeId, setActiveId] = useState<string | null>(null);
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 5 } }));
 
@@ -38,6 +41,7 @@ function FunnelPage() {
 
   async function onDragEnd(e: DragEndEvent) {
     setActiveId(null);
+    if (!canEdit) return;
     const { active, over } = e;
     if (!over) return;
     const newStatus = String(over.id);
@@ -59,25 +63,41 @@ function FunnelPage() {
 
   const activeLead = leads.find((l) => l.id === activeId);
 
+  const description = canEdit
+    ? "Arraste os cards entre as etapas para atualizar o status"
+    : "Acompanhe a evolução dos leads pelas etapas. Apenas administradores podem mover cards.";
+
   return (
     <PageContainer className="max-w-none">
-      <PageHeader title="Funil Comercial" description="Arraste os cards entre as etapas para atualizar o status" />
+      <PageHeader
+        title="Funil Comercial"
+        description={description}
+        actions={!canEdit ? (
+          <span className="inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1 rounded-full bg-muted text-muted-foreground border border-border">
+            <Lock className="h-3 w-3" /> Somente leitura
+          </span>
+        ) : undefined}
+      />
 
-      <DndContext sensors={sensors} onDragStart={(e: DragStartEvent) => setActiveId(String(e.active.id))} onDragEnd={onDragEnd}>
+      <DndContext
+        sensors={sensors}
+        onDragStart={(e: DragStartEvent) => { if (canEdit) setActiveId(String(e.active.id)); }}
+        onDragEnd={onDragEnd}
+      >
         <div className="flex gap-4 overflow-x-auto pb-4 -mx-2 px-2">
           {STATUS_ORDER.map((status) => {
             const colLeads = leads.filter((l) => l.status === status);
             const total = colLeads.reduce((s, l) => s + Number(l.desired_credit || 0), 0);
             return (
-              <KanbanColumn key={status} status={status} count={colLeads.length} total={total}>
-                {colLeads.map((l) => <KanbanCard key={l.id} lead={l} />)}
+              <KanbanColumn key={status} status={status} count={colLeads.length} total={total} canEdit={canEdit}>
+                {colLeads.map((l) => <KanbanCard key={l.id} lead={l} canEdit={canEdit} />)}
               </KanbanColumn>
             );
           })}
         </div>
 
         <DragOverlay>
-          {activeLead && <KanbanCard lead={activeLead} dragging />}
+          {activeLead && canEdit && <KanbanCard lead={activeLead} canEdit dragging />}
         </DragOverlay>
       </DndContext>
     </PageContainer>
@@ -85,13 +105,13 @@ function FunnelPage() {
 }
 
 function KanbanColumn({
-  status, children, count, total,
-}: { status: string; children: React.ReactNode; count: number; total: number }) {
-  const { setNodeRef, isOver } = useDroppable({ id: status });
+  status, children, count, total, canEdit,
+}: { status: string; children: React.ReactNode; count: number; total: number; canEdit: boolean }) {
+  const { setNodeRef, isOver } = useDroppable({ id: status, disabled: !canEdit });
   return (
     <div ref={setNodeRef} className={cn(
       "w-[300px] flex-shrink-0 rounded-lg border-2 transition-all",
-      isOver ? "border-gold bg-gold/5" : "border-transparent bg-secondary/40",
+      isOver && canEdit ? "border-gold bg-gold/5" : "border-transparent bg-secondary/40",
     )}>
       <div className="p-3 border-b bg-card rounded-t-lg sticky top-0">
         <div className="flex items-center justify-between mb-1">
@@ -105,15 +125,16 @@ function KanbanColumn({
   );
 }
 
-function KanbanCard({ lead, dragging }: { lead: Lead; dragging?: boolean }) {
-  const { attributes, listeners, setNodeRef, isDragging } = useDraggable({ id: lead.id });
+function KanbanCard({ lead, dragging, canEdit }: { lead: Lead; dragging?: boolean; canEdit: boolean }) {
+  const { attributes, listeners, setNodeRef, isDragging } = useDraggable({ id: lead.id, disabled: !canEdit });
   return (
     <Card
       ref={setNodeRef}
-      {...attributes}
-      {...listeners}
+      {...(canEdit ? attributes : {})}
+      {...(canEdit ? listeners : {})}
       className={cn(
-        "p-3 cursor-grab active:cursor-grabbing border-border/60 hover:shadow-elegant hover:border-gold/50 transition-all bg-card",
+        "p-3 border-border/60 hover:shadow-elegant hover:border-gold/50 transition-all bg-card",
+        canEdit ? "cursor-grab active:cursor-grabbing" : "cursor-default",
         (isDragging || dragging) && "opacity-60 shadow-lift rotate-2",
       )}
     >
@@ -122,7 +143,7 @@ function KanbanCard({ lead, dragging }: { lead: Lead; dragging?: boolean }) {
           className="font-semibold text-sm leading-tight hover:text-primary line-clamp-2">
           {lead.client_name}
         </Link>
-        <GripVertical className="h-4 w-4 text-muted-foreground/50 flex-shrink-0" />
+        {canEdit && <GripVertical className="h-4 w-4 text-muted-foreground/50 flex-shrink-0" />}
       </div>
       <div className="flex items-center justify-between">
         <span className={cn("text-[10px] font-bold px-1.5 py-0.5 rounded",
