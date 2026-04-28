@@ -14,6 +14,16 @@ export const Route = createFileRoute("/_app")({
   beforeLoad: async () => {
     const { data: { session } } = await supabase.auth.getSession();
     if (!session) throw redirect({ to: "/login" });
+    // Bloqueia se a conta não estiver aprovada
+    const { data: profile } = await supabase
+      .from("profiles")
+      .select("approval_status")
+      .eq("id", session.user.id)
+      .maybeSingle();
+    if (profile && profile.approval_status !== "approved") {
+      await supabase.auth.signOut();
+      throw redirect({ to: "/login" });
+    }
   },
   component: AppLayout,
 });
