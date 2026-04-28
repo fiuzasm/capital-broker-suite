@@ -11,12 +11,14 @@ import { fmtBRL } from "@/lib/format";
 import { Search, Plus, Eye } from "lucide-react";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { STATUS_LABELS, STATUS_ORDER } from "@/lib/format";
+import { NewLeadDialog } from "@/components/NewLeadDialog";
 
 export const Route = createFileRoute("/_app/leads/")({ component: LeadsPage });
 
 function LeadsPage() {
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState<string>("all");
+  const [newOpen, setNewOpen] = useState(false);
 
   const { data: leads = [], isLoading } = useQuery({
     queryKey: ["leads-list"],
