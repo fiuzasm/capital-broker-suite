@@ -25,6 +25,7 @@ import { Route as AppCommissionsRouteImport } from './routes/_app/commissions'
 import { Route as AppBrokersRouteImport } from './routes/_app/brokers'
 import { Route as AppBanksRouteImport } from './routes/_app/banks'
 import { Route as AppProposalsIndexRouteImport } from './routes/_app/proposals.index'
+import { Route as AppLeadsIndexRouteImport } from './routes/_app/leads.index'
 import { Route as AppProposalsIdRouteImport } from './routes/_app/proposals.$id'
 import { Route as AppLeadsIdRouteImport } from './routes/_app/leads.$id'
 
@@ -107,6 +108,11 @@ const AppProposalsIndexRoute = AppProposalsIndexRouteImport.update({
   path: '/proposals/',
   getParentRoute: () => AppRouteRoute,
 } as any)
+const AppLeadsIndexRoute = AppLeadsIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => AppLeadsRoute,
+} as any)
 const AppProposalsIdRoute = AppProposalsIdRouteImport.update({
   id: '/proposals/$id',
   path: '/proposals/$id',
@@ -135,6 +141,7 @@ export interface FileRoutesByFullPath {
   '/users': typeof AppUsersRoute
   '/leads/$id': typeof AppLeadsIdRoute
   '/proposals/$id': typeof AppProposalsIdRoute
+  '/leads/': typeof AppLeadsIndexRoute
   '/proposals/': typeof AppProposalsIndexRoute
 }
 export interface FileRoutesByTo {
@@ -145,7 +152,6 @@ export interface FileRoutesByTo {
   '/commissions': typeof AppCommissionsRoute
   '/dashboard': typeof AppDashboardRoute
   '/funnel': typeof AppFunnelRoute
-  '/leads': typeof AppLeadsRouteWithChildren
   '/messages': typeof AppMessagesRoute
   '/pending': typeof AppPendingRoute
   '/reports': typeof AppReportsRoute
@@ -154,6 +160,7 @@ export interface FileRoutesByTo {
   '/users': typeof AppUsersRoute
   '/leads/$id': typeof AppLeadsIdRoute
   '/proposals/$id': typeof AppProposalsIdRoute
+  '/leads': typeof AppLeadsIndexRoute
   '/proposals': typeof AppProposalsIndexRoute
 }
 export interface FileRoutesById {
@@ -175,6 +182,7 @@ export interface FileRoutesById {
   '/_app/users': typeof AppUsersRoute
   '/_app/leads/$id': typeof AppLeadsIdRoute
   '/_app/proposals/$id': typeof AppProposalsIdRoute
+  '/_app/leads/': typeof AppLeadsIndexRoute
   '/_app/proposals/': typeof AppProposalsIndexRoute
 }
 export interface FileRouteTypes {
@@ -196,6 +204,7 @@ export interface FileRouteTypes {
     | '/users'
     | '/leads/$id'
     | '/proposals/$id'
+    | '/leads/'
     | '/proposals/'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -206,7 +215,6 @@ export interface FileRouteTypes {
     | '/commissions'
     | '/dashboard'
     | '/funnel'
-    | '/leads'
     | '/messages'
     | '/pending'
     | '/reports'
@@ -215,6 +223,7 @@ export interface FileRouteTypes {
     | '/users'
     | '/leads/$id'
     | '/proposals/$id'
+    | '/leads'
     | '/proposals'
   id:
     | '__root__'
@@ -235,6 +244,7 @@ export interface FileRouteTypes {
     | '/_app/users'
     | '/_app/leads/$id'
     | '/_app/proposals/$id'
+    | '/_app/leads/'
     | '/_app/proposals/'
   fileRoutesById: FileRoutesById
 }
@@ -358,6 +368,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppProposalsIndexRouteImport
       parentRoute: typeof AppRouteRoute
     }
+    '/_app/leads/': {
+      id: '/_app/leads/'
+      path: '/'
+      fullPath: '/leads/'
+      preLoaderRoute: typeof AppLeadsIndexRouteImport
+      parentRoute: typeof AppLeadsRoute
+    }
     '/_app/proposals/$id': {
       id: '/_app/proposals/$id'
       path: '/proposals/$id'
@@ -377,10 +394,12 @@ declare module '@tanstack/react-router' {
 
 interface AppLeadsRouteChildren {
   AppLeadsIdRoute: typeof AppLeadsIdRoute
+  AppLeadsIndexRoute: typeof AppLeadsIndexRoute
 }
 
 const AppLeadsRouteChildren: AppLeadsRouteChildren = {
   AppLeadsIdRoute: AppLeadsIdRoute,
+  AppLeadsIndexRoute: AppLeadsIndexRoute,
 }
 
 const AppLeadsRouteWithChildren = AppLeadsRoute._addFileChildren(
