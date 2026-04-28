@@ -1,4 +1,4 @@
-import { createFileRoute, useNavigate, Link } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState, type FormEvent } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
@@ -12,7 +12,6 @@ import { Building2, Shield, TrendingUp, Lock } from "lucide-react";
 export const Route = createFileRoute("/login")({ component: LoginPage });
 
 function LoginPage() {
-  const navigate = useNavigate();
   const [loading, setLoading] = useState(false);
   const [signupName, setSignupName] = useState("");
   const [signupEmail, setSignupEmail] = useState("");
