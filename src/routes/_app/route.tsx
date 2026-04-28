@@ -4,7 +4,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import {
   LayoutDashboard, Users, UserCog, KanbanSquare,
-  MessageSquare, DollarSign, BarChart3, Settings, LogOut, ShieldCheck,
+  BookOpen, DollarSign, BarChart3, Settings, LogOut, ShieldCheck,
   AlertTriangle, Building2, Calculator,
   PanelLeftClose, PanelLeftOpen,
 } from "lucide-react";
