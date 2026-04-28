@@ -25,11 +25,15 @@ const PROPERTY_TYPES = [
   "Casa", "Apartamento", "Comercial", "Terreno", "Rural", "Galpão",
 ] as const;
 
-const OPERATION_TYPES = [
-  { v: "cgi", label: "CGI (Crédito com Garantia de Imóvel)" },
-  { v: "financiamento", label: "Financiamento Imobiliário" },
-  { v: "portabilidade", label: "Portabilidade" },
-  { v: "consorcio", label: "Consórcio" },
+const CREDIT_PURPOSES = [
+  { v: "capital_giro", label: "Capital de giro" },
+  { v: "quitar_dividas", label: "Quitar dívidas" },
+  { v: "investimento", label: "Investimento / Negócio próprio" },
+  { v: "reforma", label: "Reforma / Construção" },
+  { v: "compra_imovel", label: "Compra de outro imóvel" },
+  { v: "estudos", label: "Estudos" },
+  { v: "saude", label: "Saúde" },
+  { v: "outro", label: "Outro" },
 ] as const;
 
 const PROFESSIONAL_SITUATIONS = [
