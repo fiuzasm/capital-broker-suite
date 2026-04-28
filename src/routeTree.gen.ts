@@ -14,6 +14,7 @@ import { Route as AppRouteRouteImport } from './routes/_app/route'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AppUsersRouteImport } from './routes/_app/users'
 import { Route as AppTasksRouteImport } from './routes/_app/tasks'
+import { Route as AppSimulacaoRouteImport } from './routes/_app/simulacao'
 import { Route as AppSettingsRouteImport } from './routes/_app/settings'
 import { Route as AppReportsRouteImport } from './routes/_app/reports'
 import { Route as AppPendingRouteImport } from './routes/_app/pending'
@@ -51,6 +52,11 @@ const AppUsersRoute = AppUsersRouteImport.update({
 const AppTasksRoute = AppTasksRouteImport.update({
   id: '/tasks',
   path: '/tasks',
+  getParentRoute: () => AppRouteRoute,
+} as any)
+const AppSimulacaoRoute = AppSimulacaoRouteImport.update({
+  id: '/simulacao',
+  path: '/simulacao',
   getParentRoute: () => AppRouteRoute,
 } as any)
 const AppSettingsRoute = AppSettingsRouteImport.update({
@@ -137,6 +143,7 @@ export interface FileRoutesByFullPath {
   '/pending': typeof AppPendingRoute
   '/reports': typeof AppReportsRoute
   '/settings': typeof AppSettingsRoute
+  '/simulacao': typeof AppSimulacaoRoute
   '/tasks': typeof AppTasksRoute
   '/users': typeof AppUsersRoute
   '/leads/$id': typeof AppLeadsIdRoute
@@ -156,6 +163,7 @@ export interface FileRoutesByTo {
   '/pending': typeof AppPendingRoute
   '/reports': typeof AppReportsRoute
   '/settings': typeof AppSettingsRoute
+  '/simulacao': typeof AppSimulacaoRoute
   '/tasks': typeof AppTasksRoute
   '/users': typeof AppUsersRoute
   '/leads/$id': typeof AppLeadsIdRoute
@@ -178,6 +186,7 @@ export interface FileRoutesById {
   '/_app/pending': typeof AppPendingRoute
   '/_app/reports': typeof AppReportsRoute
   '/_app/settings': typeof AppSettingsRoute
+  '/_app/simulacao': typeof AppSimulacaoRoute
   '/_app/tasks': typeof AppTasksRoute
   '/_app/users': typeof AppUsersRoute
   '/_app/leads/$id': typeof AppLeadsIdRoute
@@ -200,6 +209,7 @@ export interface FileRouteTypes {
     | '/pending'
     | '/reports'
     | '/settings'
+    | '/simulacao'
     | '/tasks'
     | '/users'
     | '/leads/$id'
@@ -219,6 +229,7 @@ export interface FileRouteTypes {
     | '/pending'
     | '/reports'
     | '/settings'
+    | '/simulacao'
     | '/tasks'
     | '/users'
     | '/leads/$id'
@@ -240,6 +251,7 @@ export interface FileRouteTypes {
     | '/_app/pending'
     | '/_app/reports'
     | '/_app/settings'
+    | '/_app/simulacao'
     | '/_app/tasks'
     | '/_app/users'
     | '/_app/leads/$id'
@@ -289,6 +301,13 @@ declare module '@tanstack/react-router' {
       path: '/tasks'
       fullPath: '/tasks'
       preLoaderRoute: typeof AppTasksRouteImport
+      parentRoute: typeof AppRouteRoute
+    }
+    '/_app/simulacao': {
+      id: '/_app/simulacao'
+      path: '/simulacao'
+      fullPath: '/simulacao'
+      preLoaderRoute: typeof AppSimulacaoRouteImport
       parentRoute: typeof AppRouteRoute
     }
     '/_app/settings': {
@@ -417,6 +436,7 @@ interface AppRouteRouteChildren {
   AppPendingRoute: typeof AppPendingRoute
   AppReportsRoute: typeof AppReportsRoute
   AppSettingsRoute: typeof AppSettingsRoute
+  AppSimulacaoRoute: typeof AppSimulacaoRoute
   AppTasksRoute: typeof AppTasksRoute
   AppUsersRoute: typeof AppUsersRoute
   AppProposalsIdRoute: typeof AppProposalsIdRoute
@@ -434,6 +454,7 @@ const AppRouteRouteChildren: AppRouteRouteChildren = {
   AppPendingRoute: AppPendingRoute,
   AppReportsRoute: AppReportsRoute,
   AppSettingsRoute: AppSettingsRoute,
+  AppSimulacaoRoute: AppSimulacaoRoute,
   AppTasksRoute: AppTasksRoute,
   AppUsersRoute: AppUsersRoute,
   AppProposalsIdRoute: AppProposalsIdRoute,
@@ -452,3 +473,12 @@ const rootRouteChildren: RootRouteChildren = {
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
   ._addFileTypes<FileRouteTypes>()
+
+import type { getRouter } from './router.tsx'
+import type { createStart } from '@tanstack/react-start'
+declare module '@tanstack/react-start' {
+  interface Register {
+    ssr: true
+    router: Awaited<ReturnType<typeof getRouter>>
+  }
+}
