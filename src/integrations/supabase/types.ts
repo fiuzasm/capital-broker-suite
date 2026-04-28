@@ -348,16 +348,29 @@ export type Database = {
           marital_status: string | null
           max_releasable: number | null
           monthly_income: number | null
+          occupation: string | null
           operation_type: string | null
           origin: string | null
           paid_at: string | null
           phone: string | null
           pre_analysis_status: string | null
           product_id: string | null
+          professional_situation: string | null
+          property_cep: string | null
+          property_city: string | null
+          property_complement: string | null
+          property_neighborhood: string | null
+          property_number: string | null
           property_paid_off: boolean | null
+          property_state: string | null
+          property_street: string | null
           property_type: string | null
           property_value: number | null
           rejection_reason: string | null
+          spouse_email: string | null
+          spouse_name: string | null
+          spouse_phone: string | null
+          spouse_tax_id: string | null
           status: Database["public"]["Enums"]["lead_status"]
           tax_id: string | null
           updated_at: string
@@ -386,16 +399,29 @@ export type Database = {
           marital_status?: string | null
           max_releasable?: number | null
           monthly_income?: number | null
+          occupation?: string | null
           operation_type?: string | null
           origin?: string | null
           paid_at?: string | null
           phone?: string | null
           pre_analysis_status?: string | null
           product_id?: string | null
+          professional_situation?: string | null
+          property_cep?: string | null
+          property_city?: string | null
+          property_complement?: string | null
+          property_neighborhood?: string | null
+          property_number?: string | null
           property_paid_off?: boolean | null
+          property_state?: string | null
+          property_street?: string | null
           property_type?: string | null
           property_value?: number | null
           rejection_reason?: string | null
+          spouse_email?: string | null
+          spouse_name?: string | null
+          spouse_phone?: string | null
+          spouse_tax_id?: string | null
           status?: Database["public"]["Enums"]["lead_status"]
           tax_id?: string | null
           updated_at?: string
@@ -424,16 +450,29 @@ export type Database = {
           marital_status?: string | null
           max_releasable?: number | null
           monthly_income?: number | null
+          occupation?: string | null
           operation_type?: string | null
           origin?: string | null
           paid_at?: string | null
           phone?: string | null
           pre_analysis_status?: string | null
           product_id?: string | null
+          professional_situation?: string | null
+          property_cep?: string | null
+          property_city?: string | null
+          property_complement?: string | null
+          property_neighborhood?: string | null
+          property_number?: string | null
           property_paid_off?: boolean | null
+          property_state?: string | null
+          property_street?: string | null
           property_type?: string | null
           property_value?: number | null
           rejection_reason?: string | null
+          spouse_email?: string | null
+          spouse_name?: string | null
+          spouse_phone?: string | null
+          spouse_tax_id?: string | null
           status?: Database["public"]["Enums"]["lead_status"]
           tax_id?: string | null
           updated_at?: string
