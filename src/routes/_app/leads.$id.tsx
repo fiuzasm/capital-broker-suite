@@ -460,8 +460,8 @@ function LeadDetail() {
             <div className="flex items-center justify-between mb-4 gap-2 flex-wrap">
               <h3 className="font-semibold">Documentos enviados ({groups.length})</h3>
               {canBulkDownload && groups.length > 0 && (
-                <Button onClick={handleDownloadAll} disabled={downloadingZip} variant="outline" className="border-primary/30">
-                  {downloadingZip ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <Download className="h-4 w-4 mr-2" />}
+                <Button onClick={handleDownloadAll} disabled={!!downloadingZip} variant="outline" className="border-primary/30">
+                  {downloadingZip === "__all__" ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <Download className="h-4 w-4 mr-2" />}
                   Baixar todos (ZIP)
                 </Button>
               )}
