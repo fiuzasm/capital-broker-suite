@@ -689,6 +689,14 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      admin_approve_user: {
+        Args: { _target_user_id: string }
+        Returns: undefined
+      }
+      admin_reject_user: {
+        Args: { _target_user_id: string }
+        Returns: undefined
+      }
       can_access_lead_file: {
         Args: { _lead_id: string; _user_id: string }
         Returns: boolean
