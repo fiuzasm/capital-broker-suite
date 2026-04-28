@@ -1105,6 +1105,27 @@ export function NewLeadDialog({ open, onOpenChange }: Props) {
                   {form.phone && <Row label="Telefone" value={form.phone} />}
                   {form.email && <Row label="E-mail" value={form.email} />}
                   {form.city && <Row label="Cidade" value={form.city} />}
+                  {form.marital_status && (
+                    <Row label="Estado civil" value={MARITAL_OPTIONS.find((m) => m.v === form.marital_status)?.label ?? form.marital_status} />
+                  )}
+                  {isMarried && form.spouse_name && <Row label="Cônjuge" value={form.spouse_name} />}
+                  {isMarried && form.spouse_tax_id && <Row label="CPF cônjuge" value={form.spouse_tax_id} />}
+                  {form.professional_situation && (
+                    <Row label="Situação profissional" value={PROFESSIONAL_SITUATIONS.find((p) => p.v === form.professional_situation)?.label ?? form.professional_situation} />
+                  )}
+                  {form.occupation && <Row label="Ocupação" value={form.occupation} />}
+                  {form.operation_type && (
+                    <Row label="Operação" value={OPERATION_TYPES.find((o) => o.v === form.operation_type)?.label ?? form.operation_type} />
+                  )}
+                  {form.property_type && <Row label="Tipo do imóvel" value={form.property_type} />}
+                  <Row label="Situação imóvel" value={form.property_paid_off ? "Quitado" : "Alienado / Financiado"} />
+                  {form.property_cep && <Row label="CEP imóvel" value={form.property_cep} />}
+                  {(form.property_street || form.property_number) && (
+                    <Row label="Endereço" value={[form.property_street, form.property_number].filter(Boolean).join(", ")} />
+                  )}
+                  {(form.property_city || form.property_state) && (
+                    <Row label="Cidade imóvel" value={[form.property_city, form.property_state].filter(Boolean).join(" / ")} />
+                  )}
                   {!isCurrencyEmpty(form.property_value) && <Row label="Imóvel" value={form.property_value} />}
                   {!isCurrencyEmpty(form.desired_credit) && <Row label="Crédito" value={form.desired_credit} />}
                   {!isCurrencyEmpty(form.monthly_income) && <Row label="Renda" value={form.monthly_income} />}
