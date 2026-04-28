@@ -21,6 +21,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
+    let resolved = false;
+    const finish = () => {
+      if (!resolved) {
+        resolved = true;
+        setLoading(false);
+      }
+    };
+
     const { data: sub } = supabase.auth.onAuthStateChange((_event, sess) => {
       setSession(sess);
       setUser(sess?.user ?? null);
@@ -29,16 +37,23 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       } else {
         setRole(null);
       }
+      finish();
     });
 
     supabase.auth.getSession().then(({ data: { session: sess } }) => {
       setSession(sess);
       setUser(sess?.user ?? null);
       if (sess?.user) fetchRole(sess.user.id);
-      setLoading(false);
-    });
+      finish();
+    }).catch(finish);
 
-    return () => sub.subscription.unsubscribe();
+    // Fallback de segurança — nunca deixar a UI presa em "Carregando..."
+    const fallback = setTimeout(finish, 2000);
+
+    return () => {
+      sub.subscription.unsubscribe();
+      clearTimeout(fallback);
+    };
   }, []);
 
   async function fetchRole(uid: string) {
