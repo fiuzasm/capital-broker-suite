@@ -105,13 +105,13 @@ function FunnelPage() {
 }
 
 function KanbanColumn({
-  status, children, count, total,
-}: { status: string; children: React.ReactNode; count: number; total: number }) {
-  const { setNodeRef, isOver } = useDroppable({ id: status });
+  status, children, count, total, canEdit,
+}: { status: string; children: React.ReactNode; count: number; total: number; canEdit: boolean }) {
+  const { setNodeRef, isOver } = useDroppable({ id: status, disabled: !canEdit });
   return (
     <div ref={setNodeRef} className={cn(
       "w-[300px] flex-shrink-0 rounded-lg border-2 transition-all",
-      isOver ? "border-gold bg-gold/5" : "border-transparent bg-secondary/40",
+      isOver && canEdit ? "border-gold bg-gold/5" : "border-transparent bg-secondary/40",
     )}>
       <div className="p-3 border-b bg-card rounded-t-lg sticky top-0">
         <div className="flex items-center justify-between mb-1">
@@ -125,15 +125,16 @@ function KanbanColumn({
   );
 }
 
-function KanbanCard({ lead, dragging }: { lead: Lead; dragging?: boolean }) {
-  const { attributes, listeners, setNodeRef, isDragging } = useDraggable({ id: lead.id });
+function KanbanCard({ lead, dragging, canEdit }: { lead: Lead; dragging?: boolean; canEdit: boolean }) {
+  const { attributes, listeners, setNodeRef, isDragging } = useDraggable({ id: lead.id, disabled: !canEdit });
   return (
     <Card
       ref={setNodeRef}
-      {...attributes}
-      {...listeners}
+      {...(canEdit ? attributes : {})}
+      {...(canEdit ? listeners : {})}
       className={cn(
-        "p-3 cursor-grab active:cursor-grabbing border-border/60 hover:shadow-elegant hover:border-gold/50 transition-all bg-card",
+        "p-3 border-border/60 hover:shadow-elegant hover:border-gold/50 transition-all bg-card",
+        canEdit ? "cursor-grab active:cursor-grabbing" : "cursor-default",
         (isDragging || dragging) && "opacity-60 shadow-lift rotate-2",
       )}
     >
@@ -142,7 +143,7 @@ function KanbanCard({ lead, dragging }: { lead: Lead; dragging?: boolean }) {
           className="font-semibold text-sm leading-tight hover:text-primary line-clamp-2">
           {lead.client_name}
         </Link>
-        <GripVertical className="h-4 w-4 text-muted-foreground/50 flex-shrink-0" />
+        {canEdit && <GripVertical className="h-4 w-4 text-muted-foreground/50 flex-shrink-0" />}
       </div>
       <div className="flex items-center justify-between">
         <span className={cn("text-[10px] font-bold px-1.5 py-0.5 rounded",
