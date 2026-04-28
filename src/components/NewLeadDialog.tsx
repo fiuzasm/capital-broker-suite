@@ -382,8 +382,49 @@ export function NewLeadDialog({ open, onOpenChange }: Props) {
                   autoFocus
                   placeholder={form.client_type === "PF" ? "Ex.: Mariana Almeida" : "Ex.: Almeida Construtora LTDA"}
                   value={form.client_name}
-                  onChange={(e) => setForm({ ...form, client_name: e.target.value })}
+                  onChange={(e) => onChangeName(e.target.value)}
                 />
+              </Field>
+
+              <Field
+                label={taxValidation.kind === "CNPJ" ? "CNPJ" : taxValidation.kind === "CPF" ? "CPF" : "CPF / CNPJ"}
+                icon={IdCard}
+                hint="Detecta PF ou PJ automaticamente"
+              >
+                <div className="relative">
+                  <Input
+                    inputMode="numeric"
+                    placeholder="000.000.000-00 ou 00.000.000/0000-00"
+                    value={form.tax_id}
+                    onChange={(e) => onChangeTaxId(e.target.value)}
+                    maxLength={18}
+                    aria-invalid={taxValidation.isComplete && !taxValidation.isValid}
+                    className={cn(
+                      "pr-9 tabular-nums",
+                      taxValidation.isComplete && !taxValidation.isValid && "border-destructive focus-visible:ring-destructive/40",
+                      taxValidation.isValid && "border-emerald-500/60 focus-visible:ring-emerald-500/30"
+                    )}
+                  />
+                  {taxValidation.isComplete && taxValidation.isValid && (
+                    <CheckCircle2 className="absolute right-2.5 top-1/2 -translate-y-1/2 h-4 w-4 text-emerald-600" />
+                  )}
+                  {taxValidation.isComplete && !taxValidation.isValid && (
+                    <AlertCircle className="absolute right-2.5 top-1/2 -translate-y-1/2 h-4 w-4 text-destructive" />
+                  )}
+                </div>
+                {form.tax_id && taxValidation.message && (
+                  <p className={cn(
+                    "mt-1 text-[11px] flex items-center gap-1",
+                    taxValidation.isComplete ? "text-destructive" : "text-muted-foreground"
+                  )}>
+                    <AlertCircle className="h-3 w-3" /> {taxValidation.message}
+                  </p>
+                )}
+                {taxValidation.isValid && (
+                  <p className="mt-1 text-[11px] text-emerald-700 flex items-center gap-1">
+                    <CheckCircle2 className="h-3 w-3" /> {taxValidation.kind} válido — tipo {taxValidation.kind === "CPF" ? "Pessoa Física" : "Pessoa Jurídica"} selecionado.
+                  </p>
+                )}
               </Field>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
