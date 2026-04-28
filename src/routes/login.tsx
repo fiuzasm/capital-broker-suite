@@ -84,16 +84,21 @@ function LoginPage() {
   return (
     <div className="min-h-screen flex bg-background">
       {/* Left: Brand panel */}
-      <div className="hidden lg:flex lg:w-1/2 gradient-hero relative overflow-hidden">
-        <div className="absolute inset-0 opacity-10" style={{
-          backgroundImage: "radial-gradient(circle at 20% 30%, oklch(0.745 0.115 85) 0%, transparent 50%)",
-        }} />
+      <div className="hidden lg:flex lg:w-1/2 gradient-hero bg-mesh-primary relative overflow-hidden">
+        {/* Decorative blobs */}
+        <div className="absolute -top-40 -left-32 h-[28rem] w-[28rem] rounded-full bg-gold/10 blur-3xl" aria-hidden />
+        <div className="absolute -bottom-32 -right-20 h-[26rem] w-[26rem] rounded-full bg-primary-light/30 blur-3xl" aria-hidden />
+        {/* Subtle grid */}
+        <div className="absolute inset-0 opacity-[0.04]" style={{
+          backgroundImage: "linear-gradient(oklch(1 0 0) 1px, transparent 1px), linear-gradient(90deg, oklch(1 0 0) 1px, transparent 1px)",
+          backgroundSize: "44px 44px",
+        }} aria-hidden />
         <div className="relative z-10 flex flex-col justify-between p-12 text-primary-foreground w-full">
-          <div className="flex items-center gap-3">
-            <div className="h-11 w-11 rounded-lg gradient-gold flex items-center justify-center font-bold text-gold-foreground shadow-gold">FC</div>
+          <div className="flex items-center gap-3 animate-float-up">
+            <div className="h-12 w-12 rounded-xl gradient-gold flex items-center justify-center font-bold text-gold-foreground shadow-gold ring-1 ring-gold/40">FC</div>
             <div>
               <div className="font-bold text-lg leading-tight">Ferreira Costa</div>
-              <div className="text-xs text-gold tracking-widest uppercase">Capital</div>
+              <div className="text-xs text-gold tracking-[0.2em] uppercase">Capital</div>
             </div>
           </div>
 
@@ -113,14 +118,15 @@ function LoginPage() {
       </div>
 
       {/* Right: Auth form */}
-      <div className="flex-1 flex items-center justify-center p-6">
+      <div className="flex-1 flex items-center justify-center p-6 bg-mesh-soft relative">
+        <div className="absolute top-10 right-10 h-72 w-72 rounded-full bg-gold/5 blur-3xl pointer-events-none" aria-hidden />
         <div className="w-full max-w-md">
           <div className="lg:hidden flex items-center gap-3 mb-8">
             <div className="h-10 w-10 rounded-lg gradient-gold flex items-center justify-center font-bold text-gold-foreground">FC</div>
             <div className="font-bold">Ferreira Costa Capital</div>
           </div>
 
-          <Card className="p-8 shadow-elegant border-border/60">
+          <Card className="relative p-8 shadow-lift border-border/60 ribbon-gold animate-float-up overflow-hidden bg-gradient-to-br from-card to-secondary/40">
             <div className="mb-6">
               <h2 className="text-2xl font-bold text-primary">Acesso à Plataforma</h2>
               <p className="text-sm text-muted-foreground mt-1">Entre com suas credenciais corporativas</p>
