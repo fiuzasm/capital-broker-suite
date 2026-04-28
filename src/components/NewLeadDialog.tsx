@@ -48,6 +48,36 @@ const PROFESSIONAL_SITUATIONS = [
 
 const UF_LIST = ["AC","AL","AP","AM","BA","CE","DF","ES","GO","MA","MT","MS","MG","PA","PB","PR","PE","PI","RJ","RN","RS","RO","RR","SC","SP","SE","TO"];
 
+// Categorias de documentos exigidos no cadastro inicial
+type DocCategory = {
+  key: string;
+  label: string;
+  hint?: string;
+  forClientType?: "PF" | "PJ" | "both";
+  conditional?: "spouse" | "not_paid_off" | "company_extra";
+};
+const DOC_CATEGORIES_BASE: DocCategory[] = [
+  // Pessoais — titular
+  { key: "rg_cnh",        label: "RG ou CNH",                     hint: "Documento de identidade do titular",                forClientType: "PF" },
+  { key: "comp_residencia", label: "Comprovante de residência",   hint: "Conta de luz, água ou telefone (até 90 dias)",      forClientType: "PF" },
+  { key: "irpf",          label: "Declaração de IRPF",            hint: "Última declaração entregue à Receita",              forClientType: "PF" },
+  { key: "recibo_irpf",   label: "Recibo de entrega do IRPF",     hint: "Recibo correspondente à declaração",                forClientType: "PF" },
+  // Cônjuge (condicional)
+  { key: "rg_cnh_conjuge", label: "RG ou CNH do(a) cônjuge",      hint: "Documento de identidade do(a) cônjuge",             conditional: "spouse" },
+  { key: "comp_renda_conjuge", label: "Comprovante de renda do(a) cônjuge", hint: "Holerite, IRPF ou extrato bancário", conditional: "spouse" },
+  // Imóvel
+  { key: "matricula",     label: "Matrícula do imóvel",           hint: "Atualizada (até 30 dias)" },
+  { key: "iptu",          label: "Capa do IPTU",                  hint: "Página principal do carnê do ano vigente" },
+  { key: "cnd_imovel",    label: "Certidão Negativa do Imóvel",   hint: "Emitida pela prefeitura" },
+  // Imóvel não quitado
+  { key: "saldo_devedor_doc", label: "Comprovante do saldo devedor", hint: "Extrato do banco com o valor restante",          conditional: "not_paid_off" },
+  // Empresa (PJ)
+  { key: "contrato_social", label: "Contrato Social",             hint: "Última alteração consolidada",                      forClientType: "PJ" },
+  { key: "cartao_cnpj",   label: "Cartão CNPJ",                   hint: "Emitido pela Receita Federal",                      forClientType: "PJ" },
+  { key: "balanco",       label: "Balanço / DRE",                 hint: "Últimos 12 meses",                                  forClientType: "PJ" },
+  { key: "faturamento",   label: "Comprovante de faturamento",    hint: "Últimos 6 meses",                                   forClientType: "PJ" },
+];
+
 function formatCEP(v: string) {
   const d = (v ?? "").replace(/\D/g, "").slice(0, 8);
   return d.length > 5 ? `${d.slice(0,5)}-${d.slice(5)}` : d;
