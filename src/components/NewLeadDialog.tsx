@@ -255,12 +255,23 @@ export function NewLeadDialog({ open, onOpenChange }: Props) {
   const restoreDraft = () => {
     const d = loadDraft(user?.id);
     if (!d) return;
-    setForm(d.form);
-    setStep(d.step || 1);
+    const validIds = brokers.map((b: any) => b.id as string);
+    const { form: clean, fixes } = sanitizeDraft(d.form, { validBrokerIds: validIds });
+    setForm(clean);
+    const safeStep = Math.min(Math.max(1, Number(d.step) || 1), STEPS.length);
+    setStep(safeStep);
     setDraftMeta({ savedAt: d.savedAt });
     setResumed(true);
     setHasPendingDraft(false);
-    toast.success("Rascunho restaurado");
+    if (fixes.length === 0) {
+      toast.success("Rascunho restaurado");
+    } else {
+      toast.success("Rascunho restaurado", {
+        description: `Ajustes automáticos: ${fixes.join("; ")}.`,
+      });
+    }
+    // Persiste a versão saneada para evitar restaurar sujo de novo
+    saveDraft(user?.id, { form: clean, step: safeStep, savedAt: Date.now() });
   };
   const discardDraft = () => {
     clearDraft(user?.id);
