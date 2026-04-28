@@ -472,6 +472,7 @@ export function NewLeadDialog({ open, onOpenChange }: Props) {
                     inputMode="numeric"
                     placeholder="R$ 0,00"
                     value={form.property_value}
+                    onFocus={(e) => e.currentTarget.select()}
                     onChange={(e) => setForm({ ...form, property_value: formatCurrency(e.target.value) })}
                   />
                 </Field>
@@ -480,6 +481,7 @@ export function NewLeadDialog({ open, onOpenChange }: Props) {
                     inputMode="numeric"
                     placeholder="R$ 0,00"
                     value={form.desired_credit}
+                    onFocus={(e) => e.currentTarget.select()}
                     onChange={(e) => setForm({ ...form, desired_credit: formatCurrency(e.target.value) })}
                   />
                 </Field>
@@ -490,6 +492,7 @@ export function NewLeadDialog({ open, onOpenChange }: Props) {
                   inputMode="numeric"
                   placeholder="R$ 0,00"
                   value={form.monthly_income}
+                  onFocus={(e) => e.currentTarget.select()}
                   onChange={(e) => setForm({ ...form, monthly_income: formatCurrency(e.target.value) })}
                 />
               </Field>
