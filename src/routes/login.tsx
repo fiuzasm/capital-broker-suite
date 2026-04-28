@@ -40,7 +40,6 @@ function LoginPage() {
       email: signupEmail,
       password: signupPassword,
       options: {
-        emailRedirectTo: `${window.location.origin}/dashboard`,
         data: { full_name: signupName },
       },
     });
