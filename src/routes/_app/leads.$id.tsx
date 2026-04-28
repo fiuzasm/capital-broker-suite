@@ -20,6 +20,7 @@ import {
 import { toast } from "sonner";
 import { useAuth } from "@/hooks/useAuth";
 import { computePreAnalysis, smartChecklist, matchBanks, type DocReq, type BankCriteria } from "@/lib/preAnalysis";
+import { SimulatorForm } from "@/components/SimulatorForm";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/_app/leads/$id")({ component: LeadDetail });
@@ -238,6 +239,7 @@ function LeadDetail() {
           <TabsTrigger value="defense">Defesa Comercial</TabsTrigger>
           <TabsTrigger value="contacts">Contatos</TabsTrigger>
           <TabsTrigger value="tasks">Tarefas</TabsTrigger>
+          <TabsTrigger value="simulation">Simulação</TabsTrigger>
         </TabsList>
 
         {/* === VISÃO GERAL === */}
@@ -497,6 +499,24 @@ function LeadDetail() {
               </div>
             )}
           </Card>
+        </TabsContent>
+
+        <TabsContent value="simulation">
+          <SimulatorForm
+            defaults={{
+              propertyValue: Number(lead?.property_value ?? 0) || undefined,
+              creditAmount: Number(lead?.desired_credit ?? 0) || undefined,
+              monthlyIncome: Number(lead?.monthly_income ?? 0) || undefined,
+              propertyType: lead?.property_type ?? null,
+              clientType: lead?.client_type ?? null,
+              clientName: lead?.client_name,
+            }}
+            brokerInfo={lead?.brokers ? {
+              fullName: lead.brokers.full_name,
+              email: lead.brokers.email,
+              phone: lead.brokers.phone ?? undefined,
+            } : undefined}
+          />
         </TabsContent>
       </Tabs>
     </PageContainer>
