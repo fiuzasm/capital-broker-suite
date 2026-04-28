@@ -1305,58 +1305,85 @@ export function NewLeadDialog({ open, onOpenChange }: Props) {
                 </div>
               </div>
 
-              {/* Dropzone */}
-              <div
-                onDragOver={(e) => { e.preventDefault(); }}
-                onDrop={(e) => {
-                  e.preventDefault();
-                  if (uploading) return;
-                  addPendingFiles(e.dataTransfer.files);
-                }}
-                onClick={() => { if (!uploading) fileInputRef.current?.click(); }}
-                className={cn(
-                  "rounded-xl border-2 border-dashed border-border bg-muted/20 hover:bg-muted/40 transition-colors cursor-pointer p-6 text-center",
-                  uploading && "opacity-60 cursor-wait"
-                )}
-              >
-                <FileUp className="h-6 w-6 text-muted-foreground mx-auto mb-2" strokeWidth={1.5} />
-                <p className="text-sm font-medium">Clique para selecionar ou arraste arquivos aqui</p>
-                <p className="text-[11px] text-muted-foreground mt-1">PDF, imagens ou outros — você pode escolher vários ao mesmo tempo</p>
-                <input
-                  ref={fileInputRef}
-                  type="file"
-                  multiple
-                  className="hidden"
-                  onChange={(e) => { addPendingFiles(e.target.files); if (fileInputRef.current) fileInputRef.current.value = ""; }}
-                />
-              </div>
-
-              {pendingFiles.length > 0 && (
-                <div className="rounded-xl border border-border bg-card overflow-hidden">
-                  <div className="px-4 py-2.5 border-b border-border bg-muted/30 text-xs uppercase tracking-wider text-muted-foreground flex items-center justify-between">
-                    <span>{pendingFiles.length} arquivo(s) prontos para envio</span>
-                  </div>
-                  <ul className="divide-y divide-border/60 max-h-56 overflow-y-auto">
-                    {pendingFiles.map((f, i) => (
-                      <li key={`${f.name}-${i}`} className="px-4 py-2 flex items-center gap-3 text-sm">
-                        <Paperclip className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
+              {/* Checklist por categoria */}
+              <div className="space-y-3">
+                {visibleDocCategories.map((cat) => {
+                  const files = pendingFiles[cat.key] ?? [];
+                  const hasFiles = files.length > 0;
+                  return (
+                    <div
+                      key={cat.key}
+                      className={cn(
+                        "rounded-xl border bg-card overflow-hidden transition-colors",
+                        hasFiles ? "border-emerald-500/40" : "border-border"
+                      )}
+                    >
+                      <div className="px-4 py-3 flex items-center gap-3">
+                        <div className={cn(
+                          "h-8 w-8 rounded-md flex items-center justify-center shrink-0",
+                          hasFiles ? "bg-emerald-500/15" : "bg-muted"
+                        )}>
+                          {hasFiles
+                            ? <CheckCircle2 className="h-4 w-4 text-emerald-600" />
+                            : <Paperclip className="h-4 w-4 text-muted-foreground" strokeWidth={1.75} />}
+                        </div>
                         <div className="min-w-0 flex-1">
-                          <p className="truncate font-medium">{f.name}</p>
-                          <p className="text-[11px] text-muted-foreground">{(f.size / 1024).toFixed(1)} KB</p>
+                          <p className="text-sm font-medium leading-tight">{cat.label}</p>
+                          {cat.hint && <p className="text-[11px] text-muted-foreground mt-0.5">{cat.hint}</p>}
                         </div>
                         <Button
-                          variant="ghost"
+                          variant="outline"
                           size="sm"
-                          className="h-7 w-7 p-0 text-muted-foreground hover:text-destructive"
                           disabled={uploading}
-                          onClick={() => removePendingFile(i)}
-                          title="Remover da lista"
+                          onClick={() => fileInputRefs.current[cat.key]?.click()}
+                          className="shrink-0"
                         >
-                          <X className="h-4 w-4" />
+                          <FileUp className="h-3.5 w-3.5 mr-1" />
+                          {hasFiles ? "Adicionar" : "Anexar"}
                         </Button>
-                      </li>
-                    ))}
-                  </ul>
+                        <input
+                          ref={(el) => { fileInputRefs.current[cat.key] = el; }}
+                          type="file"
+                          multiple
+                          className="hidden"
+                          onChange={(e) => {
+                            addFilesToCategory(cat.key, e.target.files);
+                            const ref = fileInputRefs.current[cat.key];
+                            if (ref) ref.value = "";
+                          }}
+                        />
+                      </div>
+                      {hasFiles && (
+                        <ul className="divide-y divide-border/60 border-t border-border/60 bg-muted/20">
+                          {files.map((f, i) => (
+                            <li key={`${cat.key}-${f.name}-${i}`} className="px-4 py-2 flex items-center gap-3 text-sm">
+                              <Paperclip className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
+                              <div className="min-w-0 flex-1">
+                                <p className="truncate font-medium">{f.name}</p>
+                                <p className="text-[11px] text-muted-foreground">{(f.size / 1024).toFixed(1)} KB</p>
+                              </div>
+                              <Button
+                                variant="ghost"
+                                size="sm"
+                                className="h-7 w-7 p-0 text-muted-foreground hover:text-destructive"
+                                disabled={uploading}
+                                onClick={() => removeFileFromCategory(cat.key, i)}
+                                title="Remover da lista"
+                              >
+                                <X className="h-4 w-4" />
+                              </Button>
+                            </li>
+                          ))}
+                        </ul>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+
+              {totalPendingFiles > 0 && (
+                <div className="rounded-lg border border-gold/30 bg-gold/5 px-3 py-2 text-xs text-muted-foreground">
+                  <strong className="text-foreground">{totalPendingFiles}</strong> arquivo(s) prontos para envio em <strong className="text-foreground">{Object.keys(pendingFiles).length}</strong> categoria(s).
                 </div>
               )}
             </div>
