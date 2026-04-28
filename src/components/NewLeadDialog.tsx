@@ -864,36 +864,196 @@ export function NewLeadDialog({ open, onOpenChange }: Props) {
 
           {step === 2 && (
             <div className="space-y-5 animate-in fade-in-50 duration-200">
+              {/* Situação profissional */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <Field label="Valor do imóvel" icon={Home} hint="Garantia">
-                  <Input
-                    inputMode="numeric"
-                    placeholder="R$ 0,00"
-                    value={form.property_value}
-                    onFocus={(e) => e.currentTarget.select()}
-                    onChange={(e) => setForm({ ...form, property_value: formatCurrency(e.target.value) })}
-                  />
+                <Field label="Situação profissional" icon={Briefcase}>
+                  <Select
+                    value={form.professional_situation}
+                    onValueChange={(v) => setForm({ ...form, professional_situation: v })}
+                  >
+                    <SelectTrigger><SelectValue placeholder="Selecione..." /></SelectTrigger>
+                    <SelectContent>
+                      {PROFESSIONAL_SITUATIONS.map((p) => (
+                        <SelectItem key={p.v} value={p.v}>{p.label}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
                 </Field>
-                <Field label="Crédito desejado" icon={Wallet} hint="Valor solicitado">
+                <Field label="Profissão / Ocupação" icon={Briefcase}>
                   <Input
-                    inputMode="numeric"
-                    placeholder="R$ 0,00"
-                    value={form.desired_credit}
-                    onFocus={(e) => e.currentTarget.select()}
-                    onChange={(e) => setForm({ ...form, desired_credit: formatCurrency(e.target.value) })}
+                    placeholder="Ex.: Engenheiro civil"
+                    value={form.occupation}
+                    onChange={(e) => setForm({ ...form, occupation: e.target.value })}
                   />
                 </Field>
               </div>
 
-              <Field label="Renda mensal" icon={TrendingUp} hint={form.client_type === "PJ" ? "Faturamento médio" : "Renda do titular"}>
-                <Input
-                  inputMode="numeric"
-                  placeholder="R$ 0,00"
-                  value={form.monthly_income}
-                  onFocus={(e) => e.currentTarget.select()}
-                  onChange={(e) => setForm({ ...form, monthly_income: formatCurrency(e.target.value) })}
-                />
-              </Field>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <Field label="Renda mensal" icon={TrendingUp} hint={form.client_type === "PJ" ? "Faturamento médio" : "Renda do titular"}>
+                  <Input
+                    inputMode="numeric"
+                    placeholder="R$ 0,00"
+                    value={form.monthly_income}
+                    onFocus={(e) => e.currentTarget.select()}
+                    onChange={(e) => setForm({ ...form, monthly_income: formatCurrency(e.target.value) })}
+                  />
+                </Field>
+                <Field label="Tipo de operação" icon={Wallet}>
+                  <Select
+                    value={form.operation_type}
+                    onValueChange={(v) => setForm({ ...form, operation_type: v })}
+                  >
+                    <SelectTrigger><SelectValue placeholder="Selecione..." /></SelectTrigger>
+                    <SelectContent>
+                      {OPERATION_TYPES.map((o) => (
+                        <SelectItem key={o.v} value={o.v}>{o.label}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </Field>
+              </div>
+
+              {/* Bloco do imóvel */}
+              <div className="rounded-xl border border-border bg-muted/20 p-4 space-y-4">
+                <div className="flex items-center gap-2">
+                  <div className="h-7 w-7 rounded-md bg-foreground/5 flex items-center justify-center">
+                    <Home className="h-3.5 w-3.5" strokeWidth={1.75} />
+                  </div>
+                  <div>
+                    <p className="text-sm font-semibold leading-tight">Imóvel em garantia</p>
+                    <p className="text-[11px] text-muted-foreground">Dados do imóvel que será dado como garantia da operação</p>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <Field label="Tipo do imóvel" icon={Home}>
+                    <Select
+                      value={form.property_type}
+                      onValueChange={(v) => setForm({ ...form, property_type: v })}
+                    >
+                      <SelectTrigger><SelectValue placeholder="Selecione..." /></SelectTrigger>
+                      <SelectContent>
+                        {PROPERTY_TYPES.map((t) => (
+                          <SelectItem key={t} value={t}>{t}</SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </Field>
+                  <Field label="Situação do imóvel" icon={IdCard}>
+                    <Select
+                      value={form.property_paid_off ? "quitado" : "alienado"}
+                      onValueChange={(v) => setForm({ ...form, property_paid_off: v === "quitado" })}
+                    >
+                      <SelectTrigger><SelectValue /></SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="quitado">Quitado</SelectItem>
+                        <SelectItem value="alienado">Alienado / Financiado</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </Field>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <Field label="Valor do imóvel" icon={Home} hint="Garantia">
+                    <Input
+                      inputMode="numeric"
+                      placeholder="R$ 0,00"
+                      value={form.property_value}
+                      onFocus={(e) => e.currentTarget.select()}
+                      onChange={(e) => setForm({ ...form, property_value: formatCurrency(e.target.value) })}
+                    />
+                  </Field>
+                  <Field label="Crédito desejado" icon={Wallet} hint="Valor solicitado">
+                    <Input
+                      inputMode="numeric"
+                      placeholder="R$ 0,00"
+                      value={form.desired_credit}
+                      onFocus={(e) => e.currentTarget.select()}
+                      onChange={(e) => setForm({ ...form, desired_credit: formatCurrency(e.target.value) })}
+                    />
+                  </Field>
+                </div>
+
+                {/* Endereço do imóvel */}
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                  <Field label="CEP do imóvel" icon={MapPinned} hint="Auto-preenche endereço">
+                    <div className="relative">
+                      <Input
+                        inputMode="numeric"
+                        placeholder="00000-000"
+                        value={form.property_cep}
+                        maxLength={9}
+                        onChange={(e) => {
+                          const cep = formatCEP(e.target.value);
+                          setForm({ ...form, property_cep: cep });
+                          if (cep.replace(/\D/g, "").length === 8) lookupCep(cep);
+                        }}
+                        onBlur={(e) => {
+                          if (e.target.value.replace(/\D/g, "").length === 8) lookupCep(e.target.value);
+                        }}
+                        className="pr-9"
+                      />
+                      {cepLoading && (
+                        <Loader2 className="absolute right-2.5 top-1/2 -translate-y-1/2 h-4 w-4 animate-spin text-muted-foreground" />
+                      )}
+                    </div>
+                  </Field>
+                  <Field label="Logradouro" icon={MapPin}>
+                    <Input
+                      placeholder="Rua / Avenida"
+                      value={form.property_street}
+                      onChange={(e) => setForm({ ...form, property_street: e.target.value })}
+                    />
+                  </Field>
+                  <Field label="Número">
+                    <Input
+                      placeholder="123"
+                      value={form.property_number}
+                      onChange={(e) => setForm({ ...form, property_number: e.target.value })}
+                    />
+                  </Field>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <Field label="Complemento">
+                    <Input
+                      placeholder="Apto, bloco, sala..."
+                      value={form.property_complement}
+                      onChange={(e) => setForm({ ...form, property_complement: e.target.value })}
+                    />
+                  </Field>
+                  <Field label="Bairro">
+                    <Input
+                      placeholder="Centro"
+                      value={form.property_neighborhood}
+                      onChange={(e) => setForm({ ...form, property_neighborhood: e.target.value })}
+                    />
+                  </Field>
+                </div>
+
+                <div className="grid grid-cols-[1fr_120px] gap-4">
+                  <Field label="Cidade do imóvel">
+                    <Input
+                      placeholder="Recife"
+                      value={form.property_city}
+                      onChange={(e) => setForm({ ...form, property_city: e.target.value })}
+                    />
+                  </Field>
+                  <Field label="UF">
+                    <Select
+                      value={form.property_state}
+                      onValueChange={(v) => setForm({ ...form, property_state: v })}
+                    >
+                      <SelectTrigger><SelectValue placeholder="UF" /></SelectTrigger>
+                      <SelectContent className="max-h-72">
+                        {UF_LIST.map((uf) => (
+                          <SelectItem key={uf} value={uf}>{uf}</SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </Field>
+                </div>
+              </div>
 
               {/* LTV preview */}
               {ltv != null && (
