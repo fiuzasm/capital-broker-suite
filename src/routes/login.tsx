@@ -125,7 +125,7 @@ function LoginPage() {
             <div className="font-bold">Ferreira Costa Capital</div>
           </div>
 
-          <Card className="p-8 shadow-elegant border-border/60">
+          <Card className="relative p-8 shadow-lift border-border/60 ribbon-gold animate-float-up overflow-hidden bg-gradient-to-br from-card to-secondary/40">
             <div className="mb-6">
               <h2 className="text-2xl font-bold text-primary">Acesso à Plataforma</h2>
               <p className="text-sm text-muted-foreground mt-1">Entre com suas credenciais corporativas</p>
