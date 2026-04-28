@@ -46,7 +46,7 @@ const NAV: NavItem[] = [
   { to: "/banks", label: "Bancos Parceiros", icon: Building2, admin: true },
   { to: "/brokers", label: "Corretores", icon: UserCog, admin: true },
   { to: "/commissions", label: "Comissões", icon: DollarSign },
-  { to: "/messages", label: "Mensagens", icon: MessageSquare },
+  { to: "/support", label: "Materiais de Apoio", icon: BookOpen },
   { to: "/reports", label: "Relatórios", icon: BarChart3, admin: true },
   { to: "/users", label: "Usuários & Acessos", icon: ShieldCheck, adminOnly: true },
   { to: "/settings", label: "Configurações", icon: Settings, admin: true },
