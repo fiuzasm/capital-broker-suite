@@ -80,7 +80,7 @@ function clearDraft(uid?: string) {
 function isFormDirty(f: typeof initialForm) {
   return (
     f.client_name.trim() !== "" || f.phone !== "" || f.email !== "" || f.city !== "" ||
-    f.property_value !== "" || f.desired_credit !== "" || f.monthly_income !== "" ||
+    !isCurrencyEmpty(f.property_value) || !isCurrencyEmpty(f.desired_credit) || !isCurrencyEmpty(f.monthly_income) ||
     f.broker_id !== "" || f.client_type !== "PF" || f.tax_id !== ""
   );
 }
