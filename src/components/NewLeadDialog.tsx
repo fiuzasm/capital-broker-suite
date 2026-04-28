@@ -10,7 +10,7 @@ import { toast } from "sonner";
 import { useAuth } from "@/hooks/useAuth";
 import { useNavigate } from "@tanstack/react-router";
 import { cn } from "@/lib/utils";
-import { User, Building2, Phone, Mail, MapPin, Home, Wallet, TrendingUp, UserCheck, ArrowRight, ArrowLeft, Check, Sparkles, Save, Trash2, FileClock, IdCard, AlertCircle, CheckCircle2 } from "lucide-react";
+import { User, Building2, Phone, Mail, MapPin, Home, Wallet, TrendingUp, UserCheck, ArrowRight, ArrowLeft, Check, Sparkles, Save, Trash2, FileClock, IdCard, AlertCircle, CheckCircle2, FileUp, X, Loader2, Paperclip } from "lucide-react";
 import { detectTaxKind, formatTaxId, onlyDigits as digitsOnly, validateTaxId } from "@/lib/taxId";
 
 type Props = { open: boolean; onOpenChange: (o: boolean) => void };
@@ -19,6 +19,7 @@ const STEPS = [
   { id: 1, label: "Contato", icon: User, desc: "Quem é o cliente" },
   { id: 2, label: "Operação", icon: Home, desc: "Imóvel e crédito" },
   { id: 3, label: "Atribuição", icon: UserCheck, desc: "Confirmação" },
+  { id: 4, label: "Documentos", icon: Paperclip, desc: "Anexos (opcional)" },
 ];
 
 // ---------- helpers ----------
@@ -164,6 +165,10 @@ export function NewLeadDialog({ open, onOpenChange }: Props) {
   const [draftMeta, setDraftMeta] = useState<{ savedAt: number } | null>(null);
   const [hasPendingDraft, setHasPendingDraft] = useState(false);
   const [resumed, setResumed] = useState(false);
+  const [pendingFiles, setPendingFiles] = useState<File[]>([]);
+  const [createdLeadId, setCreatedLeadId] = useState<string | null>(null);
+  const [uploading, setUploading] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
   const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const isAdminOrManager = role === "admin" || role === "gerente";
@@ -225,7 +230,10 @@ export function NewLeadDialog({ open, onOpenChange }: Props) {
     setForm((f) => ({ ...f, tax_id: formatTaxId(digits) }));
   };
 
-  const reset = () => { setForm(initialForm); setStep(1); setDraftMeta(null); setResumed(false); setHasPendingDraft(false); };
+  const reset = () => {
+    setForm(initialForm); setStep(1); setDraftMeta(null); setResumed(false); setHasPendingDraft(false);
+    setPendingFiles([]); setCreatedLeadId(null); setUploading(false);
+  };
 
   // Detecta rascunho ao abrir
   useEffect(() => {
@@ -242,6 +250,7 @@ export function NewLeadDialog({ open, onOpenChange }: Props) {
   // Autosave debounced
   useEffect(() => {
     if (!open) return;
+    if (createdLeadId) return; // lead já criado: não autossalvar mais
     if (!isFormDirty(form)) return;
     if (saveTimer.current) clearTimeout(saveTimer.current);
     saveTimer.current = setTimeout(() => {
@@ -250,7 +259,7 @@ export function NewLeadDialog({ open, onOpenChange }: Props) {
       setDraftMeta({ savedAt: payload.savedAt });
     }, 600);
     return () => { if (saveTimer.current) clearTimeout(saveTimer.current); };
-  }, [form, step, open, user?.id]);
+  }, [form, step, open, user?.id, createdLeadId]);
 
   const restoreDraft = () => {
     const d = loadDraft(user?.id);
@@ -324,12 +333,78 @@ export function NewLeadDialog({ open, onOpenChange }: Props) {
       qc.invalidateQueries({ queryKey: ["leads-list"] });
       qc.invalidateQueries({ queryKey: ["dashboard"] });
       clearDraft(user?.id);
-      onOpenChange(false);
-      reset();
-      navigate({ to: "/leads/$id", params: { id: data.id } });
+      setCreatedLeadId(data.id);
+      setStep(4);
     },
     onError: (e: any) => toast.error(e.message ?? "Erro ao criar lead"),
   });
+
+  // ---- Upload de documentos (após criar o lead) ----
+  const sanitize = (n: string) => n.replace(/[^\w.\-]+/g, "_");
+
+  const addPendingFiles = (files: FileList | File[] | null) => {
+    if (!files) return;
+    const arr = Array.from(files).filter(Boolean);
+    if (!arr.length) return;
+    setPendingFiles((prev) => {
+      // dedup por nome+tamanho
+      const seen = new Set(prev.map((f) => `${f.name}::${f.size}`));
+      const merged = [...prev];
+      for (const f of arr) {
+        const k = `${f.name}::${f.size}`;
+        if (!seen.has(k)) { merged.push(f); seen.add(k); }
+      }
+      return merged;
+    });
+  };
+
+  const removePendingFile = (idx: number) => {
+    setPendingFiles((prev) => prev.filter((_, i) => i !== idx));
+  };
+
+  async function uploadOneToLead(leadId: string, file: File) {
+    const path = `${leadId}/${Date.now()}-${sanitize(file.name)}`;
+    const { error: upErr } = await supabase.storage
+      .from("lead-documents")
+      .upload(path, file, { cacheControl: "3600", upsert: false });
+    if (upErr) throw upErr;
+    const { error: insErr } = await supabase.from("document_versions").insert({
+      lead_id: leadId,
+      doc_name: file.name,
+      file_path: path,
+      original_filename: file.name,
+      version: 1,
+      size_bytes: file.size,
+      mime_type: file.type || null,
+      is_current: true,
+      uploaded_by: user?.id ?? null,
+    });
+    if (insErr) {
+      await supabase.storage.from("lead-documents").remove([path]);
+      throw insErr;
+    }
+  }
+
+  const finishAndGo = async (skipUpload = false) => {
+    if (!createdLeadId) return;
+    if (!skipUpload && pendingFiles.length > 0) {
+      setUploading(true);
+      let ok = 0;
+      try {
+        for (const f of pendingFiles) {
+          try { await uploadOneToLead(createdLeadId, f); ok++; }
+          catch (e: any) { toast.error(`Falha em ${f.name}`, { description: e.message }); }
+        }
+        if (ok > 0) toast.success(`${ok} documento(s) enviado(s)`);
+      } finally {
+        setUploading(false);
+      }
+    }
+    const id = createdLeadId;
+    onOpenChange(false);
+    reset();
+    navigate({ to: "/leads/$id", params: { id } });
+  };
 
   // Bloqueia avanço se documento foi preenchido mas é inválido
   const taxIdOk = !form.tax_id || taxValidation.isValid;
@@ -338,8 +413,16 @@ export function NewLeadDialog({ open, onOpenChange }: Props) {
 
   return (
     <Dialog open={open} onOpenChange={(o) => {
-      // Ao fechar com dados, autossalva como rascunho (não reseta — preserva em memória)
-      if (!o && isFormDirty(form)) {
+      if (!o && uploading) return; // não fechar no meio do upload
+      if (!o && createdLeadId) {
+        // já criou: ao fechar manualmente, vai pra ficha
+        const id = createdLeadId;
+        onOpenChange(false);
+        reset();
+        navigate({ to: "/leads/$id", params: { id } });
+        return;
+      }
+      if (!o && !createdLeadId && isFormDirty(form)) {
         const payload = { form, step, savedAt: Date.now() };
         saveDraft(user?.id, payload);
       }
@@ -624,17 +707,86 @@ export function NewLeadDialog({ open, onOpenChange }: Props) {
               </div>
             </div>
           )}
+
+          {step === 4 && (
+            <div className="space-y-4 animate-in fade-in-50 duration-200">
+              <div className="rounded-lg border border-emerald-500/30 bg-emerald-500/5 p-3 flex items-start gap-2">
+                <CheckCircle2 className="h-4 w-4 text-emerald-600 mt-0.5 shrink-0" />
+                <div className="text-sm">
+                  <p className="font-medium leading-tight">Lead criado com sucesso</p>
+                  <p className="text-[11px] text-muted-foreground mt-0.5">
+                    Agora você pode anexar documentos do cliente. Esse passo é opcional — você poderá enviar mais arquivos depois na ficha do lead.
+                  </p>
+                </div>
+              </div>
+
+              {/* Dropzone */}
+              <div
+                onDragOver={(e) => { e.preventDefault(); }}
+                onDrop={(e) => {
+                  e.preventDefault();
+                  if (uploading) return;
+                  addPendingFiles(e.dataTransfer.files);
+                }}
+                onClick={() => { if (!uploading) fileInputRef.current?.click(); }}
+                className={cn(
+                  "rounded-xl border-2 border-dashed border-border bg-muted/20 hover:bg-muted/40 transition-colors cursor-pointer p-6 text-center",
+                  uploading && "opacity-60 cursor-wait"
+                )}
+              >
+                <FileUp className="h-6 w-6 text-muted-foreground mx-auto mb-2" strokeWidth={1.5} />
+                <p className="text-sm font-medium">Clique para selecionar ou arraste arquivos aqui</p>
+                <p className="text-[11px] text-muted-foreground mt-1">PDF, imagens ou outros — você pode escolher vários ao mesmo tempo</p>
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  multiple
+                  className="hidden"
+                  onChange={(e) => { addPendingFiles(e.target.files); if (fileInputRef.current) fileInputRef.current.value = ""; }}
+                />
+              </div>
+
+              {pendingFiles.length > 0 && (
+                <div className="rounded-xl border border-border bg-card overflow-hidden">
+                  <div className="px-4 py-2.5 border-b border-border bg-muted/30 text-xs uppercase tracking-wider text-muted-foreground flex items-center justify-between">
+                    <span>{pendingFiles.length} arquivo(s) prontos para envio</span>
+                  </div>
+                  <ul className="divide-y divide-border/60 max-h-56 overflow-y-auto">
+                    {pendingFiles.map((f, i) => (
+                      <li key={`${f.name}-${i}`} className="px-4 py-2 flex items-center gap-3 text-sm">
+                        <Paperclip className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
+                        <div className="min-w-0 flex-1">
+                          <p className="truncate font-medium">{f.name}</p>
+                          <p className="text-[11px] text-muted-foreground">{(f.size / 1024).toFixed(1)} KB</p>
+                        </div>
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          className="h-7 w-7 p-0 text-muted-foreground hover:text-destructive"
+                          disabled={uploading}
+                          onClick={() => removePendingFile(i)}
+                          title="Remover da lista"
+                        >
+                          <X className="h-4 w-4" />
+                        </Button>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+            </div>
+          )}
         </div>
 
         {/* Footer */}
         <DialogFooter className="px-6 py-4 border-t border-border/60 bg-muted/20 flex-row sm:justify-between gap-2">
           <div className="flex items-center gap-2">
-            {step > 1 && (
+            {step > 1 && step < 4 && (
               <Button variant="ghost" size="sm" onClick={() => setStep(step - 1)}>
                 <ArrowLeft className="h-4 w-4 mr-1" /> Voltar
               </Button>
             )}
-            {(isFormDirty(form) || draftMeta) && (
+            {step < 4 && (isFormDirty(form) || draftMeta) && (
               <Button
                 variant="ghost"
                 size="sm"
@@ -647,16 +799,18 @@ export function NewLeadDialog({ open, onOpenChange }: Props) {
             )}
           </div>
           <div className="flex items-center gap-2">
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={saveAndClose}
-              disabled={!isFormDirty(form)}
-              title="Salvar como rascunho e fechar"
-            >
-              <Save className="h-4 w-4 mr-1" /> Salvar e fechar
-            </Button>
-            {step < 3 ? (
+            {step < 4 && (
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={saveAndClose}
+                disabled={!isFormDirty(form)}
+                title="Salvar como rascunho e fechar"
+              >
+                <Save className="h-4 w-4 mr-1" /> Salvar e fechar
+              </Button>
+            )}
+            {step < 3 && (
               <Button
                 size="sm"
                 disabled={step === 1 && !canNextStep1}
@@ -665,7 +819,8 @@ export function NewLeadDialog({ open, onOpenChange }: Props) {
               >
                 Continuar <ArrowRight className="h-4 w-4 ml-1" />
               </Button>
-            ) : (
+            )}
+            {step === 3 && (
               <Button
                 size="sm"
                 disabled={!canSubmit}
@@ -674,6 +829,30 @@ export function NewLeadDialog({ open, onOpenChange }: Props) {
               >
                 {create.isPending ? "Criando..." : (<>Criar lead <Check className="h-4 w-4 ml-1" /></>)}
               </Button>
+            )}
+            {step === 4 && (
+              <>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  disabled={uploading}
+                  onClick={() => finishAndGo(true)}
+                >
+                  Pular e abrir lead
+                </Button>
+                <Button
+                  size="sm"
+                  disabled={uploading}
+                  onClick={() => finishAndGo(false)}
+                  className="bg-gold text-gold-foreground hover:bg-gold/90 shadow-gold"
+                >
+                  {uploading ? (<><Loader2 className="h-4 w-4 mr-1 animate-spin" /> Enviando...</>) : (
+                    pendingFiles.length > 0
+                      ? <>Enviar {pendingFiles.length} e concluir <Check className="h-4 w-4 ml-1" /></>
+                      : <>Concluir <Check className="h-4 w-4 ml-1" /></>
+                  )}
+                </Button>
+              </>
             )}
           </div>
         </DialogFooter>
