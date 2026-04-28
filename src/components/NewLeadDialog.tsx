@@ -28,23 +28,28 @@ function formatPhone(v: string) {
   return d.replace(/(\d{2})(\d{5})(\d{0,4}).*/, "($1) $2-$3");
 }
 function onlyDigits(v: string) { return v.replace(/\D/g, ""); }
+const ZERO_BRL = "R$ 0,00";
 function formatCurrency(v: string) {
   const d = onlyDigits(v);
-  if (!d) return "";
-  const num = Number(d) / 100;
+  const num = (Number(d || "0")) / 100;
   return num.toLocaleString("pt-BR", { style: "currency", currency: "BRL", maximumFractionDigits: 2 });
 }
 function parseCurrency(v: string): number | null {
   const d = onlyDigits(v);
   if (!d) return null;
-  return Number(d) / 100;
+  const n = Number(d) / 100;
+  return n === 0 ? null : n;
+}
+function isCurrencyEmpty(v: string) {
+  const d = onlyDigits(v);
+  return !d || Number(d) === 0;
 }
 
 const initialForm = {
   client_name: "", phone: "", email: "", city: "",
   client_type: "PF" as "PF" | "PJ",
   tax_id: "",
-  property_value: "", desired_credit: "", monthly_income: "",
+  property_value: ZERO_BRL, desired_credit: ZERO_BRL, monthly_income: ZERO_BRL,
   broker_id: "" as string,
 };
 
