@@ -8,9 +8,7 @@ import { Card } from "@/components/ui/card";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { toast } from "sonner";
 import {
-  Building2,
   Shield,
-  TrendingUp,
   Lock,
   ArrowRight,
   Mail,
@@ -19,7 +17,6 @@ import {
   CheckCircle2,
   Eye,
   EyeOff,
-  Sparkles,
 } from "lucide-react";
 import { BrandLogo } from "@/components/BrandLogo";
 
