@@ -69,12 +69,11 @@ function AppLayout() {
     <div className="min-h-screen flex bg-background">
       <aside className="w-64 gradient-sidebar text-sidebar-foreground flex flex-col border-r border-sidebar-border relative">
         <div className="absolute inset-y-0 right-0 w-px bg-gradient-to-b from-transparent via-gold/20 to-transparent" aria-hidden />
-        <div className="p-6 border-b border-sidebar-border/60">
-          <Link to="/dashboard" className="flex items-center gap-3 group">
-            <div className="h-11 w-11 rounded-xl gradient-gold flex items-center justify-center font-bold text-gold-foreground shadow-gold ring-1 ring-gold/40 group-hover:scale-105 transition-transform">FC</div>
-            <div>
-              <div className="font-bold leading-tight">Ferreira Costa</div>
-              <div className="text-[10px] text-gold tracking-[0.2em] uppercase">Capital · CRM</div>
+        <div className="px-6 pt-6 pb-5 border-b border-sidebar-border/60">
+          <Link to="/dashboard" className="flex flex-col gap-2 group">
+            <BrandLogo variant="light" className="h-7 group-hover:scale-[1.02] transition-transform origin-left" />
+            <div className="text-[10px] text-gold tracking-[0.28em] uppercase font-semibold pl-px">
+              CRM · Private Banking
             </div>
           </Link>
         </div>
