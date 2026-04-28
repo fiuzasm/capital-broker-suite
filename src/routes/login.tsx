@@ -7,7 +7,20 @@ import { Label } from "@/components/ui/label";
 import { Card } from "@/components/ui/card";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { toast } from "sonner";
-import { Building2, Shield, TrendingUp, Lock } from "lucide-react";
+import {
+  Building2,
+  Shield,
+  TrendingUp,
+  Lock,
+  ArrowRight,
+  Mail,
+  KeyRound,
+  User as UserIcon,
+  CheckCircle2,
+  Eye,
+  EyeOff,
+  Sparkles,
+} from "lucide-react";
 import { BrandLogo } from "@/components/BrandLogo";
 
 export const Route = createFileRoute("/login")({ component: LoginPage });
