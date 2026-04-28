@@ -230,7 +230,10 @@ export function NewLeadDialog({ open, onOpenChange }: Props) {
     setForm((f) => ({ ...f, tax_id: formatTaxId(digits) }));
   };
 
-  const reset = () => { setForm(initialForm); setStep(1); setDraftMeta(null); setResumed(false); setHasPendingDraft(false); };
+  const reset = () => {
+    setForm(initialForm); setStep(1); setDraftMeta(null); setResumed(false); setHasPendingDraft(false);
+    setPendingFiles([]); setCreatedLeadId(null); setUploading(false);
+  };
 
   // Detecta rascunho ao abrir
   useEffect(() => {
