@@ -23,10 +23,31 @@ function LoginPage() {
   async function handleLogin(e: FormEvent) {
     e.preventDefault();
     setLoading(true);
-    const { error } = await supabase.auth.signInWithPassword({ email, password });
-    setLoading(false);
+    const { data, error } = await supabase.auth.signInWithPassword({ email, password });
     if (error) {
+      setLoading(false);
       toast.error("Falha no login", { description: error.message });
+      return;
+    }
+    // Verifica aprovação
+    const { data: profile } = await supabase
+      .from("profiles")
+      .select("approval_status")
+      .eq("id", data.user.id)
+      .maybeSingle();
+    setLoading(false);
+    if (profile?.approval_status === "pending") {
+      await supabase.auth.signOut();
+      toast.warning("Conta aguardando aprovação", {
+        description: "Um administrador precisa aprovar seu acesso. Você será notificado.",
+      });
+      return;
+    }
+    if (profile?.approval_status === "rejected") {
+      await supabase.auth.signOut();
+      toast.error("Acesso negado", {
+        description: "Sua conta foi recusada. Entre em contato com o administrador.",
+      });
       return;
     }
     toast.success("Bem-vindo de volta!");
@@ -41,14 +62,23 @@ function LoginPage() {
       password: signupPassword,
       options: {
         data: { full_name: signupName },
+        emailRedirectTo: `${window.location.origin}/login`,
       },
     });
+    // garantir que a sessão criada automaticamente seja encerrada — usuário só entra após aprovação
+    await supabase.auth.signOut();
     setLoading(false);
     if (error) {
       toast.error("Falha no cadastro", { description: error.message });
       return;
     }
-    toast.success("Conta criada!", { description: "Você já pode entrar." });
+    toast.success("Cadastro recebido!", {
+      description: "Sua conta está aguardando aprovação de um administrador. Você poderá entrar assim que for aprovado.",
+      duration: 8000,
+    });
+    setSignupName("");
+    setSignupEmail("");
+    setSignupPassword("");
   }
 
   return (
@@ -135,7 +165,7 @@ function LoginPage() {
                   <Button type="submit" disabled={loading} className="w-full gradient-primary text-primary-foreground shadow-elegant">
                     {loading ? "Criando..." : "Criar conta de corretor"}
                   </Button>
-                  <p className="text-xs text-muted-foreground text-center">Novos cadastros recebem o papel <strong>Corretor</strong>. Solicite ao admin elevação para Gerente/Admin.</p>
+                  <p className="text-xs text-muted-foreground text-center">Sua conta passará por <strong>aprovação do administrador</strong> antes de liberar o acesso. Papel inicial: <strong>Corretor</strong>.</p>
                 </form>
               </TabsContent>
             </Tabs>

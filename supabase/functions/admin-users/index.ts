@@ -22,7 +22,9 @@ function corsHeaders(origin: string | null) {
 type Action =
   | { action: "list" }
   | { action: "set_role"; user_id: string; role: "admin" | "gerente" | "corretor" }
-  | { action: "delete_user"; user_id: string };
+  | { action: "delete_user"; user_id: string }
+  | { action: "approve_user"; user_id: string }
+  | { action: "reject_user"; user_id: string };
 
 Deno.serve(async (req) => {
   const origin = req.headers.get("Origin");
@@ -69,7 +71,10 @@ Deno.serve(async (req) => {
       if (error) throw error;
       const ids = list.users.map((u) => u.id);
       const { data: roles } = await admin.from("user_roles").select("user_id, role").in("user_id", ids);
-      const { data: profiles } = await admin.from("profiles").select("id, full_name, phone").in("id", ids);
+      const { data: profiles } = await admin
+        .from("profiles")
+        .select("id, full_name, phone, approval_status, approved_at")
+        .in("id", ids);
       const rolesMap = new Map<string, string[]>();
       roles?.forEach((r) => {
         const arr = rolesMap.get(r.user_id) ?? [];
@@ -85,6 +90,8 @@ Deno.serve(async (req) => {
         full_name: profMap.get(u.id)?.full_name ?? null,
         phone: profMap.get(u.id)?.phone ?? null,
         roles: rolesMap.get(u.id) ?? [],
+        approval_status: profMap.get(u.id)?.approval_status ?? "pending",
+        approved_at: profMap.get(u.id)?.approved_at ?? null,
       }));
       return json({ users });
     }
@@ -95,6 +102,27 @@ Deno.serve(async (req) => {
       if (!["admin", "gerente", "corretor"].includes(role)) return json({ error: "Role inválido" }, 400);
       await admin.from("user_roles").delete().eq("user_id", user_id);
       const { error } = await admin.from("user_roles").insert({ user_id, role });
+      if (error) throw error;
+      return json({ ok: true });
+    }
+
+    if (body.action === "approve_user") {
+      if (!body.user_id || typeof body.user_id !== "string") return json({ error: "user_id inválido" }, 400);
+      const { error } = await admin
+        .from("profiles")
+        .update({ approval_status: "approved", approved_at: new Date().toISOString(), approved_by: callerId })
+        .eq("id", body.user_id);
+      if (error) throw error;
+      return json({ ok: true });
+    }
+
+    if (body.action === "reject_user") {
+      if (!body.user_id || typeof body.user_id !== "string") return json({ error: "user_id inválido" }, 400);
+      if (body.user_id === callerId) return json({ error: "Você não pode rejeitar a si mesmo" }, 400);
+      const { error } = await admin
+        .from("profiles")
+        .update({ approval_status: "rejected", approved_at: new Date().toISOString(), approved_by: callerId })
+        .eq("id", body.user_id);
       if (error) throw error;
       return json({ ok: true });
     }
