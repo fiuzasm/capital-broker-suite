@@ -114,12 +114,45 @@ function UsersPage() {
         </div>
       </Card>
 
+      {pendingUsers.length > 0 && (
+        <Card className="p-5 mb-4 border-gold/40 shadow-card bg-gold/5">
+          <div className="flex items-center gap-2 mb-3">
+            <Clock className="h-5 w-5 text-gold" />
+            <h3 className="font-bold text-primary">
+              {pendingUsers.length} {pendingUsers.length === 1 ? "cadastro aguardando" : "cadastros aguardando"} aprovação
+            </h3>
+          </div>
+          <div className="space-y-2">
+            {pendingUsers.map((u) => (
+              <div key={u.id} className="flex items-center justify-between gap-3 bg-background rounded-lg p-3 border border-border/60">
+                <div className="min-w-0">
+                  <div className="font-medium truncate">{u.full_name || "(sem nome)"}</div>
+                  <div className="text-xs text-muted-foreground flex items-center gap-1 truncate">
+                    <Mail className="h-3 w-3" /> {u.email}
+                    <span className="ml-2">· solicitado em {fmtDate(u.created_at)}</span>
+                  </div>
+                </div>
+                <div className="flex items-center gap-2 flex-shrink-0">
+                  <Button size="sm" onClick={() => approveUser(u)} className="gradient-primary text-primary-foreground">
+                    <Check className="h-4 w-4 mr-1" /> Aprovar
+                  </Button>
+                  <Button size="sm" variant="outline" onClick={() => rejectUser(u)} className="text-destructive border-destructive/40 hover:bg-destructive/10">
+                    <X className="h-4 w-4 mr-1" /> Rejeitar
+                  </Button>
+                </div>
+              </div>
+            ))}
+          </div>
+        </Card>
+      )}
+
       <Card className="border-border/60 shadow-card overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
             <thead className="bg-secondary/60">
               <tr className="text-xs uppercase tracking-wider text-muted-foreground">
                 <th className="text-left py-3 px-4 font-semibold">Usuário</th>
+                <th className="text-left py-3 px-4 font-semibold">Status</th>
                 <th className="text-left py-3 px-4 font-semibold">Cadastro</th>
                 <th className="text-left py-3 px-4 font-semibold">Último acesso</th>
                 <th className="text-left py-3 px-4 font-semibold">Permissão</th>
@@ -127,14 +160,22 @@ function UsersPage() {
               </tr>
             </thead>
             <tbody>
-              {isLoading && <tr><td colSpan={5} className="py-12 text-center text-muted-foreground">Carregando usuários...</td></tr>}
-              {error && <tr><td colSpan={5} className="py-12 text-center text-destructive">Erro: {(error as Error).message}</td></tr>}
+              {isLoading && <tr><td colSpan={6} className="py-12 text-center text-muted-foreground">Carregando usuários...</td></tr>}
+              {error && <tr><td colSpan={6} className="py-12 text-center text-destructive">Erro: {(error as Error).message}</td></tr>}
               {!isLoading && users.length === 0 && (
-                <tr><td colSpan={5} className="py-12 text-center text-muted-foreground">Nenhum usuário encontrado</td></tr>
+                <tr><td colSpan={6} className="py-12 text-center text-muted-foreground">Nenhum usuário encontrado</td></tr>
               )}
               {users.map((u) => {
                 const currentRole = u.roles[0] ?? "corretor";
                 const isMe = u.id === me?.id;
+                const statusBadge =
+                  u.approval_status === "approved"
+                    ? "bg-emerald-500/15 text-emerald-700"
+                    : u.approval_status === "rejected"
+                    ? "bg-destructive/15 text-destructive"
+                    : "bg-gold/15 text-gold";
+                const statusLabel =
+                  u.approval_status === "approved" ? "Aprovado" : u.approval_status === "rejected" ? "Rejeitado" : "Pendente";
                 return (
                   <tr key={u.id} className="border-b last:border-0 hover:bg-accent/40 transition-colors">
                     <td className="py-3 px-4">
@@ -143,6 +184,11 @@ function UsersPage() {
                         <Mail className="h-3 w-3" /> {u.email}
                         {isMe && <span className="ml-2 text-[10px] uppercase font-bold text-primary">você</span>}
                       </div>
+                    </td>
+                    <td className="py-3 px-4">
+                      <span className={`text-[10px] font-bold uppercase px-2 py-1 rounded-full ${statusBadge}`}>
+                        {statusLabel}
+                      </span>
                     </td>
                     <td className="py-3 px-4 text-muted-foreground text-xs">
                       <div className="flex items-center gap-1"><Calendar className="h-3 w-3" /> {fmtDate(u.created_at)}</div>
@@ -166,16 +212,28 @@ function UsersPage() {
                       </div>
                     </td>
                     <td className="py-3 px-4 text-right">
-                      <Button
-                        size="sm"
-                        variant="ghost"
-                        onClick={() => removeUser(u)}
-                        disabled={isMe}
-                        className="text-destructive hover:text-destructive disabled:opacity-30"
-                        title={isMe ? "Você não pode excluir a si mesmo" : "Excluir usuário"}
-                      >
-                        <Trash2 className="h-4 w-4" />
-                      </Button>
+                      <div className="flex items-center justify-end gap-1">
+                        {u.approval_status === "pending" && (
+                          <Button size="sm" variant="ghost" onClick={() => approveUser(u)} className="text-emerald-600 hover:text-emerald-700" title="Aprovar">
+                            <Check className="h-4 w-4" />
+                          </Button>
+                        )}
+                        {u.approval_status !== "rejected" && !isMe && (
+                          <Button size="sm" variant="ghost" onClick={() => rejectUser(u)} className="text-gold hover:text-gold" title="Rejeitar">
+                            <X className="h-4 w-4" />
+                          </Button>
+                        )}
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          onClick={() => removeUser(u)}
+                          disabled={isMe}
+                          className="text-destructive hover:text-destructive disabled:opacity-30"
+                          title={isMe ? "Você não pode excluir a si mesmo" : "Excluir usuário"}
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </Button>
+                      </div>
                     </td>
                   </tr>
                 );
