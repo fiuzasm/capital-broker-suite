@@ -197,15 +197,14 @@ function LeadDetail() {
     window.open(data.signedUrl, "_blank");
   };
 
-  // Baixa TODOS os documentos atuais em um ZIP organizado por seção
-  const handleDownloadAll = async () => {
-    if (!groups.length) return toast.info("Nenhum documento para baixar");
-    setDownloadingZip(true);
+  // Baixa um conjunto de documentos como ZIP organizado por seção (ou da seção informada)
+  const downloadZip = async (items: DocGroup[], opts: { key: string; zipName: string; flat?: boolean }) => {
+    if (!items.length) return toast.info("Nenhum documento para baixar");
+    setDownloadingZip(opts.key);
     try {
       const zip = new JSZip();
-      const clientSlug = (lead?.client_name ?? "lead").replace(/[^\w\-]+/g, "_").slice(0, 40);
       let ok = 0;
-      for (const g of groups) {
+      for (const g of items) {
         const v = g.current;
         const { data, error } = await supabase.storage.from("lead-documents")
           .createSignedUrl(v.file_path, 120);
@@ -213,10 +212,15 @@ function LeadDetail() {
         const res = await fetch(data.signedUrl);
         if (!res.ok) continue;
         const blob = await res.blob();
-        const section = sectionFor(g.doc_name);
         const ext = v.original_filename.includes(".") ? v.original_filename.split(".").pop() : "bin";
         const safeName = g.doc_name.replace(/[^\w\-\sÀ-ÿ]+/g, "_").trim();
-        zip.folder(section)!.file(`${safeName}.${ext}`, blob);
+        if (opts.flat) {
+          zip.file(`${safeName}.${ext}`, blob);
+        } else {
+          const section = sectionFor(g.doc_name);
+          const folderName = sectionLabel(section, lead);
+          zip.folder(folderName)!.file(`${safeName}.${ext}`, blob);
+        }
         ok++;
       }
       if (!ok) return toast.error("Não foi possível baixar os arquivos");
@@ -224,15 +228,27 @@ function LeadDetail() {
       const url = URL.createObjectURL(content);
       const a = document.createElement("a");
       a.href = url;
-      a.download = `documentos_${clientSlug}.zip`;
+      a.download = `${opts.zipName}.zip`;
       document.body.appendChild(a); a.click(); a.remove();
       URL.revokeObjectURL(url);
       toast.success(`${ok} documento(s) baixado(s)`);
     } catch (e: any) {
       toast.error(e?.message ?? "Erro ao gerar ZIP");
     } finally {
-      setDownloadingZip(false);
+      setDownloadingZip(null);
     }
+  };
+
+  const handleDownloadAll = () => {
+    const clientSlug = slugify(lead?.client_name ?? "lead");
+    return downloadZip(groups, { key: "__all__", zipName: `documentos_${clientSlug}` });
+  };
+
+  const handleDownloadSection = (section: Section) => {
+    const items = groups.filter((g) => sectionFor(g.doc_name) === section);
+    const clientSlug = slugify(lead?.client_name ?? "lead");
+    const sectionSlug = slugify(sectionLabel(section, lead));
+    return downloadZip(items, { key: section, zipName: `${clientSlug}_${sectionSlug}`, flat: true });
   };
 
   const handleDeleteGroup = async (group: DocGroup) => {
