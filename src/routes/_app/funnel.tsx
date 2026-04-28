@@ -10,8 +10,9 @@ import { PageContainer, PageHeader } from "@/components/PageHeader";
 import { Card } from "@/components/ui/card";
 import { fmtBRL, STATUS_LABELS, STATUS_ORDER } from "@/lib/format";
 import { toast } from "sonner";
-import { GripVertical } from "lucide-react";
+import { GripVertical, Lock } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { useAuth } from "@/hooks/useAuth";
 
 export const Route = createFileRoute("/_app/funnel")({ component: FunnelPage });
 
