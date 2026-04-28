@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as AppRouteRouteImport } from './routes/_app/route'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as AppUsersRouteImport } from './routes/_app/users'
 import { Route as AppSettingsRouteImport } from './routes/_app/settings'
 import { Route as AppReportsRouteImport } from './routes/_app/reports'
 import { Route as AppMessagesRouteImport } from './routes/_app/messages'
@@ -37,6 +38,11 @@ const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => rootRouteImport,
+} as any)
+const AppUsersRoute = AppUsersRouteImport.update({
+  id: '/users',
+  path: '/users',
+  getParentRoute: () => AppRouteRoute,
 } as any)
 const AppSettingsRoute = AppSettingsRouteImport.update({
   id: '/settings',
@@ -105,6 +111,7 @@ export interface FileRoutesByFullPath {
   '/messages': typeof AppMessagesRoute
   '/reports': typeof AppReportsRoute
   '/settings': typeof AppSettingsRoute
+  '/users': typeof AppUsersRoute
   '/leads/$id': typeof AppLeadsIdRoute
   '/proposals/$id': typeof AppProposalsIdRoute
   '/proposals/': typeof AppProposalsIndexRoute
@@ -120,6 +127,7 @@ export interface FileRoutesByTo {
   '/messages': typeof AppMessagesRoute
   '/reports': typeof AppReportsRoute
   '/settings': typeof AppSettingsRoute
+  '/users': typeof AppUsersRoute
   '/leads/$id': typeof AppLeadsIdRoute
   '/proposals/$id': typeof AppProposalsIdRoute
   '/proposals': typeof AppProposalsIndexRoute
@@ -137,6 +145,7 @@ export interface FileRoutesById {
   '/_app/messages': typeof AppMessagesRoute
   '/_app/reports': typeof AppReportsRoute
   '/_app/settings': typeof AppSettingsRoute
+  '/_app/users': typeof AppUsersRoute
   '/_app/leads/$id': typeof AppLeadsIdRoute
   '/_app/proposals/$id': typeof AppProposalsIdRoute
   '/_app/proposals/': typeof AppProposalsIndexRoute
@@ -154,6 +163,7 @@ export interface FileRouteTypes {
     | '/messages'
     | '/reports'
     | '/settings'
+    | '/users'
     | '/leads/$id'
     | '/proposals/$id'
     | '/proposals/'
@@ -169,6 +179,7 @@ export interface FileRouteTypes {
     | '/messages'
     | '/reports'
     | '/settings'
+    | '/users'
     | '/leads/$id'
     | '/proposals/$id'
     | '/proposals'
@@ -185,6 +196,7 @@ export interface FileRouteTypes {
     | '/_app/messages'
     | '/_app/reports'
     | '/_app/settings'
+    | '/_app/users'
     | '/_app/leads/$id'
     | '/_app/proposals/$id'
     | '/_app/proposals/'
@@ -218,6 +230,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
+    }
+    '/_app/users': {
+      id: '/_app/users'
+      path: '/users'
+      fullPath: '/users'
+      preLoaderRoute: typeof AppUsersRouteImport
+      parentRoute: typeof AppRouteRoute
     }
     '/_app/settings': {
       id: '/_app/settings'
@@ -320,6 +339,7 @@ interface AppRouteRouteChildren {
   AppMessagesRoute: typeof AppMessagesRoute
   AppReportsRoute: typeof AppReportsRoute
   AppSettingsRoute: typeof AppSettingsRoute
+  AppUsersRoute: typeof AppUsersRoute
   AppProposalsIdRoute: typeof AppProposalsIdRoute
   AppProposalsIndexRoute: typeof AppProposalsIndexRoute
 }
@@ -333,6 +353,7 @@ const AppRouteRouteChildren: AppRouteRouteChildren = {
   AppMessagesRoute: AppMessagesRoute,
   AppReportsRoute: AppReportsRoute,
   AppSettingsRoute: AppSettingsRoute,
+  AppUsersRoute: AppUsersRoute,
   AppProposalsIdRoute: AppProposalsIdRoute,
   AppProposalsIndexRoute: AppProposalsIndexRoute,
 }
