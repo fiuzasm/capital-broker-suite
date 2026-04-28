@@ -424,16 +424,33 @@ function LeadDetail() {
               {SECTIONS.map((section) => {
                 const items = checklist.filter((r) => sectionFor(r.doc_name) === section);
                 if (!items.length) return null;
+                const uploadedInSection = groups.filter((g) => sectionFor(g.doc_name) === section);
                 return (
                   <div key={section}>
                     <div className="flex items-center gap-2 mb-2 flex-wrap">
                       <span className={cn("text-[11px] font-bold uppercase tracking-wider px-2 py-0.5 rounded border", SECTION_STYLE[section])}>{section}</span>
                       <span className="text-sm font-medium text-foreground">{sectionLabel(section, lead)}</span>
                       <span className="text-xs text-muted-foreground">· {items.length} {items.length === 1 ? "documento" : "documentos"}</span>
+                      {uploadedInSection.length > 0 && (
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          className="ml-auto h-7 text-xs text-primary hover:bg-primary/10"
+                          onClick={() => handleDownloadSection(section)}
+                          disabled={!!downloadingZip}
+                          title={`Baixar ${uploadedInSection.length} documento(s) enviado(s) de ${sectionLabel(section, lead)}`}
+                        >
+                          {downloadingZip === section
+                            ? <Loader2 className="h-3.5 w-3.5 mr-1 animate-spin" />
+                            : <Download className="h-3.5 w-3.5 mr-1" />}
+                          Baixar enviados ({uploadedInSection.length})
+                        </Button>
+                      )}
                     </div>
                     <div className="space-y-2">
                       {items.map((req) => {
-                        const has = uploadedNames.some((u) => u.toLowerCase().includes(req.doc_name.toLowerCase()) || req.doc_name.toLowerCase().includes(u.toLowerCase()));
+                        const matched = groups.find((g) => g.doc_name.toLowerCase().includes(req.doc_name.toLowerCase()) || req.doc_name.toLowerCase().includes(g.doc_name.toLowerCase()));
+                        const has = !!matched;
                         return (
                           <div key={req.doc_name} className={cn("flex items-center gap-3 p-3 rounded-lg border", has ? "bg-green-500/5 border-green-500/20" : "bg-amber-500/5 border-amber-500/20")}>
                             {has ? <CheckCircle2 className="h-5 w-5 text-green-600 flex-shrink-0" /> : <XCircle className="h-5 w-5 text-amber-600 flex-shrink-0" />}
@@ -441,6 +458,17 @@ function LeadDetail() {
                               <div className="font-medium text-sm">{req.doc_name}</div>
                               {req.description && <div className="text-xs text-muted-foreground">{req.description}</div>}
                             </div>
+                            {has && matched && (
+                              <Button
+                                size="sm"
+                                variant="ghost"
+                                className="text-primary hover:bg-primary/10"
+                                onClick={() => handleDownload(matched.current)}
+                                title={`Baixar ${matched.current.original_filename}`}
+                              >
+                                <Download className="h-4 w-4" />
+                              </Button>
+                            )}
                             {!has && (
                               <Button size="sm" variant="outline" onClick={() => uploadForRequiredDoc(req.doc_name)}>
                                 <Upload className="h-3.5 w-3.5 mr-1" />Anexar
