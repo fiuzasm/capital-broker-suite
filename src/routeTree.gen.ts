@@ -23,6 +23,7 @@ import { Route as AppFunnelRouteImport } from './routes/_app/funnel'
 import { Route as AppDashboardRouteImport } from './routes/_app/dashboard'
 import { Route as AppCommissionsRouteImport } from './routes/_app/commissions'
 import { Route as AppBrokersRouteImport } from './routes/_app/brokers'
+import { Route as AppBanksRouteImport } from './routes/_app/banks'
 import { Route as AppProposalsIndexRouteImport } from './routes/_app/proposals.index'
 import { Route as AppProposalsIdRouteImport } from './routes/_app/proposals.$id'
 import { Route as AppLeadsIdRouteImport } from './routes/_app/leads.$id'
@@ -96,6 +97,11 @@ const AppBrokersRoute = AppBrokersRouteImport.update({
   path: '/brokers',
   getParentRoute: () => AppRouteRoute,
 } as any)
+const AppBanksRoute = AppBanksRouteImport.update({
+  id: '/banks',
+  path: '/banks',
+  getParentRoute: () => AppRouteRoute,
+} as any)
 const AppProposalsIndexRoute = AppProposalsIndexRouteImport.update({
   id: '/proposals/',
   path: '/proposals/',
@@ -115,6 +121,7 @@ const AppLeadsIdRoute = AppLeadsIdRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/login': typeof LoginRoute
+  '/banks': typeof AppBanksRoute
   '/brokers': typeof AppBrokersRoute
   '/commissions': typeof AppCommissionsRoute
   '/dashboard': typeof AppDashboardRoute
@@ -133,6 +140,7 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/login': typeof LoginRoute
+  '/banks': typeof AppBanksRoute
   '/brokers': typeof AppBrokersRoute
   '/commissions': typeof AppCommissionsRoute
   '/dashboard': typeof AppDashboardRoute
@@ -153,6 +161,7 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/_app': typeof AppRouteRouteWithChildren
   '/login': typeof LoginRoute
+  '/_app/banks': typeof AppBanksRoute
   '/_app/brokers': typeof AppBrokersRoute
   '/_app/commissions': typeof AppCommissionsRoute
   '/_app/dashboard': typeof AppDashboardRoute
@@ -173,6 +182,7 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/login'
+    | '/banks'
     | '/brokers'
     | '/commissions'
     | '/dashboard'
@@ -191,6 +201,7 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/login'
+    | '/banks'
     | '/brokers'
     | '/commissions'
     | '/dashboard'
@@ -210,6 +221,7 @@ export interface FileRouteTypes {
     | '/'
     | '/_app'
     | '/login'
+    | '/_app/banks'
     | '/_app/brokers'
     | '/_app/commissions'
     | '/_app/dashboard'
@@ -332,6 +344,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppBrokersRouteImport
       parentRoute: typeof AppRouteRoute
     }
+    '/_app/banks': {
+      id: '/_app/banks'
+      path: '/banks'
+      fullPath: '/banks'
+      preLoaderRoute: typeof AppBanksRouteImport
+      parentRoute: typeof AppRouteRoute
+    }
     '/_app/proposals/': {
       id: '/_app/proposals/'
       path: '/proposals'
@@ -369,6 +388,7 @@ const AppLeadsRouteWithChildren = AppLeadsRoute._addFileChildren(
 )
 
 interface AppRouteRouteChildren {
+  AppBanksRoute: typeof AppBanksRoute
   AppBrokersRoute: typeof AppBrokersRoute
   AppCommissionsRoute: typeof AppCommissionsRoute
   AppDashboardRoute: typeof AppDashboardRoute
@@ -385,6 +405,7 @@ interface AppRouteRouteChildren {
 }
 
 const AppRouteRouteChildren: AppRouteRouteChildren = {
+  AppBanksRoute: AppBanksRoute,
   AppBrokersRoute: AppBrokersRoute,
   AppCommissionsRoute: AppCommissionsRoute,
   AppDashboardRoute: AppDashboardRoute,
