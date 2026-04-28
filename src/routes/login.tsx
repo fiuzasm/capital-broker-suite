@@ -14,14 +14,22 @@ export const Route = createFileRoute("/login")({ component: LoginPage });
 function LoginPage() {
   const navigate = useNavigate();
   const [loading, setLoading] = useState(false);
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
   const [signupName, setSignupName] = useState("");
   const [signupEmail, setSignupEmail] = useState("");
   const [signupPassword, setSignupPassword] = useState("");
 
   async function handleLogin(e: FormEvent) {
     e.preventDefault();
+    const form = e.currentTarget as HTMLFormElement;
+    const formData = new FormData(form);
+    const email = String(formData.get("email") ?? "").trim();
+    const password = String(formData.get("password") ?? "");
+
+    if (!email || !password) {
+      toast.error("Preencha e-mail e senha para entrar.");
+      return;
+    }
+
     setLoading(true);
     try {
       const { data, error } = await supabase.auth.signInWithPassword({ email, password });
@@ -150,11 +158,11 @@ function LoginPage() {
                 <form onSubmit={handleLogin} className="space-y-4">
                   <div>
                     <Label htmlFor="email">E-mail</Label>
-                    <Input id="email" type="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="seu@email.com" autoComplete="email" />
+                    <Input id="email" name="email" type="email" required placeholder="seu@email.com" autoComplete="email" />
                   </div>
                   <div>
                     <Label htmlFor="password">Senha</Label>
-                    <Input id="password" type="password" required value={password} onChange={(e) => setPassword(e.target.value)} placeholder="••••••••" autoComplete="current-password" />
+                    <Input id="password" name="password" type="password" required placeholder="••••••••" autoComplete="current-password" />
                   </div>
                   <Button type="submit" disabled={loading} className="w-full gradient-primary text-primary-foreground hover:opacity-95 shadow-elegant">
                     <Lock className="h-4 w-4 mr-2" /> {loading ? "Entrando..." : "Entrar com segurança"}
