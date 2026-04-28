@@ -5,7 +5,7 @@ import { PageContainer, PageHeader } from "@/components/PageHeader";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Shield, Trash2, Mail, Calendar } from "lucide-react";
+import { Shield, Trash2, Mail, Calendar, Check, X, Clock } from "lucide-react";
 import { toast } from "sonner";
 import { useAuth } from "@/hooks/useAuth";
 import { fmtDate } from "@/lib/format";
@@ -20,6 +20,8 @@ type UserRow = {
   created_at: string;
   last_sign_in_at: string | null;
   roles: string[];
+  approval_status: "pending" | "approved" | "rejected";
+  approved_at: string | null;
 };
 
 const ROLE_LABEL: Record<string, string> = {
