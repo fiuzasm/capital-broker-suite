@@ -23,6 +23,8 @@ type Lead = {
 
 function FunnelPage() {
   const qc = useQueryClient();
+  const { role } = useAuth();
+  const canEdit = role === "admin" || role === "gerente";
   const [activeId, setActiveId] = useState<string | null>(null);
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 5 } }));
 
@@ -39,6 +41,7 @@ function FunnelPage() {
 
   async function onDragEnd(e: DragEndEvent) {
     setActiveId(null);
+    if (!canEdit) return;
     const { active, over } = e;
     if (!over) return;
     const newStatus = String(over.id);
@@ -60,25 +63,41 @@ function FunnelPage() {
 
   const activeLead = leads.find((l) => l.id === activeId);
 
+  const description = canEdit
+    ? "Arraste os cards entre as etapas para atualizar o status"
+    : "Acompanhe a evolução dos leads pelas etapas. Apenas administradores podem mover cards.";
+
   return (
     <PageContainer className="max-w-none">
-      <PageHeader title="Funil Comercial" description="Arraste os cards entre as etapas para atualizar o status" />
+      <PageHeader
+        title="Funil Comercial"
+        description={description}
+        actions={!canEdit ? (
+          <span className="inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1 rounded-full bg-muted text-muted-foreground border border-border">
+            <Lock className="h-3 w-3" /> Somente leitura
+          </span>
+        ) : undefined}
+      />
 
-      <DndContext sensors={sensors} onDragStart={(e: DragStartEvent) => setActiveId(String(e.active.id))} onDragEnd={onDragEnd}>
+      <DndContext
+        sensors={sensors}
+        onDragStart={(e: DragStartEvent) => { if (canEdit) setActiveId(String(e.active.id)); }}
+        onDragEnd={onDragEnd}
+      >
         <div className="flex gap-4 overflow-x-auto pb-4 -mx-2 px-2">
           {STATUS_ORDER.map((status) => {
             const colLeads = leads.filter((l) => l.status === status);
             const total = colLeads.reduce((s, l) => s + Number(l.desired_credit || 0), 0);
             return (
-              <KanbanColumn key={status} status={status} count={colLeads.length} total={total}>
-                {colLeads.map((l) => <KanbanCard key={l.id} lead={l} />)}
+              <KanbanColumn key={status} status={status} count={colLeads.length} total={total} canEdit={canEdit}>
+                {colLeads.map((l) => <KanbanCard key={l.id} lead={l} canEdit={canEdit} />)}
               </KanbanColumn>
             );
           })}
         </div>
 
         <DragOverlay>
-          {activeLead && <KanbanCard lead={activeLead} dragging />}
+          {activeLead && canEdit && <KanbanCard lead={activeLead} canEdit dragging />}
         </DragOverlay>
       </DndContext>
     </PageContainer>
