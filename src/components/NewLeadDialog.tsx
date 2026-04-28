@@ -86,6 +86,18 @@ const initialForm = {
   client_name: "", phone: "", email: "", city: "",
   client_type: "PF" as "PF" | "PJ",
   tax_id: "",
+  marital_status: "" as "" | "solteiro" | "casado" | "uniao_estavel" | "divorciado" | "viuvo",
+  professional_situation: "",
+  occupation: "",
+  // cônjuge
+  spouse_name: "", spouse_tax_id: "", spouse_phone: "", spouse_email: "",
+  // imóvel
+  property_type: "",
+  property_paid_off: true,
+  operation_type: "",
+  property_cep: "",
+  property_street: "", property_number: "", property_complement: "",
+  property_neighborhood: "", property_city: "", property_state: "",
   property_value: ZERO_BRL, desired_credit: ZERO_BRL, monthly_income: ZERO_BRL,
   broker_id: "" as string,
 };
