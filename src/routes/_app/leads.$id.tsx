@@ -497,6 +497,7 @@ function LeadDetail() {
               })}
             </div>
           </Card>
+        </TabsContent>
 
         {/* === BANCOS === */}
         <TabsContent value="banks">
