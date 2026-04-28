@@ -49,33 +49,35 @@ const PROFESSIONAL_SITUATIONS = [
 const UF_LIST = ["AC","AL","AP","AM","BA","CE","DF","ES","GO","MA","MT","MS","MG","PA","PB","PR","PE","PI","RJ","RN","RS","RO","RR","SC","SP","SE","TO"];
 
 // Categorias de documentos exigidos no cadastro inicial
+type DocSection = "titular" | "conjuge" | "imovel" | "empresa";
 type DocCategory = {
   key: string;
   label: string;
   hint?: string;
+  section: DocSection;
   forClientType?: "PF" | "PJ" | "both";
   conditional?: "spouse" | "not_paid_off" | "company_extra";
 };
 const DOC_CATEGORIES_BASE: DocCategory[] = [
   // Pessoais — titular
-  { key: "rg_cnh",        label: "RG ou CNH",                     hint: "Documento de identidade do titular",                forClientType: "PF" },
-  { key: "comp_residencia", label: "Comprovante de residência",   hint: "Conta de luz, água ou telefone (até 90 dias)",      forClientType: "PF" },
-  { key: "irpf",          label: "Declaração de IRPF",            hint: "Última declaração entregue à Receita",              forClientType: "PF" },
-  { key: "recibo_irpf",   label: "Recibo de entrega do IRPF",     hint: "Recibo correspondente à declaração",                forClientType: "PF" },
+  { key: "rg_cnh",        label: "RG ou CNH",                     hint: "Documento de identidade do titular",                section: "titular", forClientType: "PF" },
+  { key: "comp_residencia", label: "Comprovante de residência",   hint: "Conta de luz, água ou telefone (até 90 dias)",      section: "titular", forClientType: "PF" },
+  { key: "irpf",          label: "Declaração de IRPF",            hint: "Última declaração entregue à Receita",              section: "titular", forClientType: "PF" },
+  { key: "recibo_irpf",   label: "Recibo de entrega do IRPF",     hint: "Recibo correspondente à declaração",                section: "titular", forClientType: "PF" },
   // Cônjuge (condicional)
-  { key: "rg_cnh_conjuge", label: "RG ou CNH do(a) cônjuge",      hint: "Documento de identidade do(a) cônjuge",             conditional: "spouse" },
-  { key: "comp_renda_conjuge", label: "Comprovante de renda do(a) cônjuge", hint: "Holerite, IRPF ou extrato bancário", conditional: "spouse" },
+  { key: "rg_cnh_conjuge", label: "RG ou CNH",                    hint: "Documento de identidade do(a) cônjuge",             section: "conjuge", conditional: "spouse" },
+  { key: "comp_renda_conjuge", label: "Comprovante de renda",     hint: "Holerite, IRPF ou extrato bancário",                section: "conjuge", conditional: "spouse" },
   // Imóvel
-  { key: "matricula",     label: "Matrícula do imóvel",           hint: "Atualizada (até 30 dias)" },
-  { key: "iptu",          label: "Capa do IPTU",                  hint: "Página principal do carnê do ano vigente" },
-  { key: "cnd_imovel",    label: "Certidão Negativa do Imóvel",   hint: "Emitida pela prefeitura" },
+  { key: "matricula",     label: "Matrícula do imóvel",           hint: "Atualizada (até 30 dias)",                          section: "imovel" },
+  { key: "iptu",          label: "Capa do IPTU",                  hint: "Página principal do carnê do ano vigente",          section: "imovel" },
+  { key: "cnd_imovel",    label: "Certidão Negativa do Imóvel",   hint: "Emitida pela prefeitura",                           section: "imovel" },
   // Imóvel não quitado
-  { key: "saldo_devedor_doc", label: "Comprovante do saldo devedor", hint: "Extrato do banco com o valor restante",          conditional: "not_paid_off" },
+  { key: "saldo_devedor_doc", label: "Comprovante do saldo devedor", hint: "Extrato do banco com o valor restante",          section: "imovel", conditional: "not_paid_off" },
   // Empresa (PJ)
-  { key: "contrato_social", label: "Contrato Social",             hint: "Última alteração consolidada",                      forClientType: "PJ" },
-  { key: "cartao_cnpj",   label: "Cartão CNPJ",                   hint: "Emitido pela Receita Federal",                      forClientType: "PJ" },
-  { key: "balanco",       label: "Balanço / DRE",                 hint: "Últimos 12 meses",                                  forClientType: "PJ" },
-  { key: "faturamento",   label: "Comprovante de faturamento",    hint: "Últimos 6 meses",                                   forClientType: "PJ" },
+  { key: "contrato_social", label: "Contrato Social",             hint: "Última alteração consolidada",                      section: "empresa", forClientType: "PJ" },
+  { key: "cartao_cnpj",   label: "Cartão CNPJ",                   hint: "Emitido pela Receita Federal",                      section: "empresa", forClientType: "PJ" },
+  { key: "balanco",       label: "Balanço / DRE",                 hint: "Últimos 12 meses",                                  section: "empresa", forClientType: "PJ" },
+  { key: "faturamento",   label: "Comprovante de faturamento",    hint: "Últimos 6 meses",                                   section: "empresa", forClientType: "PJ" },
 ];
 
 function formatCEP(v: string) {
@@ -1306,81 +1308,140 @@ export function NewLeadDialog({ open, onOpenChange }: Props) {
                 </div>
               </div>
 
-              {/* Checklist por categoria */}
-              <div className="space-y-3">
-                {visibleDocCategories.map((cat) => {
-                  const files = pendingFiles[cat.key] ?? [];
-                  const hasFiles = files.length > 0;
-                  return (
-                    <div
-                      key={cat.key}
-                      className={cn(
-                        "rounded-xl border bg-card overflow-hidden transition-colors",
-                        hasFiles ? "border-emerald-500/40" : "border-border"
-                      )}
-                    >
-                      <div className="px-4 py-3 flex items-center gap-3">
-                        <div className={cn(
-                          "h-8 w-8 rounded-md flex items-center justify-center shrink-0",
-                          hasFiles ? "bg-emerald-500/15" : "bg-muted"
-                        )}>
-                          {hasFiles
-                            ? <CheckCircle2 className="h-4 w-4 text-emerald-600" />
-                            : <Paperclip className="h-4 w-4 text-muted-foreground" strokeWidth={1.75} />}
-                        </div>
-                        <div className="min-w-0 flex-1">
-                          <p className="text-sm font-medium leading-tight">{cat.label}</p>
-                          {cat.hint && <p className="text-[11px] text-muted-foreground mt-0.5">{cat.hint}</p>}
-                        </div>
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          disabled={uploading}
-                          onClick={() => fileInputRefs.current[cat.key]?.click()}
-                          className="shrink-0"
-                        >
-                          <FileUp className="h-3.5 w-3.5 mr-1" />
-                          {hasFiles ? "Adicionar" : "Anexar"}
-                        </Button>
-                        <input
-                          ref={(el) => { fileInputRefs.current[cat.key] = el; }}
-                          type="file"
-                          multiple
-                          className="hidden"
-                          onChange={(e) => {
-                            addFilesToCategory(cat.key, e.target.files);
-                            const ref = fileInputRefs.current[cat.key];
-                            if (ref) ref.value = "";
-                          }}
-                        />
-                      </div>
-                      {hasFiles && (
-                        <ul className="divide-y divide-border/60 border-t border-border/60 bg-muted/20">
-                          {files.map((f, i) => (
-                            <li key={`${cat.key}-${f.name}-${i}`} className="px-4 py-2 flex items-center gap-3 text-sm">
-                              <Paperclip className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
-                              <div className="min-w-0 flex-1">
-                                <p className="truncate font-medium">{f.name}</p>
-                                <p className="text-[11px] text-muted-foreground">{(f.size / 1024).toFixed(1)} KB</p>
-                              </div>
-                              <Button
-                                variant="ghost"
-                                size="sm"
-                                className="h-7 w-7 p-0 text-muted-foreground hover:text-destructive"
-                                disabled={uploading}
-                                onClick={() => removeFileFromCategory(cat.key, i)}
-                                title="Remover da lista"
-                              >
-                                <X className="h-4 w-4" />
-                              </Button>
-                            </li>
-                          ))}
-                        </ul>
-                      )}
-                    </div>
-                  );
-                })}
-              </div>
+              {/* Checklist por categoria — agrupada por setor */}
+              {(() => {
+                const titularName = (form.client_name || "").trim();
+                const spouseName = (form.spouse_name || "").trim();
+                const sectionMeta: Record<DocSection, { title: string; subtitle: string; icon: any }> = {
+                  titular: {
+                    title: titularName
+                      ? `Documentos de ${titularName}`
+                      : form.client_type === "PJ" ? "Documentos do responsável" : "Documentos do titular",
+                    subtitle: "Identificação e renda do titular da operação",
+                    icon: User,
+                  },
+                  conjuge: {
+                    title: spouseName ? `Documentos de ${spouseName} (cônjuge)` : "Documentos do(a) cônjuge",
+                    subtitle: "Necessários por causa do regime de casamento",
+                    icon: Heart,
+                  },
+                  imovel: {
+                    title: "Documentos do imóvel",
+                    subtitle: "Comprovações da garantia oferecida",
+                    icon: Home,
+                  },
+                  empresa: {
+                    title: "Documentos da empresa",
+                    subtitle: "Documentação societária e financeira (PJ)",
+                    icon: Building2,
+                  },
+                };
+                const order: DocSection[] = ["titular", "conjuge", "imovel", "empresa"];
+                const grouped = order
+                  .map((sec) => ({ sec, items: visibleDocCategories.filter((c) => c.section === sec) }))
+                  .filter((g) => g.items.length > 0);
+
+                return (
+                  <div className="space-y-6">
+                    {grouped.map(({ sec, items }) => {
+                      const meta = sectionMeta[sec];
+                      const Icon = meta.icon;
+                      const sentCount = items.filter((c) => (pendingFiles[c.key] ?? []).length > 0).length;
+                      return (
+                        <section key={sec} className="space-y-3">
+                          <div className="flex items-center gap-3">
+                            <div className="h-9 w-9 rounded-lg bg-gold/15 flex items-center justify-center shrink-0">
+                              <Icon className="h-4 w-4 text-gold" strokeWidth={2} />
+                            </div>
+                            <div className="min-w-0 flex-1">
+                              <h4 className="text-sm font-semibold leading-tight">{meta.title}</h4>
+                              <p className="text-[11px] text-muted-foreground mt-0.5">{meta.subtitle}</p>
+                            </div>
+                            <span className="text-[11px] text-muted-foreground tabular-nums shrink-0">
+                              {sentCount}/{items.length}
+                            </span>
+                          </div>
+
+                          <div className="space-y-2 pl-1">
+                            {items.map((cat) => {
+                              const files = pendingFiles[cat.key] ?? [];
+                              const hasFiles = files.length > 0;
+                              return (
+                                <div
+                                  key={cat.key}
+                                  className={cn(
+                                    "rounded-xl border bg-card overflow-hidden transition-colors",
+                                    hasFiles ? "border-emerald-500/40" : "border-border"
+                                  )}
+                                >
+                                  <div className="px-4 py-3 flex items-center gap-3">
+                                    <div className={cn(
+                                      "h-8 w-8 rounded-md flex items-center justify-center shrink-0",
+                                      hasFiles ? "bg-emerald-500/15" : "bg-muted"
+                                    )}>
+                                      {hasFiles
+                                        ? <CheckCircle2 className="h-4 w-4 text-emerald-600" />
+                                        : <Paperclip className="h-4 w-4 text-muted-foreground" strokeWidth={1.75} />}
+                                    </div>
+                                    <div className="min-w-0 flex-1">
+                                      <p className="text-sm font-medium leading-tight">{cat.label}</p>
+                                      {cat.hint && <p className="text-[11px] text-muted-foreground mt-0.5">{cat.hint}</p>}
+                                    </div>
+                                    <Button
+                                      variant="outline"
+                                      size="sm"
+                                      disabled={uploading}
+                                      onClick={() => fileInputRefs.current[cat.key]?.click()}
+                                      className="shrink-0"
+                                    >
+                                      <FileUp className="h-3.5 w-3.5 mr-1" />
+                                      {hasFiles ? "Adicionar" : "Anexar"}
+                                    </Button>
+                                    <input
+                                      ref={(el) => { fileInputRefs.current[cat.key] = el; }}
+                                      type="file"
+                                      multiple
+                                      className="hidden"
+                                      onChange={(e) => {
+                                        addFilesToCategory(cat.key, e.target.files);
+                                        const ref = fileInputRefs.current[cat.key];
+                                        if (ref) ref.value = "";
+                                      }}
+                                    />
+                                  </div>
+                                  {hasFiles && (
+                                    <ul className="divide-y divide-border/60 border-t border-border/60 bg-muted/20">
+                                      {files.map((f, i) => (
+                                        <li key={`${cat.key}-${f.name}-${i}`} className="px-4 py-2 flex items-center gap-3 text-sm">
+                                          <Paperclip className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
+                                          <div className="min-w-0 flex-1">
+                                            <p className="truncate font-medium">{f.name}</p>
+                                            <p className="text-[11px] text-muted-foreground">{(f.size / 1024).toFixed(1)} KB</p>
+                                          </div>
+                                          <Button
+                                            variant="ghost"
+                                            size="sm"
+                                            className="h-7 w-7 p-0 text-muted-foreground hover:text-destructive"
+                                            disabled={uploading}
+                                            onClick={() => removeFileFromCategory(cat.key, i)}
+                                            title="Remover da lista"
+                                          >
+                                            <X className="h-4 w-4" />
+                                          </Button>
+                                        </li>
+                                      ))}
+                                    </ul>
+                                  )}
+                                </div>
+                              );
+                            })}
+                          </div>
+                        </section>
+                      );
+                    })}
+                  </div>
+                );
+              })()}
 
               {totalPendingFiles > 0 && (
                 <div className="rounded-lg border border-gold/30 bg-gold/5 px-3 py-2 text-xs text-muted-foreground">
