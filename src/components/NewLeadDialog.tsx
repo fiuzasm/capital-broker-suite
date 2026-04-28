@@ -405,6 +405,7 @@ export function NewLeadDialog({ open, onOpenChange }: Props) {
     setDraftMeta({ savedAt: d.savedAt });
     setResumed(true);
     setHasPendingDraft(false);
+    setProductSelected(true);
     if (fixes.length === 0) {
       toast.success("Rascunho restaurado");
     } else {
