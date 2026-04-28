@@ -4,7 +4,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import {
   LayoutDashboard, Users, UserCog, KanbanSquare, FileText,
-  MessageSquare, DollarSign, BarChart3, Settings, LogOut,
+  MessageSquare, DollarSign, BarChart3, Settings, LogOut, ShieldCheck,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -17,7 +17,7 @@ export const Route = createFileRoute("/_app")({
   component: AppLayout,
 });
 
-type NavItem = { to: string; label: string; icon: typeof LayoutDashboard; admin?: boolean };
+type NavItem = { to: string; label: string; icon: typeof LayoutDashboard; admin?: boolean; adminOnly?: boolean };
 const NAV: NavItem[] = [
   { to: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
   { to: "/leads", label: "Leads", icon: Users },
@@ -27,6 +27,7 @@ const NAV: NavItem[] = [
   { to: "/commissions", label: "Comissões", icon: DollarSign },
   { to: "/messages", label: "Mensagens", icon: MessageSquare },
   { to: "/reports", label: "Relatórios", icon: BarChart3, admin: true },
+  { to: "/users", label: "Usuários & Acessos", icon: ShieldCheck, adminOnly: true },
   { to: "/settings", label: "Configurações", icon: Settings, admin: true },
 ];
 
