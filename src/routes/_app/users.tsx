@@ -57,13 +57,24 @@ function UsersPage() {
 
   const users = data?.users ?? [];
 
+  const refreshAll = () => {
+    qc.invalidateQueries({ queryKey: ["admin-users"] });
+    // Atualiza ranking e listagens de corretores em todo o app
+    qc.invalidateQueries({ queryKey: ["brokers-page"] });
+    qc.invalidateQueries({ queryKey: ["brokers-all"] });
+    qc.invalidateQueries({ queryKey: ["leads-for-brokers"] });
+    qc.invalidateQueries({ queryKey: ["commissions-for-brokers"] });
+    qc.invalidateQueries({ queryKey: ["leads-all"] });
+    qc.invalidateQueries({ queryKey: ["commissions-all"] });
+  };
+
   const setRole = async (userId: string, newRole: string) => {
     const { error } = await supabase.functions.invoke("admin-users", {
       body: { action: "set_role", user_id: userId, role: newRole },
     });
     if (error) return toast.error(error.message);
     toast.success("Permissão atualizada");
-    qc.invalidateQueries({ queryKey: ["admin-users"] });
+    refreshAll();
   };
 
   const removeUser = async (u: UserRow) => {
@@ -73,7 +84,7 @@ function UsersPage() {
     });
     if (error) return toast.error(error.message);
     toast.success("Usuário removido");
-    qc.invalidateQueries({ queryKey: ["admin-users"] });
+    refreshAll();
   };
 
   const approveUser = async (u: UserRow) => {
@@ -81,7 +92,7 @@ function UsersPage() {
     const { error } = await supabase.rpc("admin_approve_user", { _target_user_id: u.id });
     if (error) return toast.error(error.message);
     toast.success(`${u.email} aprovado`);
-    qc.invalidateQueries({ queryKey: ["admin-users"] });
+    refreshAll();
   };
 
   const rejectUser = async (u: UserRow) => {
@@ -89,7 +100,7 @@ function UsersPage() {
     const { error } = await supabase.rpc("admin_reject_user", { _target_user_id: u.id });
     if (error) return toast.error(error.message);
     toast.success("Acesso rejeitado");
-    qc.invalidateQueries({ queryKey: ["admin-users"] });
+    refreshAll();
   };
 
   const pendingUsers = users.filter((u) => u.approval_status === "pending");
