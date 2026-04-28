@@ -157,9 +157,15 @@ function sanitizeDraft(
   const fixes: string[] = [];
   const f: typeof initialForm = { ...initialForm, ...(raw ?? {}) };
 
-  for (const k of ["client_name", "phone", "email", "city", "tax_id", "broker_id"] as const) {
+  for (const k of ["client_name", "phone", "email", "city", "tax_id", "broker_id",
+    "marital_status", "professional_situation", "occupation",
+    "spouse_name", "spouse_tax_id", "spouse_phone", "spouse_email",
+    "property_type", "operation_type",
+    "property_cep", "property_street", "property_number", "property_complement",
+    "property_neighborhood", "property_city", "property_state"] as const) {
     if (typeof f[k] !== "string") { (f as any)[k] = ""; fixes.push(`Campo ${k} restaurado`); }
   }
+  if (typeof f.property_paid_off !== "boolean") f.property_paid_off = true;
 
   if (f.client_type !== "PF" && f.client_type !== "PJ") {
     f.client_type = "PF";
@@ -169,6 +175,17 @@ function sanitizeDraft(
   if (f.phone) {
     const reformatted = formatPhone(f.phone);
     if (reformatted !== f.phone) f.phone = reformatted;
+  }
+  if (f.spouse_phone) {
+    f.spouse_phone = formatPhone(f.spouse_phone);
+  }
+  if (f.property_cep) {
+    f.property_cep = formatCEP(f.property_cep);
+  }
+  if (f.property_state) {
+    const uf = f.property_state.toUpperCase();
+    f.property_state = UF_LIST.includes(uf) ? uf : "";
+    if (!f.property_state) fixes.push("UF do imóvel inválida foi removida");
   }
 
   for (const k of ["property_value", "desired_credit", "monthly_income"] as const) {
@@ -194,6 +211,25 @@ function sanitizeDraft(
     }
   }
 
+  // Cônjuge: se estado civil não é casado/união estável, limpa
+  const isMarried = f.marital_status === "casado" || f.marital_status === "uniao_estavel";
+  if (!isMarried && (f.spouse_name || f.spouse_tax_id || f.spouse_phone || f.spouse_email)) {
+    f.spouse_name = ""; f.spouse_tax_id = ""; f.spouse_phone = ""; f.spouse_email = "";
+    fixes.push("Dados do cônjuge removidos (estado civil não é casado)");
+  }
+  if (f.spouse_tax_id) {
+    const sd = digitsOnly(f.spouse_tax_id).slice(0, 11);
+    f.spouse_tax_id = sd ? formatTaxId(sd) : "";
+    const sv = validateTaxId(f.spouse_tax_id);
+    if (sd.length === 11 && !sv.isValid) {
+      f.spouse_tax_id = "";
+      fixes.push("CPF do cônjuge inválido foi removido");
+    }
+  }
+  if (f.spouse_email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(f.spouse_email)) {
+    f.spouse_email = "";
+    fixes.push("E-mail do cônjuge inválido foi removido");
+  }
   if (f.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(f.email)) {
     f.email = "";
     fixes.push("E-mail inválido foi removido");
