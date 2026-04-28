@@ -67,13 +67,13 @@ function Dashboard() {
 
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
         <StatCard label="Total de leads" value={fmtNumber(total)} icon={Users} accent="primary" />
-        <StatCard label="Leads novos" value={fmtNumber(novos)} icon={UserPlus} accent="gold" />
+        <StatCard label="Leads novos" value={fmtNumber(novos)} icon={UserPlus} accent="gold" highlight />
         <StatCard label="Em análise" value={fmtNumber(analise)} icon={FileSearch} accent="primary" />
         <StatCard label="Docs pendentes" value={fmtNumber(docs.length)} icon={FileWarning} accent="warning" />
         <StatCard label="Aprovadas" value={fmtNumber(aprovadas)} icon={CheckCircle2} accent="success" />
         <StatCard label="Reprovadas" value={fmtNumber(reprovadas)} icon={XCircle} accent="destructive" />
         <StatCard label="Volume solicitado" value={fmtBRL(volume)} icon={Banknote} accent="primary" hint="Total em propostas" />
-        <StatCard label="Comissão prevista" value={fmtBRL(comissaoTotal)} icon={TrendingUp} accent="gold" hint="Pipeline aprovado+" />
+        <StatCard label="Comissão prevista" value={fmtBRL(comissaoTotal)} icon={TrendingUp} accent="gold" hint="Pipeline aprovado+" highlight />
       </div>
 
       <Card className="p-6 shadow-card border-border/60">
