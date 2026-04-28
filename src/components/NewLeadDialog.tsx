@@ -261,10 +261,10 @@ export function NewLeadDialog({ open, onOpenChange }: Props) {
   const [draftMeta, setDraftMeta] = useState<{ savedAt: number } | null>(null);
   const [hasPendingDraft, setHasPendingDraft] = useState(false);
   const [resumed, setResumed] = useState(false);
-  const [pendingFiles, setPendingFiles] = useState<File[]>([]);
+  const [pendingFiles, setPendingFiles] = useState<Record<string, File[]>>({});
   const [createdLeadId, setCreatedLeadId] = useState<string | null>(null);
   const [uploading, setUploading] = useState(false);
-  const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const fileInputRefs = useRef<Record<string, HTMLInputElement | null>>({});
   const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const isAdminOrManager = role === "admin" || role === "gerente";
