@@ -250,6 +250,7 @@ export function NewLeadDialog({ open, onOpenChange }: Props) {
   const qc = useQueryClient();
   const navigate = useNavigate();
   const [step, setStep] = useState(1);
+  const [productSelected, setProductSelected] = useState(false);
   const [form, setForm] = useState(initialForm);
   const [draftMeta, setDraftMeta] = useState<{ savedAt: number } | null>(null);
   const [hasPendingDraft, setHasPendingDraft] = useState(false);
