@@ -500,6 +500,7 @@ export function NewLeadDialog({ open, onOpenChange }: Props) {
         spouse_email: isMarried && form.spouse_email ? form.spouse_email : null,
         property_type: form.property_type || null,
         property_paid_off: form.property_paid_off,
+        property_remaining_balance: !form.property_paid_off ? parseCurrency(form.property_remaining_balance) : null,
         operation_type: "cgi" as const,
         credit_purpose: form.credit_purpose || null,
         property_cep: form.property_cep ? form.property_cep.replace(/\D/g, "") : null,
