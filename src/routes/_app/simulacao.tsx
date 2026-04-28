@@ -24,9 +24,8 @@ function SimulacaoPage() {
   return (
     <PageContainer>
       <PageHeader
-        icon={<Calculator className="h-6 w-6" />}
         title="Simulação de Crédito"
-        subtitle="Calcule parcelas, CET e veja bancos compatíveis em tempo real"
+        description="Calcule parcelas, CET e veja bancos compatíveis em tempo real"
       />
       <SimulatorForm
         brokerInfo={broker ? { fullName: broker.full_name, email: broker.email, phone: broker.phone ?? undefined } : undefined}
