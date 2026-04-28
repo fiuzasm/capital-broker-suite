@@ -1,0 +1,164 @@
+import { createFileRoute, useNavigate, Link } from "@tanstack/react-router";
+import { useState, type FormEvent } from "react";
+import { supabase } from "@/integrations/supabase/client";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Card } from "@/components/ui/card";
+import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
+import { toast } from "sonner";
+import { Building2, Shield, TrendingUp, Lock } from "lucide-react";
+
+export const Route = createFileRoute("/login")({ component: LoginPage });
+
+function LoginPage() {
+  const navigate = useNavigate();
+  const [loading, setLoading] = useState(false);
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [signupName, setSignupName] = useState("");
+  const [signupEmail, setSignupEmail] = useState("");
+  const [signupPassword, setSignupPassword] = useState("");
+
+  async function handleLogin(e: FormEvent) {
+    e.preventDefault();
+    setLoading(true);
+    const { error } = await supabase.auth.signInWithPassword({ email, password });
+    setLoading(false);
+    if (error) {
+      toast.error("Falha no login", { description: error.message });
+      return;
+    }
+    toast.success("Bem-vindo de volta!");
+    navigate({ to: "/dashboard" });
+  }
+
+  async function handleSignup(e: FormEvent) {
+    e.preventDefault();
+    setLoading(true);
+    const { error } = await supabase.auth.signUp({
+      email: signupEmail,
+      password: signupPassword,
+      options: {
+        emailRedirectTo: `${window.location.origin}/dashboard`,
+        data: { full_name: signupName },
+      },
+    });
+    setLoading(false);
+    if (error) {
+      toast.error("Falha no cadastro", { description: error.message });
+      return;
+    }
+    toast.success("Conta criada!", { description: "Você já pode entrar." });
+  }
+
+  return (
+    <div className="min-h-screen flex bg-background">
+      {/* Left: Brand panel */}
+      <div className="hidden lg:flex lg:w-1/2 gradient-hero relative overflow-hidden">
+        <div className="absolute inset-0 opacity-10" style={{
+          backgroundImage: "radial-gradient(circle at 20% 30%, oklch(0.745 0.115 85) 0%, transparent 50%)",
+        }} />
+        <div className="relative z-10 flex flex-col justify-between p-12 text-primary-foreground w-full">
+          <div className="flex items-center gap-3">
+            <div className="h-11 w-11 rounded-lg gradient-gold flex items-center justify-center font-bold text-gold-foreground shadow-gold">FC</div>
+            <div>
+              <div className="font-bold text-lg leading-tight">Ferreira Costa</div>
+              <div className="text-xs text-gold tracking-widest uppercase">Capital</div>
+            </div>
+          </div>
+
+          <div className="space-y-6">
+            <h1 className="text-4xl font-bold text-balance">Gestão premium de crédito com garantia de imóvel</h1>
+            <p className="text-primary-foreground/80 text-lg max-w-md">Plataforma integrada para corretores, gerentes e administradores acompanharem todo o ciclo da operação.</p>
+
+            <div className="grid grid-cols-1 gap-4 pt-4 max-w-md">
+              <Feature icon={<Building2 className="h-5 w-5" />} title="Funil comercial completo" desc="Do lead à liberação do crédito" />
+              <Feature icon={<TrendingUp className="h-5 w-5" />} title="Performance em tempo real" desc="Ranking, comissões e relatórios" />
+              <Feature icon={<Shield className="h-5 w-5" />} title="Segurança bancária" desc="Controle granular por papel" />
+            </div>
+          </div>
+
+          <div className="text-xs text-primary-foreground/60">© {new Date().getFullYear()} Ferreira Costa Capital. Todos os direitos reservados.</div>
+        </div>
+      </div>
+
+      {/* Right: Auth form */}
+      <div className="flex-1 flex items-center justify-center p-6">
+        <div className="w-full max-w-md">
+          <div className="lg:hidden flex items-center gap-3 mb-8">
+            <div className="h-10 w-10 rounded-lg gradient-gold flex items-center justify-center font-bold text-gold-foreground">FC</div>
+            <div className="font-bold">Ferreira Costa Capital</div>
+          </div>
+
+          <Card className="p-8 shadow-elegant border-border/60">
+            <div className="mb-6">
+              <h2 className="text-2xl font-bold text-primary">Acesso à Plataforma</h2>
+              <p className="text-sm text-muted-foreground mt-1">Entre com suas credenciais corporativas</p>
+            </div>
+
+            <Tabs defaultValue="login">
+              <TabsList className="grid w-full grid-cols-2 mb-6">
+                <TabsTrigger value="login">Entrar</TabsTrigger>
+                <TabsTrigger value="signup">Criar conta</TabsTrigger>
+              </TabsList>
+
+              <TabsContent value="login">
+                <form onSubmit={handleLogin} className="space-y-4">
+                  <div>
+                    <Label htmlFor="email">E-mail</Label>
+                    <Input id="email" type="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="seu@email.com" autoComplete="email" />
+                  </div>
+                  <div>
+                    <Label htmlFor="password">Senha</Label>
+                    <Input id="password" type="password" required value={password} onChange={(e) => setPassword(e.target.value)} placeholder="••••••••" autoComplete="current-password" />
+                  </div>
+                  <Button type="submit" disabled={loading} className="w-full gradient-primary text-primary-foreground hover:opacity-95 shadow-elegant">
+                    <Lock className="h-4 w-4 mr-2" /> {loading ? "Entrando..." : "Entrar com segurança"}
+                  </Button>
+                </form>
+              </TabsContent>
+
+              <TabsContent value="signup">
+                <form onSubmit={handleSignup} className="space-y-4">
+                  <div>
+                    <Label htmlFor="sname">Nome completo</Label>
+                    <Input id="sname" required value={signupName} onChange={(e) => setSignupName(e.target.value)} placeholder="Seu nome" />
+                  </div>
+                  <div>
+                    <Label htmlFor="semail">E-mail</Label>
+                    <Input id="semail" type="email" required value={signupEmail} onChange={(e) => setSignupEmail(e.target.value)} />
+                  </div>
+                  <div>
+                    <Label htmlFor="spassword">Senha</Label>
+                    <Input id="spassword" type="password" required minLength={8} value={signupPassword} onChange={(e) => setSignupPassword(e.target.value)} placeholder="Mínimo 8 caracteres" />
+                  </div>
+                  <Button type="submit" disabled={loading} className="w-full gradient-primary text-primary-foreground shadow-elegant">
+                    {loading ? "Criando..." : "Criar conta de corretor"}
+                  </Button>
+                  <p className="text-xs text-muted-foreground text-center">Novos cadastros recebem o papel <strong>Corretor</strong>. Solicite ao admin elevação para Gerente/Admin.</p>
+                </form>
+              </TabsContent>
+            </Tabs>
+          </Card>
+
+          <p className="text-xs text-center text-muted-foreground mt-6">
+            <Link to="/" className="hover:text-primary">← Voltar</Link>
+          </p>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function Feature({ icon, title, desc }: { icon: React.ReactNode; title: string; desc: string }) {
+  return (
+    <div className="flex items-start gap-3">
+      <div className="h-9 w-9 rounded-lg bg-gold/15 text-gold flex items-center justify-center flex-shrink-0">{icon}</div>
+      <div>
+        <div className="font-semibold text-sm">{title}</div>
+        <div className="text-xs text-primary-foreground/70">{desc}</div>
+      </div>
+    </div>
+  );
+}

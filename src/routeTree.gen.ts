@@ -9,38 +9,197 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
+import { Route as LoginRouteImport } from './routes/login'
+import { Route as AppRouteImport } from './routes/_app'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as AppSettingsRouteImport } from './routes/_app/settings'
+import { Route as AppReportsRouteImport } from './routes/_app/reports'
+import { Route as AppMessagesRouteImport } from './routes/_app/messages'
+import { Route as AppLeadsRouteImport } from './routes/_app/leads'
+import { Route as AppFunnelRouteImport } from './routes/_app/funnel'
+import { Route as AppDashboardRouteImport } from './routes/_app/dashboard'
+import { Route as AppCommissionsRouteImport } from './routes/_app/commissions'
+import { Route as AppBrokersRouteImport } from './routes/_app/brokers'
+import { Route as AppProposalsIndexRouteImport } from './routes/_app/proposals.index'
+import { Route as AppProposalsIdRouteImport } from './routes/_app/proposals.$id'
 
+const LoginRoute = LoginRouteImport.update({
+  id: '/login',
+  path: '/login',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AppRoute = AppRouteImport.update({
+  id: '/_app',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AppSettingsRoute = AppSettingsRouteImport.update({
+  id: '/settings',
+  path: '/settings',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppReportsRoute = AppReportsRouteImport.update({
+  id: '/reports',
+  path: '/reports',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppMessagesRoute = AppMessagesRouteImport.update({
+  id: '/messages',
+  path: '/messages',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppLeadsRoute = AppLeadsRouteImport.update({
+  id: '/leads',
+  path: '/leads',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppFunnelRoute = AppFunnelRouteImport.update({
+  id: '/funnel',
+  path: '/funnel',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppDashboardRoute = AppDashboardRouteImport.update({
+  id: '/dashboard',
+  path: '/dashboard',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppCommissionsRoute = AppCommissionsRouteImport.update({
+  id: '/commissions',
+  path: '/commissions',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppBrokersRoute = AppBrokersRouteImport.update({
+  id: '/brokers',
+  path: '/brokers',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppProposalsIndexRoute = AppProposalsIndexRouteImport.update({
+  id: '/proposals/',
+  path: '/proposals/',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppProposalsIdRoute = AppProposalsIdRouteImport.update({
+  id: '/proposals/$id',
+  path: '/proposals/$id',
+  getParentRoute: () => AppRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/login': typeof LoginRoute
+  '/brokers': typeof AppBrokersRoute
+  '/commissions': typeof AppCommissionsRoute
+  '/dashboard': typeof AppDashboardRoute
+  '/funnel': typeof AppFunnelRoute
+  '/leads': typeof AppLeadsRoute
+  '/messages': typeof AppMessagesRoute
+  '/reports': typeof AppReportsRoute
+  '/settings': typeof AppSettingsRoute
+  '/proposals/$id': typeof AppProposalsIdRoute
+  '/proposals/': typeof AppProposalsIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/login': typeof LoginRoute
+  '/brokers': typeof AppBrokersRoute
+  '/commissions': typeof AppCommissionsRoute
+  '/dashboard': typeof AppDashboardRoute
+  '/funnel': typeof AppFunnelRoute
+  '/leads': typeof AppLeadsRoute
+  '/messages': typeof AppMessagesRoute
+  '/reports': typeof AppReportsRoute
+  '/settings': typeof AppSettingsRoute
+  '/proposals/$id': typeof AppProposalsIdRoute
+  '/proposals': typeof AppProposalsIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/_app': typeof AppRouteWithChildren
+  '/login': typeof LoginRoute
+  '/_app/brokers': typeof AppBrokersRoute
+  '/_app/commissions': typeof AppCommissionsRoute
+  '/_app/dashboard': typeof AppDashboardRoute
+  '/_app/funnel': typeof AppFunnelRoute
+  '/_app/leads': typeof AppLeadsRoute
+  '/_app/messages': typeof AppMessagesRoute
+  '/_app/reports': typeof AppReportsRoute
+  '/_app/settings': typeof AppSettingsRoute
+  '/_app/proposals/$id': typeof AppProposalsIdRoute
+  '/_app/proposals/': typeof AppProposalsIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/'
+  fullPaths:
+    | '/'
+    | '/login'
+    | '/brokers'
+    | '/commissions'
+    | '/dashboard'
+    | '/funnel'
+    | '/leads'
+    | '/messages'
+    | '/reports'
+    | '/settings'
+    | '/proposals/$id'
+    | '/proposals/'
   fileRoutesByTo: FileRoutesByTo
-  to: '/'
-  id: '__root__' | '/'
+  to:
+    | '/'
+    | '/login'
+    | '/brokers'
+    | '/commissions'
+    | '/dashboard'
+    | '/funnel'
+    | '/leads'
+    | '/messages'
+    | '/reports'
+    | '/settings'
+    | '/proposals/$id'
+    | '/proposals'
+  id:
+    | '__root__'
+    | '/'
+    | '/_app'
+    | '/login'
+    | '/_app/brokers'
+    | '/_app/commissions'
+    | '/_app/dashboard'
+    | '/_app/funnel'
+    | '/_app/leads'
+    | '/_app/messages'
+    | '/_app/reports'
+    | '/_app/settings'
+    | '/_app/proposals/$id'
+    | '/_app/proposals/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  AppRoute: typeof AppRouteWithChildren
+  LoginRoute: typeof LoginRoute
 }
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
+    '/login': {
+      id: '/login'
+      path: '/login'
+      fullPath: '/login'
+      preLoaderRoute: typeof LoginRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/_app': {
+      id: '/_app'
+      path: ''
+      fullPath: '/'
+      preLoaderRoute: typeof AppRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/': {
       id: '/'
       path: '/'
@@ -48,21 +207,112 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/_app/settings': {
+      id: '/_app/settings'
+      path: '/settings'
+      fullPath: '/settings'
+      preLoaderRoute: typeof AppSettingsRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/reports': {
+      id: '/_app/reports'
+      path: '/reports'
+      fullPath: '/reports'
+      preLoaderRoute: typeof AppReportsRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/messages': {
+      id: '/_app/messages'
+      path: '/messages'
+      fullPath: '/messages'
+      preLoaderRoute: typeof AppMessagesRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/leads': {
+      id: '/_app/leads'
+      path: '/leads'
+      fullPath: '/leads'
+      preLoaderRoute: typeof AppLeadsRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/funnel': {
+      id: '/_app/funnel'
+      path: '/funnel'
+      fullPath: '/funnel'
+      preLoaderRoute: typeof AppFunnelRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/dashboard': {
+      id: '/_app/dashboard'
+      path: '/dashboard'
+      fullPath: '/dashboard'
+      preLoaderRoute: typeof AppDashboardRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/commissions': {
+      id: '/_app/commissions'
+      path: '/commissions'
+      fullPath: '/commissions'
+      preLoaderRoute: typeof AppCommissionsRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/brokers': {
+      id: '/_app/brokers'
+      path: '/brokers'
+      fullPath: '/brokers'
+      preLoaderRoute: typeof AppBrokersRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/proposals/': {
+      id: '/_app/proposals/'
+      path: '/proposals'
+      fullPath: '/proposals/'
+      preLoaderRoute: typeof AppProposalsIndexRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/proposals/$id': {
+      id: '/_app/proposals/$id'
+      path: '/proposals/$id'
+      fullPath: '/proposals/$id'
+      preLoaderRoute: typeof AppProposalsIdRouteImport
+      parentRoute: typeof AppRoute
+    }
   }
 }
 
+interface AppRouteChildren {
+  AppBrokersRoute: typeof AppBrokersRoute
+  AppCommissionsRoute: typeof AppCommissionsRoute
+  AppDashboardRoute: typeof AppDashboardRoute
+  AppFunnelRoute: typeof AppFunnelRoute
+  AppLeadsRoute: typeof AppLeadsRoute
+  AppMessagesRoute: typeof AppMessagesRoute
+  AppReportsRoute: typeof AppReportsRoute
+  AppSettingsRoute: typeof AppSettingsRoute
+  AppProposalsIdRoute: typeof AppProposalsIdRoute
+  AppProposalsIndexRoute: typeof AppProposalsIndexRoute
+}
+
+const AppRouteChildren: AppRouteChildren = {
+  AppBrokersRoute: AppBrokersRoute,
+  AppCommissionsRoute: AppCommissionsRoute,
+  AppDashboardRoute: AppDashboardRoute,
+  AppFunnelRoute: AppFunnelRoute,
+  AppLeadsRoute: AppLeadsRoute,
+  AppMessagesRoute: AppMessagesRoute,
+  AppReportsRoute: AppReportsRoute,
+  AppSettingsRoute: AppSettingsRoute,
+  AppProposalsIdRoute: AppProposalsIdRoute,
+  AppProposalsIndexRoute: AppProposalsIndexRoute,
+}
+
+const AppRouteWithChildren = AppRoute._addFileChildren(AppRouteChildren)
+
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  AppRoute: AppRouteWithChildren,
+  LoginRoute: LoginRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
   ._addFileTypes<FileRouteTypes>()
-
-import type { getRouter } from './router.tsx'
-import type { createStart } from '@tanstack/react-start'
-declare module '@tanstack/react-start' {
-  interface Register {
-    ssr: true
-    router: Awaited<ReturnType<typeof getRouter>>
-  }
-}
