@@ -17,6 +17,7 @@ export type DocReq = {
   property_status: string | null;
   operation_type: string | null;
   required: boolean;
+  description?: string | null;
 };
 
 export type PreAnalysis = {
