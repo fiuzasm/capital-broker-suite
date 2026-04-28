@@ -77,9 +77,8 @@ function UsersPage() {
   };
 
   const approveUser = async (u: UserRow) => {
-    const { error } = await supabase.functions.invoke("admin-users", {
-      body: { action: "approve_user", user_id: u.id },
-    });
+    // RPC com SECURITY DEFINER + checagem interna de admin
+    const { error } = await supabase.rpc("admin_approve_user", { _target_user_id: u.id });
     if (error) return toast.error(error.message);
     toast.success(`${u.email} aprovado`);
     qc.invalidateQueries({ queryKey: ["admin-users"] });
@@ -87,9 +86,7 @@ function UsersPage() {
 
   const rejectUser = async (u: UserRow) => {
     if (!confirm(`Rejeitar acesso de "${u.email}"? O usuário não poderá entrar.`)) return;
-    const { error } = await supabase.functions.invoke("admin-users", {
-      body: { action: "reject_user", user_id: u.id },
-    });
+    const { error } = await supabase.rpc("admin_reject_user", { _target_user_id: u.id });
     if (error) return toast.error(error.message);
     toast.success("Acesso rejeitado");
     qc.invalidateQueries({ queryKey: ["admin-users"] });
