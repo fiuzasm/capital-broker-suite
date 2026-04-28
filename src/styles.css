@@ -153,9 +153,80 @@
   .gradient-primary { background-image: var(--gradient-primary); }
   .gradient-gold { background-image: var(--gradient-gold); }
   .gradient-hero { background-image: var(--gradient-hero); }
+  .gradient-sidebar { background-image: var(--gradient-sidebar); }
+  .gradient-subtle { background-image: var(--gradient-subtle); }
   .shadow-elegant { box-shadow: var(--shadow-elegant); }
   .shadow-gold { box-shadow: var(--shadow-gold); }
   .shadow-card { box-shadow: var(--shadow-card); }
   .shadow-lift { box-shadow: var(--shadow-lift); }
+  .shadow-glow-gold { box-shadow: var(--shadow-glow-gold); }
   .text-balance { text-wrap: balance; }
+
+  .bg-mesh-primary {
+    background-image:
+      radial-gradient(at 18% 20%, color-mix(in oklab, var(--gold) 22%, transparent) 0px, transparent 50%),
+      radial-gradient(at 82% 0%, color-mix(in oklab, var(--primary-light) 60%, transparent) 0px, transparent 55%),
+      radial-gradient(at 50% 100%, color-mix(in oklab, var(--primary) 40%, transparent) 0px, transparent 60%);
+  }
+  .bg-mesh-soft {
+    background-image:
+      radial-gradient(at 0% 0%, color-mix(in oklab, var(--primary) 6%, transparent) 0px, transparent 50%),
+      radial-gradient(at 100% 0%, color-mix(in oklab, var(--gold) 8%, transparent) 0px, transparent 50%);
+  }
+
+  .glass {
+    background: color-mix(in oklab, white 70%, transparent);
+    backdrop-filter: blur(12px) saturate(140%);
+    -webkit-backdrop-filter: blur(12px) saturate(140%);
+    border: 1px solid color-mix(in oklab, white 60%, transparent);
+  }
+
+  .card-premium {
+    transition: transform 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease;
+  }
+  .card-premium:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--shadow-lift);
+    border-color: color-mix(in oklab, var(--gold) 40%, transparent);
+  }
+
+  .ribbon-gold {
+    position: relative;
+  }
+  .ribbon-gold::before {
+    content: "";
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 3px;
+    background: var(--gradient-gold);
+    border-radius: 999px 999px 0 0;
+  }
+
+  @keyframes float-up {
+    from { opacity: 0; transform: translateY(8px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+  .animate-float-up { animation: float-up 0.4s ease-out both; }
+
+  @keyframes shimmer-x {
+    0% { background-position: -200% 0; }
+    100% { background-position: 200% 0; }
+  }
+  .shimmer-gold {
+    background: linear-gradient(90deg,
+      color-mix(in oklab, var(--gold) 60%, transparent) 0%,
+      var(--gold) 50%,
+      color-mix(in oklab, var(--gold) 60%, transparent) 100%);
+    background-size: 200% 100%;
+    animation: shimmer-x 2.5s linear infinite;
+  }
+
+  .scrollbar-refined::-webkit-scrollbar { width: 8px; height: 8px; }
+  .scrollbar-refined::-webkit-scrollbar-thumb {
+    background: color-mix(in oklab, var(--primary) 25%, transparent);
+    border-radius: 999px;
+  }
+  .scrollbar-refined::-webkit-scrollbar-thumb:hover {
+    background: color-mix(in oklab, var(--primary) 45%, transparent);
+  }
 }
