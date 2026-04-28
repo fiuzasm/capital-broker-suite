@@ -476,9 +476,25 @@ function LeadDetail() {
                 if (!items.length) return null;
                 return (
                   <div key={section}>
-                    <div className="flex items-center gap-2 mb-2">
+                    <div className="flex items-center gap-2 mb-2 flex-wrap">
                       <span className={cn("text-[11px] font-bold uppercase tracking-wider px-2 py-0.5 rounded border", SECTION_STYLE[section])}>{section}</span>
-                      <span className="text-xs text-muted-foreground">{items.length} {items.length === 1 ? "arquivo" : "arquivos"}</span>
+                      <span className="text-sm font-medium text-foreground">{sectionLabel(section, lead)}</span>
+                      <span className="text-xs text-muted-foreground">· {items.length} {items.length === 1 ? "arquivo" : "arquivos"}</span>
+                      {canBulkDownload && (
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          className="ml-auto h-7 text-xs text-primary hover:bg-primary/10"
+                          onClick={() => handleDownloadSection(section)}
+                          disabled={!!downloadingZip}
+                          title={`Baixar documentos de ${sectionLabel(section, lead)} em ZIP`}
+                        >
+                          {downloadingZip === section
+                            ? <Loader2 className="h-3.5 w-3.5 mr-1 animate-spin" />
+                            : <Download className="h-3.5 w-3.5 mr-1" />}
+                          Baixar seção
+                        </Button>
+                      )}
                     </div>
                     <div className="space-y-2">
                       {items.map((g) => {
