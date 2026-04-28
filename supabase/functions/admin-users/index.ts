@@ -22,7 +22,9 @@ function corsHeaders(origin: string | null) {
 type Action =
   | { action: "list" }
   | { action: "set_role"; user_id: string; role: "admin" | "gerente" | "corretor" }
-  | { action: "delete_user"; user_id: string };
+  | { action: "delete_user"; user_id: string }
+  | { action: "approve_user"; user_id: string }
+  | { action: "reject_user"; user_id: string };
 
 Deno.serve(async (req) => {
   const origin = req.headers.get("Origin");
