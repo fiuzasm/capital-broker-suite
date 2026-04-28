@@ -332,12 +332,78 @@ export function NewLeadDialog({ open, onOpenChange }: Props) {
       qc.invalidateQueries({ queryKey: ["leads-list"] });
       qc.invalidateQueries({ queryKey: ["dashboard"] });
       clearDraft(user?.id);
-      onOpenChange(false);
-      reset();
-      navigate({ to: "/leads/$id", params: { id: data.id } });
+      setCreatedLeadId(data.id);
+      setStep(4);
     },
     onError: (e: any) => toast.error(e.message ?? "Erro ao criar lead"),
   });
+
+  // ---- Upload de documentos (após criar o lead) ----
+  const sanitize = (n: string) => n.replace(/[^\w.\-]+/g, "_");
+
+  const addPendingFiles = (files: FileList | File[] | null) => {
+    if (!files) return;
+    const arr = Array.from(files).filter(Boolean);
+    if (!arr.length) return;
+    setPendingFiles((prev) => {
+      // dedup por nome+tamanho
+      const seen = new Set(prev.map((f) => `${f.name}::${f.size}`));
+      const merged = [...prev];
+      for (const f of arr) {
+        const k = `${f.name}::${f.size}`;
+        if (!seen.has(k)) { merged.push(f); seen.add(k); }
+      }
+      return merged;
+    });
+  };
+
+  const removePendingFile = (idx: number) => {
+    setPendingFiles((prev) => prev.filter((_, i) => i !== idx));
+  };
+
+  async function uploadOneToLead(leadId: string, file: File) {
+    const path = `${leadId}/${Date.now()}-${sanitize(file.name)}`;
+    const { error: upErr } = await supabase.storage
+      .from("lead-documents")
+      .upload(path, file, { cacheControl: "3600", upsert: false });
+    if (upErr) throw upErr;
+    const { error: insErr } = await supabase.from("document_versions").insert({
+      lead_id: leadId,
+      doc_name: file.name,
+      file_path: path,
+      original_filename: file.name,
+      version: 1,
+      size_bytes: file.size,
+      mime_type: file.type || null,
+      is_current: true,
+      uploaded_by: user?.id ?? null,
+    });
+    if (insErr) {
+      await supabase.storage.from("lead-documents").remove([path]);
+      throw insErr;
+    }
+  }
+
+  const finishAndGo = async (skipUpload = false) => {
+    if (!createdLeadId) return;
+    if (!skipUpload && pendingFiles.length > 0) {
+      setUploading(true);
+      let ok = 0;
+      try {
+        for (const f of pendingFiles) {
+          try { await uploadOneToLead(createdLeadId, f); ok++; }
+          catch (e: any) { toast.error(`Falha em ${f.name}`, { description: e.message }); }
+        }
+        if (ok > 0) toast.success(`${ok} documento(s) enviado(s)`);
+      } finally {
+        setUploading(false);
+      }
+    }
+    const id = createdLeadId;
+    onOpenChange(false);
+    reset();
+    navigate({ to: "/leads/$id", params: { id } });
+  };
 
   // Bloqueia avanço se documento foi preenchido mas é inválido
   const taxIdOk = !form.tax_id || taxValidation.isValid;
