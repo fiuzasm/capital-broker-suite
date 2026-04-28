@@ -65,23 +65,23 @@
   --popover: oklch(1 0 0);
   --popover-foreground: oklch(0.18 0.04 260);
 
-  /* Primary — Azul-marinho profundo #0A1F44 */
-  --primary: oklch(0.255 0.073 263);
-  --primary-foreground: oklch(0.98 0.005 250);
-  --primary-light: oklch(0.36 0.085 263);
+  /* Primary — Azul Ferreira Costa #003388 */
+  --primary: oklch(0.345 0.165 263);
+  --primary-foreground: oklch(0.99 0.005 250);
+  --primary-light: oklch(0.46 0.175 260);
 
   /* Secondary — cinza claro */
   --secondary: oklch(0.955 0.008 250);
-  --secondary-foreground: oklch(0.255 0.073 263);
+  --secondary-foreground: oklch(0.345 0.165 263);
 
   --muted: oklch(0.955 0.008 250);
   --muted-foreground: oklch(0.5 0.02 260);
 
   --accent: oklch(0.94 0.012 255);
-  --accent-foreground: oklch(0.255 0.073 263);
+  --accent-foreground: oklch(0.345 0.165 263);
 
-  /* Gold — #C9A961 dourado private banking */
-  --gold: oklch(0.745 0.115 85);
+  /* Gold — Amarelo vibrante FC #F5B301 */
+  --gold: oklch(0.805 0.175 82);
   --gold-foreground: oklch(0.18 0.04 260);
 
   --success: oklch(0.62 0.16 150);
@@ -93,31 +93,31 @@
 
   --border: oklch(0.91 0.01 255);
   --input: oklch(0.91 0.01 255);
-  --ring: oklch(0.745 0.115 85);
+  --ring: oklch(0.805 0.175 82);
 
-  /* Sidebar — dark navy */
-  --sidebar: oklch(0.22 0.065 263);
-  --sidebar-foreground: oklch(0.92 0.012 250);
-  --sidebar-primary: oklch(0.745 0.115 85);
+  /* Sidebar — azul FC profundo */
+  --sidebar: oklch(0.30 0.16 263);
+  --sidebar-foreground: oklch(0.95 0.012 250);
+  --sidebar-primary: oklch(0.805 0.175 82);
   --sidebar-primary-foreground: oklch(0.18 0.04 260);
-  --sidebar-accent: oklch(0.3 0.07 263);
-  --sidebar-accent-foreground: oklch(0.98 0.005 250);
-  --sidebar-border: oklch(0.32 0.06 263);
-  --sidebar-ring: oklch(0.745 0.115 85);
+  --sidebar-accent: oklch(0.40 0.17 263);
+  --sidebar-accent-foreground: oklch(0.99 0.005 250);
+  --sidebar-border: oklch(0.40 0.14 263);
+  --sidebar-ring: oklch(0.805 0.175 82);
 
   /* Premium effects */
-  --gradient-primary: linear-gradient(135deg, oklch(0.255 0.073 263), oklch(0.36 0.085 263));
-  --gradient-gold: linear-gradient(135deg, oklch(0.745 0.115 85), oklch(0.82 0.13 85));
-  --gradient-hero: linear-gradient(135deg, oklch(0.22 0.065 263) 0%, oklch(0.32 0.085 265) 100%);
-  --gradient-sidebar: linear-gradient(180deg, oklch(0.20 0.07 263) 0%, oklch(0.255 0.073 263) 100%);
+  --gradient-primary: linear-gradient(135deg, oklch(0.345 0.165 263), oklch(0.46 0.175 260));
+  --gradient-gold: linear-gradient(135deg, oklch(0.805 0.175 82), oklch(0.86 0.165 78));
+  --gradient-hero: linear-gradient(135deg, oklch(0.28 0.16 263) 0%, oklch(0.40 0.175 263) 100%);
+  --gradient-sidebar: linear-gradient(180deg, oklch(0.27 0.155 263) 0%, oklch(0.345 0.165 263) 100%);
   --gradient-subtle: linear-gradient(180deg, oklch(0.99 0.003 250) 0%, oklch(0.965 0.008 255) 100%);
   --gradient-card-hover: linear-gradient(135deg, oklch(1 0 0) 0%, oklch(0.985 0.008 255) 100%);
-  --shadow-elegant: 0 4px 20px -4px color-mix(in oklab, oklch(0.255 0.073 263) 18%, transparent);
-  --shadow-gold: 0 4px 20px -4px color-mix(in oklab, oklch(0.745 0.115 85) 35%, transparent);
+  --shadow-elegant: 0 4px 20px -4px color-mix(in oklab, oklch(0.345 0.165 263) 22%, transparent);
+  --shadow-gold: 0 4px 20px -4px color-mix(in oklab, oklch(0.805 0.175 82) 40%, transparent);
   --shadow-card: 0 1px 3px 0 oklch(0 0 0 / 0.05), 0 1px 2px -1px oklch(0 0 0 / 0.05);
-  --shadow-lift: 0 10px 30px -10px color-mix(in oklab, oklch(0.255 0.073 263) 25%, transparent);
-  --shadow-glow-gold: 0 0 0 1px color-mix(in oklab, oklch(0.745 0.115 85) 40%, transparent), 0 8px 30px -8px color-mix(in oklab, oklch(0.745 0.115 85) 50%, transparent);
-  --ring-soft: 0 0 0 1px color-mix(in oklab, oklch(0.255 0.073 263) 8%, transparent);
+  --shadow-lift: 0 10px 30px -10px color-mix(in oklab, oklch(0.345 0.165 263) 28%, transparent);
+  --shadow-glow-gold: 0 0 0 1px color-mix(in oklab, oklch(0.805 0.175 82) 45%, transparent), 0 8px 30px -8px color-mix(in oklab, oklch(0.805 0.175 82) 55%, transparent);
+  --ring-soft: 0 0 0 1px color-mix(in oklab, oklch(0.345 0.165 263) 10%, transparent);
 }
 
 .dark {

@@ -20,9 +20,9 @@ export async function generateSimpleSimulationPdf(input: SimpleSimulationInput) 
   const today = new Date().toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit", year: "2-digit" });
   const annualRate = ((Math.pow(1 + input.rateMonth / 100, 12) - 1) * 100).toFixed(2).replace(".", ",");
 
-  const headerColor: [number, number, number] = [10, 31, 68];
+  const headerColor: [number, number, number] = [0, 51, 136];
   const headerText: [number, number, number] = [255, 255, 255];
-  const accent: [number, number, number] = [201, 169, 97];
+  const accent: [number, number, number] = [245, 179, 1];
   const textDark: [number, number, number] = [30, 30, 30];
   const textMuted: [number, number, number] = [100, 105, 115];
   const borderColor: [number, number, number] = [200, 205, 215];

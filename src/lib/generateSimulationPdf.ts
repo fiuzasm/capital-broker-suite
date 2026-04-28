@@ -13,9 +13,9 @@ export async function generateSimulationPdf(result: SimulationResult) {
   const cW = W - margin * 2;
   const p = result.params;
 
-  const headerColor: [number, number, number] = [10, 31, 68];   // navy FC
+  const headerColor: [number, number, number] = [0, 51, 136];   // navy FC
   const headerText: [number, number, number] = [255, 255, 255];
-  const accent: [number, number, number] = [201, 169, 97];      // gold FC
+  const accent: [number, number, number] = [245, 179, 1];      // gold FC
   const tableHeaderBg: [number, number, number] = [30, 45, 75];
   const rowEvenBg: [number, number, number] = [245, 247, 250];
   const rowOddBg: [number, number, number] = [255, 255, 255];
