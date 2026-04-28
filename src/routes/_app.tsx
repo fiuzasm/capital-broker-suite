@@ -17,7 +17,8 @@ export const Route = createFileRoute("/_app")({
   component: AppLayout,
 });
 
-const NAV = [
+type NavItem = { to: string; label: string; icon: typeof LayoutDashboard; admin?: boolean };
+const NAV: NavItem[] = [
   { to: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
   { to: "/leads", label: "Leads", icon: Users },
   { to: "/funnel", label: "Funil Kanban", icon: KanbanSquare },
@@ -27,7 +28,7 @@ const NAV = [
   { to: "/messages", label: "Mensagens", icon: MessageSquare },
   { to: "/reports", label: "Relatórios", icon: BarChart3, admin: true },
   { to: "/settings", label: "Configurações", icon: Settings, admin: true },
-] as const;
+];
 
 function AppLayout() {
   const { user, role, loading, signOut } = useAuth();
