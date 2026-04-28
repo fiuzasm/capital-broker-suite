@@ -34,20 +34,14 @@ export function NewLeadDialog({ open, onOpenChange }: Props) {
     enabled: open,
   });
 
-  const { data: myBrokerId } = useQuery({
-    queryKey: ["my-broker-id", user?.id],
-    queryFn: async () => {
-      if (!user?.id) return null;
-      const { data } = await supabase.from("brokers").select("id").eq("user_id", user.id).maybeSingle();
-      return data?.id ?? null;
-    },
-    enabled: open && !isAdminOrManager,
-  });
-
   const create = useMutation({
     mutationFn: async () => {
-      const broker_id = isAdminOrManager ? (form.broker_id || null) : myBrokerId;
-      if (!broker_id && !isAdminOrManager) throw new Error("Você não está vinculado a um corretor.");
+      let broker_id: string | null = isAdminOrManager ? (form.broker_id || null) : null;
+      if (!isAdminOrManager) {
+        const { data: b } = await supabase.from("brokers").select("id").eq("user_id", user!.id).limit(1).maybeSingle();
+        broker_id = b?.id ?? null;
+        if (!broker_id) throw new Error("Você não está vinculado a um corretor.");
+      }
       const payload = {
         client_name: form.client_name,
         phone: form.phone || null,
