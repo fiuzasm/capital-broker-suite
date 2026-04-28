@@ -13,11 +13,11 @@ import { Route as LoginRouteImport } from './routes/login'
 import { Route as AppRouteRouteImport } from './routes/_app/route'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AppUsersRouteImport } from './routes/_app/users'
+import { Route as AppSupportRouteImport } from './routes/_app/support'
 import { Route as AppSimulacaoRouteImport } from './routes/_app/simulacao'
 import { Route as AppSettingsRouteImport } from './routes/_app/settings'
 import { Route as AppReportsRouteImport } from './routes/_app/reports'
 import { Route as AppPendingRouteImport } from './routes/_app/pending'
-import { Route as AppMessagesRouteImport } from './routes/_app/messages'
 import { Route as AppLeadsRouteImport } from './routes/_app/leads'
 import { Route as AppFunnelRouteImport } from './routes/_app/funnel'
 import { Route as AppDashboardRouteImport } from './routes/_app/dashboard'
@@ -46,6 +46,11 @@ const AppUsersRoute = AppUsersRouteImport.update({
   path: '/users',
   getParentRoute: () => AppRouteRoute,
 } as any)
+const AppSupportRoute = AppSupportRouteImport.update({
+  id: '/support',
+  path: '/support',
+  getParentRoute: () => AppRouteRoute,
+} as any)
 const AppSimulacaoRoute = AppSimulacaoRouteImport.update({
   id: '/simulacao',
   path: '/simulacao',
@@ -64,11 +69,6 @@ const AppReportsRoute = AppReportsRouteImport.update({
 const AppPendingRoute = AppPendingRouteImport.update({
   id: '/pending',
   path: '/pending',
-  getParentRoute: () => AppRouteRoute,
-} as any)
-const AppMessagesRoute = AppMessagesRouteImport.update({
-  id: '/messages',
-  path: '/messages',
   getParentRoute: () => AppRouteRoute,
 } as any)
 const AppLeadsRoute = AppLeadsRouteImport.update({
@@ -121,11 +121,11 @@ export interface FileRoutesByFullPath {
   '/dashboard': typeof AppDashboardRoute
   '/funnel': typeof AppFunnelRoute
   '/leads': typeof AppLeadsRouteWithChildren
-  '/messages': typeof AppMessagesRoute
   '/pending': typeof AppPendingRoute
   '/reports': typeof AppReportsRoute
   '/settings': typeof AppSettingsRoute
   '/simulacao': typeof AppSimulacaoRoute
+  '/support': typeof AppSupportRoute
   '/users': typeof AppUsersRoute
   '/leads/$id': typeof AppLeadsIdRoute
   '/leads/': typeof AppLeadsIndexRoute
@@ -138,11 +138,11 @@ export interface FileRoutesByTo {
   '/commissions': typeof AppCommissionsRoute
   '/dashboard': typeof AppDashboardRoute
   '/funnel': typeof AppFunnelRoute
-  '/messages': typeof AppMessagesRoute
   '/pending': typeof AppPendingRoute
   '/reports': typeof AppReportsRoute
   '/settings': typeof AppSettingsRoute
   '/simulacao': typeof AppSimulacaoRoute
+  '/support': typeof AppSupportRoute
   '/users': typeof AppUsersRoute
   '/leads/$id': typeof AppLeadsIdRoute
   '/leads': typeof AppLeadsIndexRoute
@@ -158,11 +158,11 @@ export interface FileRoutesById {
   '/_app/dashboard': typeof AppDashboardRoute
   '/_app/funnel': typeof AppFunnelRoute
   '/_app/leads': typeof AppLeadsRouteWithChildren
-  '/_app/messages': typeof AppMessagesRoute
   '/_app/pending': typeof AppPendingRoute
   '/_app/reports': typeof AppReportsRoute
   '/_app/settings': typeof AppSettingsRoute
   '/_app/simulacao': typeof AppSimulacaoRoute
+  '/_app/support': typeof AppSupportRoute
   '/_app/users': typeof AppUsersRoute
   '/_app/leads/$id': typeof AppLeadsIdRoute
   '/_app/leads/': typeof AppLeadsIndexRoute
@@ -178,11 +178,11 @@ export interface FileRouteTypes {
     | '/dashboard'
     | '/funnel'
     | '/leads'
-    | '/messages'
     | '/pending'
     | '/reports'
     | '/settings'
     | '/simulacao'
+    | '/support'
     | '/users'
     | '/leads/$id'
     | '/leads/'
@@ -195,11 +195,11 @@ export interface FileRouteTypes {
     | '/commissions'
     | '/dashboard'
     | '/funnel'
-    | '/messages'
     | '/pending'
     | '/reports'
     | '/settings'
     | '/simulacao'
+    | '/support'
     | '/users'
     | '/leads/$id'
     | '/leads'
@@ -214,11 +214,11 @@ export interface FileRouteTypes {
     | '/_app/dashboard'
     | '/_app/funnel'
     | '/_app/leads'
-    | '/_app/messages'
     | '/_app/pending'
     | '/_app/reports'
     | '/_app/settings'
     | '/_app/simulacao'
+    | '/_app/support'
     | '/_app/users'
     | '/_app/leads/$id'
     | '/_app/leads/'
@@ -260,6 +260,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppUsersRouteImport
       parentRoute: typeof AppRouteRoute
     }
+    '/_app/support': {
+      id: '/_app/support'
+      path: '/support'
+      fullPath: '/support'
+      preLoaderRoute: typeof AppSupportRouteImport
+      parentRoute: typeof AppRouteRoute
+    }
     '/_app/simulacao': {
       id: '/_app/simulacao'
       path: '/simulacao'
@@ -286,13 +293,6 @@ declare module '@tanstack/react-router' {
       path: '/pending'
       fullPath: '/pending'
       preLoaderRoute: typeof AppPendingRouteImport
-      parentRoute: typeof AppRouteRoute
-    }
-    '/_app/messages': {
-      id: '/_app/messages'
-      path: '/messages'
-      fullPath: '/messages'
-      preLoaderRoute: typeof AppMessagesRouteImport
       parentRoute: typeof AppRouteRoute
     }
     '/_app/leads': {
@@ -375,11 +375,11 @@ interface AppRouteRouteChildren {
   AppDashboardRoute: typeof AppDashboardRoute
   AppFunnelRoute: typeof AppFunnelRoute
   AppLeadsRoute: typeof AppLeadsRouteWithChildren
-  AppMessagesRoute: typeof AppMessagesRoute
   AppPendingRoute: typeof AppPendingRoute
   AppReportsRoute: typeof AppReportsRoute
   AppSettingsRoute: typeof AppSettingsRoute
   AppSimulacaoRoute: typeof AppSimulacaoRoute
+  AppSupportRoute: typeof AppSupportRoute
   AppUsersRoute: typeof AppUsersRoute
 }
 
@@ -390,11 +390,11 @@ const AppRouteRouteChildren: AppRouteRouteChildren = {
   AppDashboardRoute: AppDashboardRoute,
   AppFunnelRoute: AppFunnelRoute,
   AppLeadsRoute: AppLeadsRouteWithChildren,
-  AppMessagesRoute: AppMessagesRoute,
   AppPendingRoute: AppPendingRoute,
   AppReportsRoute: AppReportsRoute,
   AppSettingsRoute: AppSettingsRoute,
   AppSimulacaoRoute: AppSimulacaoRoute,
+  AppSupportRoute: AppSupportRoute,
   AppUsersRoute: AppUsersRoute,
 }
 
@@ -410,3 +410,12 @@ const rootRouteChildren: RootRouteChildren = {
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
   ._addFileTypes<FileRouteTypes>()
+
+import type { getRouter } from './router.tsx'
+import type { createStart } from '@tanstack/react-start'
+declare module '@tanstack/react-start' {
+  interface Register {
+    ssr: true
+    router: Awaited<ReturnType<typeof getRouter>>
+  }
+}
