@@ -1,15 +1,19 @@
 import { Outlet, createFileRoute, Link, useRouterState, useNavigate, redirect } from "@tanstack/react-router";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import {
   LayoutDashboard, Users, UserCog, KanbanSquare, FileText,
   MessageSquare, DollarSign, BarChart3, Settings, LogOut, ShieldCheck,
   AlertTriangle, CheckSquare, Building2, Calculator,
+  PanelLeftClose, PanelLeftOpen,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { BrandLogo } from "@/components/BrandLogo";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
+
+const SIDEBAR_STORAGE_KEY = "fc.sidebar.collapsed";
 
 export const Route = createFileRoute("/_app")({
   beforeLoad: async () => {
