@@ -8,6 +8,7 @@ import { Card } from "@/components/ui/card";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { toast } from "sonner";
 import { Building2, Shield, TrendingUp, Lock } from "lucide-react";
+import { BrandLogo } from "@/components/BrandLogo";
 
 export const Route = createFileRoute("/login")({ component: LoginPage });
 
@@ -109,11 +110,10 @@ function LoginPage() {
           backgroundSize: "44px 44px",
         }} aria-hidden />
         <div className="relative z-10 flex flex-col justify-between p-12 text-primary-foreground w-full">
-          <div className="flex items-center gap-3 animate-float-up">
-            <div className="h-12 w-12 rounded-xl gradient-gold flex items-center justify-center font-bold text-gold-foreground shadow-gold ring-1 ring-gold/40">FC</div>
-            <div>
-              <div className="font-bold text-lg leading-tight">Ferreira Costa</div>
-              <div className="text-xs text-gold tracking-[0.2em] uppercase">Capital</div>
+          <div className="flex flex-col gap-2 animate-float-up">
+            <BrandLogo variant="light" className="h-9" />
+            <div className="text-[11px] text-gold tracking-[0.3em] uppercase font-semibold pl-px">
+              Crédito com Garantia de Imóvel
             </div>
           </div>
 
@@ -136,9 +136,8 @@ function LoginPage() {
       <div className="flex-1 flex items-center justify-center p-6 bg-mesh-soft relative">
         <div className="absolute top-10 right-10 h-72 w-72 rounded-full bg-gold/5 blur-3xl pointer-events-none" aria-hidden />
         <div className="w-full max-w-md">
-          <div className="lg:hidden flex items-center gap-3 mb-8">
-            <div className="h-10 w-10 rounded-lg gradient-gold flex items-center justify-center font-bold text-gold-foreground">FC</div>
-            <div className="font-bold">Ferreira Costa Capital</div>
+          <div className="lg:hidden flex justify-center mb-8">
+            <BrandLogo variant="dark" className="h-8" />
           </div>
 
           <Card className="relative p-8 shadow-lift border-border/60 ribbon-gold animate-float-up overflow-hidden bg-gradient-to-br from-card to-secondary/40">
