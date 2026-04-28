@@ -62,10 +62,11 @@ function AppLayout() {
 
   return (
     <div className="min-h-screen flex bg-background">
-      <aside className="w-64 bg-sidebar text-sidebar-foreground flex flex-col border-r border-sidebar-border">
-        <div className="p-6 border-b border-sidebar-border">
-          <Link to="/dashboard" className="flex items-center gap-3">
-            <div className="h-10 w-10 rounded-lg gradient-gold flex items-center justify-center font-bold text-gold-foreground shadow-gold">FC</div>
+      <aside className="w-64 gradient-sidebar text-sidebar-foreground flex flex-col border-r border-sidebar-border relative">
+        <div className="absolute inset-y-0 right-0 w-px bg-gradient-to-b from-transparent via-gold/20 to-transparent" aria-hidden />
+        <div className="p-6 border-b border-sidebar-border/60">
+          <Link to="/dashboard" className="flex items-center gap-3 group">
+            <div className="h-11 w-11 rounded-xl gradient-gold flex items-center justify-center font-bold text-gold-foreground shadow-gold ring-1 ring-gold/40 group-hover:scale-105 transition-transform">FC</div>
             <div>
               <div className="font-bold leading-tight">Ferreira Costa</div>
               <div className="text-[10px] text-gold tracking-[0.2em] uppercase">Capital · CRM</div>
@@ -73,7 +74,7 @@ function AppLayout() {
           </Link>
         </div>
 
-        <nav className="flex-1 overflow-y-auto p-3 space-y-1">
+        <nav className="flex-1 overflow-y-auto p-3 space-y-0.5 scrollbar-refined">
           {NAV.filter((i) => {
             if (i.adminOnly) return role === "admin";
             if (i.admin) return isAdminOrManager;
@@ -86,31 +87,39 @@ function AppLayout() {
                 key={item.to}
                 to={item.to}
                 className={cn(
-                  "flex items-center gap-3 px-3 py-2.5 rounded-md text-sm font-medium transition-all",
+                  "relative flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-all group",
                   active
-                    ? "bg-sidebar-primary text-sidebar-primary-foreground shadow-gold"
-                    : "text-sidebar-foreground/80 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground",
+                    ? "bg-sidebar-accent/80 text-white shadow-elegant"
+                    : "text-sidebar-foreground/75 hover:bg-sidebar-accent/40 hover:text-white",
                 )}
               >
-                <Icon className="h-4 w-4" />
-                {item.label}
+                {active && (
+                  <span className="absolute left-0 top-1.5 bottom-1.5 w-1 rounded-r-full gradient-gold shadow-gold" aria-hidden />
+                )}
+                <Icon className={cn("h-4 w-4 flex-shrink-0 transition-colors", active ? "text-gold" : "text-sidebar-foreground/60 group-hover:text-gold/80")} />
+                <span className="truncate">{item.label}</span>
               </Link>
             );
           })}
         </nav>
 
-        <div className="p-3 border-t border-sidebar-border">
-          <div className="px-3 py-2 mb-2">
-            <div className="text-sm font-medium truncate">{user.email}</div>
-            <div className="text-[10px] uppercase tracking-wider text-gold mt-0.5">{role}</div>
+        <div className="p-3 border-t border-sidebar-border/60">
+          <div className="flex items-center gap-3 px-3 py-2.5 mb-2 rounded-lg bg-sidebar-accent/30">
+            <div className="h-9 w-9 rounded-full gradient-gold flex items-center justify-center text-gold-foreground font-bold text-sm flex-shrink-0 ring-2 ring-gold/30">
+              {(user.email?.[0] ?? "?").toUpperCase()}
+            </div>
+            <div className="min-w-0 flex-1">
+              <div className="text-sm font-medium truncate text-white">{user.email}</div>
+              <div className="text-[10px] uppercase tracking-[0.14em] text-gold mt-0.5 font-semibold">{role}</div>
+            </div>
           </div>
-          <Button onClick={signOut} variant="ghost" className="w-full justify-start text-sidebar-foreground/80 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground">
+          <Button onClick={signOut} variant="ghost" className="w-full justify-start text-sidebar-foreground/75 hover:bg-sidebar-accent/60 hover:text-white">
             <LogOut className="h-4 w-4 mr-2" /> Sair
           </Button>
         </div>
       </aside>
 
-      <main className="flex-1 overflow-auto">
+      <main className="flex-1 overflow-auto scrollbar-refined">
         <Outlet />
       </main>
     </div>
