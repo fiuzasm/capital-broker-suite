@@ -1459,8 +1459,8 @@ export function NewLeadDialog({ open, onOpenChange }: Props) {
                   className="bg-gold text-gold-foreground hover:bg-gold/90 shadow-gold"
                 >
                   {uploading ? (<><Loader2 className="h-4 w-4 mr-1 animate-spin" /> Enviando...</>) : (
-                    pendingFiles.length > 0
-                      ? <>Enviar {pendingFiles.length} e concluir <Check className="h-4 w-4 ml-1" /></>
+                    totalPendingFiles > 0
+                      ? <>Enviar {totalPendingFiles} e concluir <Check className="h-4 w-4 ml-1" /></>
                       : <>Concluir <Check className="h-4 w-4 ml-1" /></>
                   )}
                 </Button>
