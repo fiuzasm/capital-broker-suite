@@ -100,26 +100,23 @@ function LoginPage() {
   return (
     <div className="min-h-screen flex bg-background">
       {/* Left: Brand panel */}
-      <div className="hidden lg:flex lg:w-1/2 gradient-hero bg-mesh-primary relative overflow-hidden">
-        {/* Decorative blobs */}
-        <div className="absolute -top-40 -left-32 h-[28rem] w-[28rem] rounded-full bg-gold/10 blur-3xl" aria-hidden />
-        <div className="absolute -bottom-32 -right-20 h-[26rem] w-[26rem] rounded-full bg-primary-light/30 blur-3xl" aria-hidden />
-        {/* Subtle grid */}
-        <div className="absolute inset-0 opacity-[0.04]" style={{
-          backgroundImage: "linear-gradient(oklch(1 0 0) 1px, transparent 1px), linear-gradient(90deg, oklch(1 0 0) 1px, transparent 1px)",
-          backgroundSize: "44px 44px",
-        }} aria-hidden />
-        <div className="relative z-10 flex flex-col justify-between p-12 text-primary-foreground w-full">
+      <div className="hidden lg:flex lg:w-1/2 gradient-hero bg-mesh-soft relative overflow-hidden border-r border-border">
+        {/* Decorative glows — sutis */}
+        <div className="absolute -top-40 -left-32 h-[28rem] w-[28rem] rounded-full bg-gold/15 blur-3xl" aria-hidden />
+        <div className="absolute -bottom-32 -right-20 h-[26rem] w-[26rem] rounded-full bg-gold/8 blur-3xl" aria-hidden />
+        <div className="relative z-10 flex flex-col justify-between p-12 text-foreground w-full">
           <div className="flex flex-col gap-2 animate-float-up">
-            <BrandLogo variant="light" className="h-9" />
-            <div className="text-[11px] text-gold tracking-[0.3em] uppercase font-semibold pl-px">
+            <BrandLogo variant="dark" className="h-9" />
+            <div className="text-[11px] text-muted-foreground tracking-[0.3em] uppercase font-semibold pl-px">
               Crédito com Garantia de Imóvel
             </div>
           </div>
 
           <div className="space-y-6">
-            <h1 className="text-4xl font-bold text-balance">Gestão premium de crédito com garantia de imóvel</h1>
-            <p className="text-primary-foreground/80 text-lg max-w-md">Plataforma integrada para corretores, gerentes e administradores acompanharem todo o ciclo da operação.</p>
+            <h1 className="text-4xl font-semibold tracking-[-0.025em] text-balance text-foreground">
+              Gestão <span className="relative inline-block">premium<span className="absolute -bottom-1 left-0 right-0 h-[6px] bg-gold/40 -z-10" aria-hidden /></span> de crédito com garantia de imóvel
+            </h1>
+            <p className="text-muted-foreground text-[16px] max-w-md leading-relaxed">Plataforma integrada para corretores, gerentes e administradores acompanharem todo o ciclo da operação.</p>
 
             <div className="grid grid-cols-1 gap-4 pt-4 max-w-md">
               <Feature icon={<Building2 className="h-5 w-5" />} title="Funil comercial completo" desc="Do lead à liberação do crédito" />
@@ -128,7 +125,7 @@ function LoginPage() {
             </div>
           </div>
 
-          <div className="text-xs text-primary-foreground/60">© {new Date().getFullYear()} Ferreira Costa Capital. Todos os direitos reservados.</div>
+          <div className="text-xs text-muted-foreground">© {new Date().getFullYear()} Ferreira Costa Capital. Todos os direitos reservados.</div>
         </div>
       </div>
 
