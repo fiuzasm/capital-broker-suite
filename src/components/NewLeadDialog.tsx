@@ -250,6 +250,7 @@ export function NewLeadDialog({ open, onOpenChange }: Props) {
   const qc = useQueryClient();
   const navigate = useNavigate();
   const [step, setStep] = useState(1);
+  const [productSelected, setProductSelected] = useState(false);
   const [form, setForm] = useState(initialForm);
   const [draftMeta, setDraftMeta] = useState<{ savedAt: number } | null>(null);
   const [hasPendingDraft, setHasPendingDraft] = useState(false);
@@ -364,6 +365,7 @@ export function NewLeadDialog({ open, onOpenChange }: Props) {
   const reset = () => {
     setForm(initialForm); setStep(1); setDraftMeta(null); setResumed(false); setHasPendingDraft(false);
     setPendingFiles([]); setCreatedLeadId(null); setUploading(false);
+    setProductSelected(false);
   };
 
   // Detecta rascunho ao abrir
@@ -403,6 +405,7 @@ export function NewLeadDialog({ open, onOpenChange }: Props) {
     setDraftMeta({ savedAt: d.savedAt });
     setResumed(true);
     setHasPendingDraft(false);
+    setProductSelected(true);
     if (fixes.length === 0) {
       toast.success("Rascunho restaurado");
     } else {
@@ -627,6 +630,7 @@ export function NewLeadDialog({ open, onOpenChange }: Props) {
           )}
 
           {/* Stepper */}
+          {productSelected && (
           <div className="mt-5 flex items-center gap-2">
             {STEPS.map((s, i) => {
               const Icon = s.icon;
@@ -653,7 +657,66 @@ export function NewLeadDialog({ open, onOpenChange }: Props) {
               );
             })}
           </div>
+          )}
         </div>
+
+        {/* Product gate */}
+        {!productSelected && (
+          <div className="px-6 py-8">
+            <div className="text-center mb-6">
+              <h3 className="text-lg font-semibold tracking-tight">Qual produto deseja oferecer?</h3>
+              <p className="text-xs text-muted-foreground mt-1">Selecione a modalidade do empréstimo antes de cadastrar o cliente.</p>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 max-w-2xl mx-auto">
+              <button
+                type="button"
+                onClick={() => setProductSelected(true)}
+                className="group text-left rounded-xl border-2 border-gold bg-gold/5 hover:bg-gold/10 p-4 transition-all shadow-card"
+              >
+                <div className="h-10 w-10 rounded-lg bg-gold/20 border border-gold/40 flex items-center justify-center mb-3">
+                  <Home className="h-5 w-5 text-gold-foreground" strokeWidth={1.75} />
+                </div>
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-sm font-semibold">Home Equity</span>
+                  <span className="text-[10px] uppercase tracking-wide bg-gold text-gold-foreground px-1.5 py-0.5 rounded font-semibold">Disponível</span>
+                </div>
+                <p className="text-xs text-muted-foreground mt-1.5 leading-snug">Crédito com garantia de imóvel (CGI). Maiores valores e melhores taxas.</p>
+                <div className="mt-3 flex items-center gap-1 text-xs font-medium text-foreground group-hover:gap-2 transition-all">
+                  Continuar <ArrowRight className="h-3.5 w-3.5" />
+                </div>
+              </button>
+
+              <div className="rounded-xl border border-dashed border-border bg-muted/20 p-4 opacity-70 cursor-not-allowed">
+                <div className="h-10 w-10 rounded-lg bg-muted flex items-center justify-center mb-3">
+                  <Wallet className="h-5 w-5 text-muted-foreground" strokeWidth={1.75} />
+                </div>
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-sm font-medium">Crédito Pessoal</span>
+                  <span className="text-[10px] uppercase tracking-wide text-muted-foreground bg-muted px-1.5 py-0.5 rounded">Em breve</span>
+                </div>
+                <p className="text-xs text-muted-foreground mt-1.5 leading-snug">Empréstimo sem garantia, liberação rápida.</p>
+              </div>
+
+              <div className="rounded-xl border border-dashed border-border bg-muted/20 p-4 opacity-70 cursor-not-allowed">
+                <div className="h-10 w-10 rounded-lg bg-muted flex items-center justify-center mb-3">
+                  <Briefcase className="h-5 w-5 text-muted-foreground" strokeWidth={1.75} />
+                </div>
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-sm font-medium">Consignado</span>
+                  <span className="text-[10px] uppercase tracking-wide text-muted-foreground bg-muted px-1.5 py-0.5 rounded">Em breve</span>
+                </div>
+                <p className="text-xs text-muted-foreground mt-1.5 leading-snug">Desconto direto em folha de pagamento.</p>
+              </div>
+            </div>
+            <p className="text-center text-[11px] text-muted-foreground mt-6">
+              No momento operamos exclusivamente com <strong className="text-foreground">Home Equity</strong>.
+            </p>
+          </div>
+        )}
+
+        {productSelected && (
+        <>
+
 
         {/* Body */}
         <div className="px-6 py-6 max-h-[60vh] overflow-y-auto">
@@ -866,42 +929,19 @@ export function NewLeadDialog({ open, onOpenChange }: Props) {
 
           {step === 2 && (
             <div className="space-y-5 animate-in fade-in-50 duration-200">
-              {/* Tipo de empréstimo */}
-              <div className="rounded-xl border border-gold/40 bg-gold/5 p-4">
-                <div className="flex items-center gap-2 mb-3">
-                  <Sparkles className="h-4 w-4 text-gold" />
-                  <h4 className="text-sm font-semibold">Tipo de empréstimo</h4>
+              {/* Resumo do produto escolhido */}
+              <div className="rounded-lg border border-gold/30 bg-gold/5 px-3 py-2 flex items-center justify-between">
+                <div className="flex items-center gap-2">
+                  <Sparkles className="h-3.5 w-3.5 text-gold" />
+                  <span className="text-xs"><strong>Produto:</strong> Home Equity (CGI)</span>
                 </div>
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-                  <button
-                    type="button"
-                    className="text-left rounded-lg border-2 border-gold bg-background p-3 shadow-sm"
-                    aria-pressed="true"
-                  >
-                    <div className="flex items-center justify-between">
-                      <span className="text-sm font-semibold">Home Equity</span>
-                      <Check className="h-4 w-4 text-gold" />
-                    </div>
-                    <p className="text-xs text-muted-foreground mt-1">Crédito com garantia de imóvel</p>
-                  </button>
-                  <div className="rounded-lg border border-dashed border-border bg-muted/30 p-3 opacity-70 cursor-not-allowed" aria-disabled="true">
-                    <div className="flex items-center justify-between">
-                      <span className="text-sm font-medium">Crédito Pessoal</span>
-                      <span className="text-[10px] uppercase tracking-wide text-muted-foreground bg-muted px-1.5 py-0.5 rounded">Em breve</span>
-                    </div>
-                    <p className="text-xs text-muted-foreground mt-1">Sem garantia</p>
-                  </div>
-                  <div className="rounded-lg border border-dashed border-border bg-muted/30 p-3 opacity-70 cursor-not-allowed" aria-disabled="true">
-                    <div className="flex items-center justify-between">
-                      <span className="text-sm font-medium">Consignado</span>
-                      <span className="text-[10px] uppercase tracking-wide text-muted-foreground bg-muted px-1.5 py-0.5 rounded">Em breve</span>
-                    </div>
-                    <p className="text-xs text-muted-foreground mt-1">Desconto em folha</p>
-                  </div>
-                </div>
-                <p className="text-xs text-muted-foreground mt-3">
-                  No momento operamos exclusivamente com <strong className="text-foreground">Home Equity</strong>. Outras modalidades em breve.
-                </p>
+                <button
+                  type="button"
+                  className="text-[11px] text-muted-foreground hover:text-foreground underline underline-offset-2"
+                  onClick={() => setProductSelected(false)}
+                >
+                  alterar
+                </button>
               </div>
 
               {/* Situação profissional */}
@@ -1321,6 +1361,8 @@ export function NewLeadDialog({ open, onOpenChange }: Props) {
             )}
           </div>
         </DialogFooter>
+        </>
+        )}
       </DialogContent>
     </Dialog>
   );
