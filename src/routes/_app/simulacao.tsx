@@ -4,7 +4,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { PageContainer, PageHeader } from "@/components/PageHeader";
 import { SimulatorForm } from "@/components/SimulatorForm";
-import { Calculator } from "lucide-react";
+
 
 export const Route = createFileRoute("/_app/simulacao")({ component: SimulacaoPage });
 
