@@ -413,8 +413,16 @@ export function NewLeadDialog({ open, onOpenChange }: Props) {
 
   return (
     <Dialog open={open} onOpenChange={(o) => {
-      // Ao fechar com dados, autossalva como rascunho (não reseta — preserva em memória)
-      if (!o && isFormDirty(form)) {
+      if (!o && uploading) return; // não fechar no meio do upload
+      if (!o && createdLeadId) {
+        // já criou: ao fechar manualmente, vai pra ficha
+        const id = createdLeadId;
+        onOpenChange(false);
+        reset();
+        navigate({ to: "/leads/$id", params: { id } });
+        return;
+      }
+      if (!o && !createdLeadId && isFormDirty(form)) {
         const payload = { form, step, savedAt: Date.now() };
         saveDraft(user?.id, payload);
       }
