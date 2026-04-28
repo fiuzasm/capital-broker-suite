@@ -456,7 +456,7 @@ function LeadDetail() {
                           {downloadingZip === section
                             ? <Loader2 className="h-3.5 w-3.5 mr-1 animate-spin" />
                             : <Download className="h-3.5 w-3.5 mr-1" />}
-                          Baixar enviados ({uploadedInSection.length})
+                          Baixar esta seção ({uploadedInSection.length})
                         </Button>
                       )}
                     </div>
