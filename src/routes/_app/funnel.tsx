@@ -1,0 +1,137 @@
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useState } from "react";
+import {
+  DndContext, DragOverlay, PointerSensor, useSensor, useSensors,
+  type DragEndEvent, type DragStartEvent, useDroppable, useDraggable,
+} from "@dnd-kit/core";
+import { supabase } from "@/integrations/supabase/client";
+import { PageContainer, PageHeader } from "@/components/PageHeader";
+import { Card } from "@/components/ui/card";
+import { fmtBRL, STATUS_LABELS, STATUS_ORDER } from "@/lib/format";
+import { toast } from "sonner";
+import { GripVertical } from "lucide-react";
+import { cn } from "@/lib/utils";
+
+export const Route = createFileRoute("/_app/funnel")({ component: FunnelPage });
+
+type Lead = {
+  id: string; client_name: string; status: string; desired_credit: number | null;
+  client_type: string; city: string | null;
+};
+
+function FunnelPage() {
+  const qc = useQueryClient();
+  const [activeId, setActiveId] = useState<string | null>(null);
+  const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 5 } }));
+
+  const { data: leads = [] } = useQuery({
+    queryKey: ["funnel"],
+    queryFn: async () => {
+      const { data } = await supabase
+        .from("leads")
+        .select("id, client_name, status, desired_credit, client_type, city")
+        .order("updated_at", { ascending: false });
+      return (data ?? []) as Lead[];
+    },
+  });
+
+  async function onDragEnd(e: DragEndEvent) {
+    setActiveId(null);
+    const { active, over } = e;
+    if (!over) return;
+    const newStatus = String(over.id);
+    const lead = leads.find((l) => l.id === active.id);
+    if (!lead || lead.status === newStatus) return;
+
+    qc.setQueryData<Lead[]>(["funnel"], (old) =>
+      (old ?? []).map((l) => (l.id === lead.id ? { ...l, status: newStatus } : l)),
+    );
+
+    const { error } = await supabase.from("leads").update({ status: newStatus }).eq("id", lead.id);
+    if (error) {
+      toast.error("Erro ao mover", { description: error.message });
+      qc.invalidateQueries({ queryKey: ["funnel"] });
+    } else {
+      toast.success(`${lead.client_name} → ${STATUS_LABELS[newStatus]}`);
+    }
+  }
+
+  const activeLead = leads.find((l) => l.id === activeId);
+
+  return (
+    <PageContainer className="max-w-none">
+      <PageHeader title="Funil Comercial" description="Arraste os cards entre as etapas para atualizar o status" />
+
+      <DndContext sensors={sensors} onDragStart={(e: DragStartEvent) => setActiveId(String(e.active.id))} onDragEnd={onDragEnd}>
+        <div className="flex gap-4 overflow-x-auto pb-4 -mx-2 px-2">
+          {STATUS_ORDER.map((status) => {
+            const colLeads = leads.filter((l) => l.status === status);
+            const total = colLeads.reduce((s, l) => s + Number(l.desired_credit || 0), 0);
+            return (
+              <KanbanColumn key={status} status={status} count={colLeads.length} total={total}>
+                {colLeads.map((l) => <KanbanCard key={l.id} lead={l} />)}
+              </KanbanColumn>
+            );
+          })}
+        </div>
+
+        <DragOverlay>
+          {activeLead && <KanbanCard lead={activeLead} dragging />}
+        </DragOverlay>
+      </DndContext>
+    </PageContainer>
+  );
+}
+
+function KanbanColumn({
+  status, children, count, total,
+}: { status: string; children: React.ReactNode; count: number; total: number }) {
+  const { setNodeRef, isOver } = useDroppable({ id: status });
+  return (
+    <div ref={setNodeRef} className={cn(
+      "w-[300px] flex-shrink-0 rounded-lg border-2 transition-all",
+      isOver ? "border-gold bg-gold/5" : "border-transparent bg-secondary/40",
+    )}>
+      <div className="p-3 border-b bg-card rounded-t-lg sticky top-0">
+        <div className="flex items-center justify-between mb-1">
+          <h3 className="font-semibold text-sm text-primary">{STATUS_LABELS[status]}</h3>
+          <span className="text-xs font-bold bg-primary/10 text-primary px-2 py-0.5 rounded-full">{count}</span>
+        </div>
+        <div className="text-xs text-muted-foreground">{fmtBRL(total)}</div>
+      </div>
+      <div className="p-2 space-y-2 min-h-[200px]">{children}</div>
+    </div>
+  );
+}
+
+function KanbanCard({ lead, dragging }: { lead: Lead; dragging?: boolean }) {
+  const { attributes, listeners, setNodeRef, isDragging } = useDraggable({ id: lead.id });
+  return (
+    <Card
+      ref={setNodeRef}
+      {...attributes}
+      {...listeners}
+      className={cn(
+        "p-3 cursor-grab active:cursor-grabbing border-border/60 hover:shadow-elegant hover:border-gold/50 transition-all bg-card",
+        (isDragging || dragging) && "opacity-60 shadow-lift rotate-2",
+      )}
+    >
+      <div className="flex items-start justify-between gap-2 mb-2">
+        <Link to="/proposals/$id" params={{ id: lead.id }} onClick={(e) => e.stopPropagation()}
+          className="font-semibold text-sm leading-tight hover:text-primary line-clamp-2">
+          {lead.client_name}
+        </Link>
+        <GripVertical className="h-4 w-4 text-muted-foreground/50 flex-shrink-0" />
+      </div>
+      <div className="flex items-center justify-between">
+        <span className={cn("text-[10px] font-bold px-1.5 py-0.5 rounded",
+          lead.client_type === "PJ" ? "bg-primary/10 text-primary" : "bg-gold/15 text-gold")}>
+          {lead.client_type}
+        </span>
+        <span className="text-xs font-bold text-primary">{fmtBRL(lead.desired_credit)}</span>
+      </div>
+      {lead.city && <div className="text-xs text-muted-foreground mt-1">{lead.city}</div>}
+    </Card>
+  );
+}
