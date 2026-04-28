@@ -18,7 +18,6 @@ import { Route as AppSimulacaoRouteImport } from './routes/_app/simulacao'
 import { Route as AppSettingsRouteImport } from './routes/_app/settings'
 import { Route as AppReportsRouteImport } from './routes/_app/reports'
 import { Route as AppPendingRouteImport } from './routes/_app/pending'
-import { Route as AppMessagesRouteImport } from './routes/_app/messages'
 import { Route as AppLeadsRouteImport } from './routes/_app/leads'
 import { Route as AppFunnelRouteImport } from './routes/_app/funnel'
 import { Route as AppDashboardRouteImport } from './routes/_app/dashboard'
@@ -72,11 +71,6 @@ const AppPendingRoute = AppPendingRouteImport.update({
   path: '/pending',
   getParentRoute: () => AppRouteRoute,
 } as any)
-const AppMessagesRoute = AppMessagesRouteImport.update({
-  id: '/messages',
-  path: '/messages',
-  getParentRoute: () => AppRouteRoute,
-} as any)
 const AppLeadsRoute = AppLeadsRouteImport.update({
   id: '/leads',
   path: '/leads',
@@ -127,7 +121,6 @@ export interface FileRoutesByFullPath {
   '/dashboard': typeof AppDashboardRoute
   '/funnel': typeof AppFunnelRoute
   '/leads': typeof AppLeadsRouteWithChildren
-  '/messages': typeof AppMessagesRoute
   '/pending': typeof AppPendingRoute
   '/reports': typeof AppReportsRoute
   '/settings': typeof AppSettingsRoute
@@ -145,7 +138,6 @@ export interface FileRoutesByTo {
   '/commissions': typeof AppCommissionsRoute
   '/dashboard': typeof AppDashboardRoute
   '/funnel': typeof AppFunnelRoute
-  '/messages': typeof AppMessagesRoute
   '/pending': typeof AppPendingRoute
   '/reports': typeof AppReportsRoute
   '/settings': typeof AppSettingsRoute
@@ -166,7 +158,6 @@ export interface FileRoutesById {
   '/_app/dashboard': typeof AppDashboardRoute
   '/_app/funnel': typeof AppFunnelRoute
   '/_app/leads': typeof AppLeadsRouteWithChildren
-  '/_app/messages': typeof AppMessagesRoute
   '/_app/pending': typeof AppPendingRoute
   '/_app/reports': typeof AppReportsRoute
   '/_app/settings': typeof AppSettingsRoute
@@ -187,7 +178,6 @@ export interface FileRouteTypes {
     | '/dashboard'
     | '/funnel'
     | '/leads'
-    | '/messages'
     | '/pending'
     | '/reports'
     | '/settings'
@@ -205,7 +195,6 @@ export interface FileRouteTypes {
     | '/commissions'
     | '/dashboard'
     | '/funnel'
-    | '/messages'
     | '/pending'
     | '/reports'
     | '/settings'
@@ -225,7 +214,6 @@ export interface FileRouteTypes {
     | '/_app/dashboard'
     | '/_app/funnel'
     | '/_app/leads'
-    | '/_app/messages'
     | '/_app/pending'
     | '/_app/reports'
     | '/_app/settings'
@@ -305,13 +293,6 @@ declare module '@tanstack/react-router' {
       path: '/pending'
       fullPath: '/pending'
       preLoaderRoute: typeof AppPendingRouteImport
-      parentRoute: typeof AppRouteRoute
-    }
-    '/_app/messages': {
-      id: '/_app/messages'
-      path: '/messages'
-      fullPath: '/messages'
-      preLoaderRoute: typeof AppMessagesRouteImport
       parentRoute: typeof AppRouteRoute
     }
     '/_app/leads': {
@@ -394,7 +375,6 @@ interface AppRouteRouteChildren {
   AppDashboardRoute: typeof AppDashboardRoute
   AppFunnelRoute: typeof AppFunnelRoute
   AppLeadsRoute: typeof AppLeadsRouteWithChildren
-  AppMessagesRoute: typeof AppMessagesRoute
   AppPendingRoute: typeof AppPendingRoute
   AppReportsRoute: typeof AppReportsRoute
   AppSettingsRoute: typeof AppSettingsRoute
@@ -410,7 +390,6 @@ const AppRouteRouteChildren: AppRouteRouteChildren = {
   AppDashboardRoute: AppDashboardRoute,
   AppFunnelRoute: AppFunnelRoute,
   AppLeadsRoute: AppLeadsRouteWithChildren,
-  AppMessagesRoute: AppMessagesRoute,
   AppPendingRoute: AppPendingRoute,
   AppReportsRoute: AppReportsRoute,
   AppSettingsRoute: AppSettingsRoute,
@@ -431,3 +410,12 @@ const rootRouteChildren: RootRouteChildren = {
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
   ._addFileTypes<FileRouteTypes>()
+
+import type { getRouter } from './router.tsx'
+import type { createStart } from '@tanstack/react-start'
+declare module '@tanstack/react-start' {
+  interface Register {
+    ssr: true
+    router: Awaited<ReturnType<typeof getRouter>>
+  }
+}
