@@ -121,7 +121,63 @@ export function NewLeadDialog({ open, onOpenChange }: Props) {
     return { label: "LTV saudável", tone: "bg-emerald-500/10 text-emerald-700 border-emerald-500/20" };
   }, [ltv]);
 
-  const reset = () => { setForm(initialForm); setStep(1); };
+  const reset = () => { setForm(initialForm); setStep(1); setDraftMeta(null); setResumed(false); setHasPendingDraft(false); };
+
+  // Detecta rascunho ao abrir
+  useEffect(() => {
+    if (!open) return;
+    const d = loadDraft(user?.id);
+    if (d && isFormDirty(d.form)) {
+      setHasPendingDraft(true);
+      setDraftMeta({ savedAt: d.savedAt });
+    } else {
+      setHasPendingDraft(false);
+    }
+  }, [open, user?.id]);
+
+  // Autosave debounced
+  useEffect(() => {
+    if (!open) return;
+    if (!isFormDirty(form)) return;
+    if (saveTimer.current) clearTimeout(saveTimer.current);
+    saveTimer.current = setTimeout(() => {
+      const payload = { form, step, savedAt: Date.now() };
+      saveDraft(user?.id, payload);
+      setDraftMeta({ savedAt: payload.savedAt });
+    }, 600);
+    return () => { if (saveTimer.current) clearTimeout(saveTimer.current); };
+  }, [form, step, open, user?.id]);
+
+  const restoreDraft = () => {
+    const d = loadDraft(user?.id);
+    if (!d) return;
+    setForm(d.form);
+    setStep(d.step || 1);
+    setDraftMeta({ savedAt: d.savedAt });
+    setResumed(true);
+    setHasPendingDraft(false);
+    toast.success("Rascunho restaurado");
+  };
+  const discardDraft = () => {
+    clearDraft(user?.id);
+    setHasPendingDraft(false);
+    setDraftMeta(null);
+    setResumed(false);
+    setForm(initialForm);
+    setStep(1);
+    toast.message("Rascunho descartado");
+  };
+  const saveAndClose = () => {
+    if (!isFormDirty(form)) {
+      onOpenChange(false);
+      return;
+    }
+    const payload = { form, step, savedAt: Date.now() };
+    saveDraft(user?.id, payload);
+    setDraftMeta({ savedAt: payload.savedAt });
+    toast.success("Rascunho salvo. Você pode continuar depois.");
+    onOpenChange(false);
+  };
 
   const create = useMutation({
     mutationFn: async () => {
