@@ -57,9 +57,7 @@ function CommissionsPage() {
             <tbody>
               {commissions.map((c) => (
                 <tr key={c.id} className="border-b last:border-0 hover:bg-accent/40">
-                  {/* @ts-expect-error relation */}
                   <td className="py-3 px-4 font-medium">{c.leads?.client_name ?? "—"}</td>
-                  {/* @ts-expect-error */}
                   <td className="py-3 px-4 text-muted-foreground">{c.brokers?.full_name ?? "—"}</td>
                   <td className="py-3 px-4 text-right">{fmtBRL(c.operation_value)}</td>
                   <td className="py-3 px-4 text-right">{c.percent}%</td>

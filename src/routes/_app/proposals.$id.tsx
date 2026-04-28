@@ -186,18 +186,14 @@ function ProposalDetail() {
 
           <Card className="p-6 border-border/60 shadow-card">
             <h2 className="font-bold text-primary mb-3">Corretor Responsável</h2>
-            {/* @ts-expect-error relation */}
             {lead.brokers ? (
               <div className="space-y-2 text-sm">
                 <div className="flex items-center gap-3">
                   <div className="h-10 w-10 rounded-full gradient-gold text-gold-foreground flex items-center justify-center font-bold">
-                    {/* @ts-expect-error */}
                     {lead.brokers.full_name.split(" ").slice(0, 2).map((s) => s[0]).join("")}
                   </div>
                   <div>
-                    {/* @ts-expect-error */}
                     <div className="font-semibold">{lead.brokers.full_name}</div>
-                    {/* @ts-expect-error */}
                     <div className="text-xs text-muted-foreground">{lead.brokers.email}</div>
                   </div>
                 </div>

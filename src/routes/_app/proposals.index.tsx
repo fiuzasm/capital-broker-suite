@@ -60,7 +60,6 @@ function ProposalsPage() {
                         {fmtPercent(ltv)}
                       </span>
                     </td>
-                    {/* @ts-expect-error relation */}
                     <td className="py-3 px-4 text-muted-foreground">{l.brokers?.full_name ?? "—"}</td>
                     <td className="py-3 px-4"><StatusBadge status={l.status} /></td>
                     <td className="py-3 px-4 text-right">

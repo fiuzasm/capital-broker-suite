@@ -100,7 +100,6 @@ function LeadsPage() {
                   <td className="py-3 px-4 text-right">{fmtBRL(l.property_value)}</td>
                   <td className="py-3 px-4 text-right font-semibold text-primary">{fmtBRL(l.desired_credit)}</td>
                   <td className="py-3 px-4 text-muted-foreground">
-                    {/* @ts-expect-error supabase relation */}
                     {l.brokers?.full_name ?? "—"}
                   </td>
                   <td className="py-3 px-4"><StatusBadge status={l.status} /></td>
