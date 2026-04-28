@@ -42,6 +42,15 @@ const SECTION_STYLE: Record<Section, string> = {
   "Empresa": "bg-blue-500/10 text-blue-700 border-blue-500/20",
   "Outros": "bg-muted text-muted-foreground border-border",
 };
+// Mostra o nome real (cliente/cônjuge) quando disponível, mantendo o rótulo da seção como contexto
+function sectionLabel(section: Section, lead: any): string {
+  if (section === "Cliente" && lead?.client_name) return lead.client_name;
+  if (section === "Cônjuge" && lead?.spouse_name) return lead.spouse_name;
+  return section;
+}
+function slugify(s: string) {
+  return (s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^\w\-]+/g, "_").replace(/^_+|_+$/g, "").slice(0, 60) || "documentos";
+}
 
 export const Route = createFileRoute("/_app/leads/$id")({ component: LeadDetail });
 
