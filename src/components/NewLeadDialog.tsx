@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription } from "@/components/ui/dialog";
@@ -10,7 +10,7 @@ import { toast } from "sonner";
 import { useAuth } from "@/hooks/useAuth";
 import { useNavigate } from "@tanstack/react-router";
 import { cn } from "@/lib/utils";
-import { User, Building2, Phone, Mail, MapPin, Home, Wallet, TrendingUp, UserCheck, ArrowRight, ArrowLeft, Check, Sparkles } from "lucide-react";
+import { User, Building2, Phone, Mail, MapPin, Home, Wallet, TrendingUp, UserCheck, ArrowRight, ArrowLeft, Check, Sparkles, Save, Trash2, FileClock } from "lucide-react";
 
 type Props = { open: boolean; onOpenChange: (o: boolean) => void };
 
@@ -46,12 +46,55 @@ const initialForm = {
   broker_id: "" as string,
 };
 
+type DraftPayload = { form: typeof initialForm; step: number; savedAt: number };
+
+const DRAFT_PREFIX = "fc.lead-draft.";
+const draftKey = (uid?: string) => `${DRAFT_PREFIX}${uid ?? "anon"}`;
+
+function loadDraft(uid?: string): DraftPayload | null {
+  if (typeof window === "undefined") return null;
+  try {
+    const raw = window.localStorage.getItem(draftKey(uid));
+    if (!raw) return null;
+    return JSON.parse(raw) as DraftPayload;
+  } catch { return null; }
+}
+function saveDraft(uid: string | undefined, data: DraftPayload) {
+  if (typeof window === "undefined") return;
+  try { window.localStorage.setItem(draftKey(uid), JSON.stringify(data)); } catch { /* quota */ }
+}
+function clearDraft(uid?: string) {
+  if (typeof window === "undefined") return;
+  try { window.localStorage.removeItem(draftKey(uid)); } catch { /* ignore */ }
+}
+function isFormDirty(f: typeof initialForm) {
+  return (
+    f.client_name.trim() !== "" || f.phone !== "" || f.email !== "" || f.city !== "" ||
+    f.property_value !== "" || f.desired_credit !== "" || f.monthly_income !== "" ||
+    f.broker_id !== "" || f.client_type !== "PF"
+  );
+}
+function timeAgo(ts: number) {
+  const s = Math.floor((Date.now() - ts) / 1000);
+  if (s < 60) return "agora há pouco";
+  const m = Math.floor(s / 60);
+  if (m < 60) return `há ${m} min`;
+  const h = Math.floor(m / 60);
+  if (h < 24) return `há ${h}h`;
+  const d = Math.floor(h / 24);
+  return `há ${d}d`;
+}
+
 export function NewLeadDialog({ open, onOpenChange }: Props) {
   const { user, role } = useAuth();
   const qc = useQueryClient();
   const navigate = useNavigate();
   const [step, setStep] = useState(1);
   const [form, setForm] = useState(initialForm);
+  const [draftMeta, setDraftMeta] = useState<{ savedAt: number } | null>(null);
+  const [hasPendingDraft, setHasPendingDraft] = useState(false);
+  const [resumed, setResumed] = useState(false);
+  const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const isAdminOrManager = role === "admin" || role === "gerente";
 
@@ -78,7 +121,63 @@ export function NewLeadDialog({ open, onOpenChange }: Props) {
     return { label: "LTV saudável", tone: "bg-emerald-500/10 text-emerald-700 border-emerald-500/20" };
   }, [ltv]);
 
-  const reset = () => { setForm(initialForm); setStep(1); };
+  const reset = () => { setForm(initialForm); setStep(1); setDraftMeta(null); setResumed(false); setHasPendingDraft(false); };
+
+  // Detecta rascunho ao abrir
+  useEffect(() => {
+    if (!open) return;
+    const d = loadDraft(user?.id);
+    if (d && isFormDirty(d.form)) {
+      setHasPendingDraft(true);
+      setDraftMeta({ savedAt: d.savedAt });
+    } else {
+      setHasPendingDraft(false);
+    }
+  }, [open, user?.id]);
+
+  // Autosave debounced
+  useEffect(() => {
+    if (!open) return;
+    if (!isFormDirty(form)) return;
+    if (saveTimer.current) clearTimeout(saveTimer.current);
+    saveTimer.current = setTimeout(() => {
+      const payload = { form, step, savedAt: Date.now() };
+      saveDraft(user?.id, payload);
+      setDraftMeta({ savedAt: payload.savedAt });
+    }, 600);
+    return () => { if (saveTimer.current) clearTimeout(saveTimer.current); };
+  }, [form, step, open, user?.id]);
+
+  const restoreDraft = () => {
+    const d = loadDraft(user?.id);
+    if (!d) return;
+    setForm(d.form);
+    setStep(d.step || 1);
+    setDraftMeta({ savedAt: d.savedAt });
+    setResumed(true);
+    setHasPendingDraft(false);
+    toast.success("Rascunho restaurado");
+  };
+  const discardDraft = () => {
+    clearDraft(user?.id);
+    setHasPendingDraft(false);
+    setDraftMeta(null);
+    setResumed(false);
+    setForm(initialForm);
+    setStep(1);
+    toast.message("Rascunho descartado");
+  };
+  const saveAndClose = () => {
+    if (!isFormDirty(form)) {
+      onOpenChange(false);
+      return;
+    }
+    const payload = { form, step, savedAt: Date.now() };
+    saveDraft(user?.id, payload);
+    setDraftMeta({ savedAt: payload.savedAt });
+    toast.success("Rascunho salvo. Você pode continuar depois.");
+    onOpenChange(false);
+  };
 
   const create = useMutation({
     mutationFn: async () => {
@@ -108,6 +207,7 @@ export function NewLeadDialog({ open, onOpenChange }: Props) {
       toast.success("Lead criado com sucesso");
       qc.invalidateQueries({ queryKey: ["leads-list"] });
       qc.invalidateQueries({ queryKey: ["dashboard"] });
+      clearDraft(user?.id);
       onOpenChange(false);
       reset();
       navigate({ to: "/leads/$id", params: { id: data.id } });
@@ -119,21 +219,58 @@ export function NewLeadDialog({ open, onOpenChange }: Props) {
   const canSubmit = canNextStep1 && !create.isPending;
 
   return (
-    <Dialog open={open} onOpenChange={(o) => { onOpenChange(o); if (!o) reset(); }}>
+    <Dialog open={open} onOpenChange={(o) => {
+      // Ao fechar com dados, autossalva como rascunho (não reseta — preserva em memória)
+      if (!o && isFormDirty(form)) {
+        const payload = { form, step, savedAt: Date.now() };
+        saveDraft(user?.id, payload);
+      }
+      onOpenChange(o);
+    }}>
       <DialogContent className="max-w-2xl p-0 gap-0 overflow-hidden">
         {/* Header */}
         <div className="px-6 pt-6 pb-4 border-b border-border/60 bg-gradient-to-b from-muted/30 to-transparent">
           <DialogHeader className="space-y-1">
-            <div className="flex items-center gap-2">
-              <div className="h-8 w-8 rounded-lg bg-gold/15 border border-gold/30 flex items-center justify-center">
-                <Sparkles className="h-4 w-4 text-gold-foreground" />
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <div className="h-8 w-8 rounded-lg bg-gold/15 border border-gold/30 flex items-center justify-center">
+                  <Sparkles className="h-4 w-4 text-gold-foreground" />
+                </div>
+                <div>
+                  <DialogTitle className="text-xl tracking-tight">Novo lead</DialogTitle>
+                  <DialogDescription className="text-xs">
+                    {resumed ? "Continuando rascunho salvo." : "Cadastre um cliente em poucos passos."}
+                  </DialogDescription>
+                </div>
               </div>
-              <div>
-                <DialogTitle className="text-xl tracking-tight">Novo lead</DialogTitle>
-                <DialogDescription className="text-xs">Cadastre um cliente em poucos passos.</DialogDescription>
-              </div>
+              {draftMeta && (
+                <span className="hidden sm:inline-flex items-center gap-1.5 text-[11px] text-muted-foreground bg-muted/60 border border-border rounded-full px-2.5 py-1">
+                  <Save className="h-3 w-3" /> Salvo {timeAgo(draftMeta.savedAt)}
+                </span>
+              )}
             </div>
           </DialogHeader>
+
+          {/* Banner de retomada de rascunho */}
+          {hasPendingDraft && draftMeta && (
+            <div className="mt-4 rounded-lg border border-gold/40 bg-gold/10 px-3 py-2.5 flex items-center gap-3 animate-in fade-in-50 slide-in-from-top-1">
+              <div className="h-8 w-8 rounded-md bg-gold/25 flex items-center justify-center shrink-0">
+                <FileClock className="h-4 w-4 text-gold-foreground" strokeWidth={1.75} />
+              </div>
+              <div className="flex-1 min-w-0">
+                <p className="text-sm font-medium leading-tight">Você tem um cadastro em andamento</p>
+                <p className="text-[11px] text-muted-foreground">Salvo {timeAgo(draftMeta.savedAt)} — deseja continuar de onde parou?</p>
+              </div>
+              <div className="flex items-center gap-1.5 shrink-0">
+                <Button size="sm" variant="ghost" className="h-8 px-2 text-muted-foreground hover:text-destructive" onClick={discardDraft}>
+                  <Trash2 className="h-3.5 w-3.5 mr-1" /> Descartar
+                </Button>
+                <Button size="sm" className="h-8 bg-gold text-gold-foreground hover:bg-gold/90" onClick={restoreDraft}>
+                  Continuar
+                </Button>
+              </div>
+            </div>
+          )}
 
           {/* Stepper */}
           <div className="mt-5 flex items-center gap-2">
@@ -334,9 +471,28 @@ export function NewLeadDialog({ open, onOpenChange }: Props) {
                 <ArrowLeft className="h-4 w-4 mr-1" /> Voltar
               </Button>
             )}
+            {(isFormDirty(form) || draftMeta) && (
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={discardDraft}
+                className="text-muted-foreground hover:text-destructive"
+                title="Descartar rascunho e limpar o formulário"
+              >
+                <Trash2 className="h-4 w-4 mr-1" /> Descartar
+              </Button>
+            )}
           </div>
           <div className="flex items-center gap-2">
-            <Button variant="ghost" size="sm" onClick={() => { onOpenChange(false); reset(); }}>Cancelar</Button>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={saveAndClose}
+              disabled={!isFormDirty(form)}
+              title="Salvar como rascunho e fechar"
+            >
+              <Save className="h-4 w-4 mr-1" /> Salvar e fechar
+            </Button>
             {step < 3 ? (
               <Button
                 size="sm"
