@@ -985,14 +985,14 @@ export function NewLeadDialog({ open, onOpenChange }: Props) {
                     onChange={(e) => setForm({ ...form, monthly_income: formatCurrency(e.target.value) })}
                   />
                 </Field>
-                <Field label="Tipo de operação" icon={Wallet}>
+                <Field label="Finalidade do crédito" icon={Wallet} hint="Para qual objetivo o cliente vai usar">
                   <Select
-                    value={form.operation_type}
-                    onValueChange={(v) => setForm({ ...form, operation_type: v })}
+                    value={form.credit_purpose}
+                    onValueChange={(v) => setForm({ ...form, credit_purpose: v })}
                   >
                     <SelectTrigger><SelectValue placeholder="Selecione..." /></SelectTrigger>
                     <SelectContent>
-                      {OPERATION_TYPES.map((o) => (
+                      {CREDIT_PURPOSES.map((o) => (
                         <SelectItem key={o.v} value={o.v}>{o.label}</SelectItem>
                       ))}
                     </SelectContent>
