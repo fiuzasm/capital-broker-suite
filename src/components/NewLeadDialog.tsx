@@ -471,9 +471,28 @@ export function NewLeadDialog({ open, onOpenChange }: Props) {
                 <ArrowLeft className="h-4 w-4 mr-1" /> Voltar
               </Button>
             )}
+            {(isFormDirty(form) || draftMeta) && (
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={discardDraft}
+                className="text-muted-foreground hover:text-destructive"
+                title="Descartar rascunho e limpar o formulário"
+              >
+                <Trash2 className="h-4 w-4 mr-1" /> Descartar
+              </Button>
+            )}
           </div>
           <div className="flex items-center gap-2">
-            <Button variant="ghost" size="sm" onClick={() => { onOpenChange(false); reset(); }}>Cancelar</Button>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={saveAndClose}
+              disabled={!isFormDirty(form)}
+              title="Salvar como rascunho e fechar"
+            >
+              <Save className="h-4 w-4 mr-1" /> Salvar e fechar
+            </Button>
             {step < 3 ? (
               <Button
                 size="sm"
