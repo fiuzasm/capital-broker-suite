@@ -759,13 +759,106 @@ export function NewLeadDialog({ open, onOpenChange }: Props) {
                 </Field>
               </div>
 
-              <Field label="Cidade" icon={MapPin}>
+              <Field label="Cidade do cliente" icon={MapPin}>
                 <Input
                   placeholder="Recife / PE"
                   value={form.city}
                   onChange={(e) => setForm({ ...form, city: e.target.value })}
                 />
               </Field>
+
+              {/* Estado civil */}
+              {form.client_type === "PF" && (
+                <Field label="Estado civil" icon={Heart}>
+                  <Select
+                    value={form.marital_status}
+                    onValueChange={(v) => setForm({ ...form, marital_status: v as any })}
+                  >
+                    <SelectTrigger><SelectValue placeholder="Selecione..." /></SelectTrigger>
+                    <SelectContent>
+                      {MARITAL_OPTIONS.map((m) => (
+                        <SelectItem key={m.v} value={m.v}>{m.label}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </Field>
+              )}
+
+              {/* Bloco do cônjuge */}
+              {form.client_type === "PF" && isMarried && (
+                <div className="rounded-xl border border-gold/30 bg-gold/5 p-4 space-y-4 animate-in fade-in-50 slide-in-from-top-1">
+                  <div className="flex items-center gap-2">
+                    <div className="h-7 w-7 rounded-md bg-gold/20 flex items-center justify-center">
+                      <Heart className="h-3.5 w-3.5 text-gold-foreground" strokeWidth={1.75} />
+                    </div>
+                    <div>
+                      <p className="text-sm font-semibold leading-tight">Dados do(a) cônjuge</p>
+                      <p className="text-[11px] text-muted-foreground">Necessário para análise — documentos do(a) cônjuge serão exigidos no checklist.</p>
+                    </div>
+                  </div>
+
+                  <Field label="Nome completo do(a) cônjuge" icon={User}>
+                    <Input
+                      placeholder="Ex.: Ana Souza"
+                      value={form.spouse_name}
+                      onChange={(e) => setForm({ ...form, spouse_name: e.target.value })}
+                    />
+                  </Field>
+
+                  <Field label="CPF do(a) cônjuge" icon={IdCard}>
+                    <div className="relative">
+                      <Input
+                        inputMode="numeric"
+                        placeholder="000.000.000-00"
+                        value={form.spouse_tax_id}
+                        onChange={(e) => {
+                          const d = digitsOnly(e.target.value).slice(0, 11);
+                          setForm({ ...form, spouse_tax_id: d ? formatTaxId(d) : "" });
+                        }}
+                        maxLength={14}
+                        className={cn(
+                          "pr-9 tabular-nums",
+                          spouseTaxValidation.isComplete && !spouseTaxValidation.isValid && "border-destructive focus-visible:ring-destructive/40",
+                          spouseTaxValidation.isValid && spouseTaxValidation.kind === "CPF" && "border-emerald-500/60 focus-visible:ring-emerald-500/30"
+                        )}
+                      />
+                      {spouseTaxValidation.isComplete && spouseTaxValidation.isValid && (
+                        <CheckCircle2 className="absolute right-2.5 top-1/2 -translate-y-1/2 h-4 w-4 text-emerald-600" />
+                      )}
+                      {spouseTaxValidation.isComplete && !spouseTaxValidation.isValid && (
+                        <AlertCircle className="absolute right-2.5 top-1/2 -translate-y-1/2 h-4 w-4 text-destructive" />
+                      )}
+                    </div>
+                    {form.spouse_tax_id && spouseTaxValidation.message && (
+                      <p className={cn(
+                        "mt-1 text-[11px] flex items-center gap-1",
+                        spouseTaxValidation.isComplete ? "text-destructive" : "text-muted-foreground"
+                      )}>
+                        <AlertCircle className="h-3 w-3" /> {spouseTaxValidation.message}
+                      </p>
+                    )}
+                  </Field>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <Field label="Telefone do(a) cônjuge" icon={Phone}>
+                      <Input
+                        inputMode="tel"
+                        placeholder="(11) 91234-5678"
+                        value={form.spouse_phone}
+                        onChange={(e) => setForm({ ...form, spouse_phone: formatPhone(e.target.value) })}
+                      />
+                    </Field>
+                    <Field label="E-mail do(a) cônjuge" icon={Mail}>
+                      <Input
+                        type="email"
+                        placeholder="conjuge@email.com"
+                        value={form.spouse_email}
+                        onChange={(e) => setForm({ ...form, spouse_email: e.target.value })}
+                      />
+                    </Field>
+                  </div>
+                </div>
+              )}
             </div>
           )}
 
