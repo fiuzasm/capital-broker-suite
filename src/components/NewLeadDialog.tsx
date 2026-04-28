@@ -95,6 +95,66 @@ function timeAgo(ts: number) {
   return `há ${d}d`;
 }
 
+// Sanitiza/normaliza um rascunho restaurado, ajustando inconsistências
+function sanitizeDraft(
+  raw: Partial<typeof initialForm> | undefined | null,
+  opts: { validBrokerIds?: string[] } = {}
+): { form: typeof initialForm; fixes: string[] } {
+  const fixes: string[] = [];
+  const f: typeof initialForm = { ...initialForm, ...(raw ?? {}) };
+
+  for (const k of ["client_name", "phone", "email", "city", "tax_id", "broker_id"] as const) {
+    if (typeof f[k] !== "string") { (f as any)[k] = ""; fixes.push(`Campo ${k} restaurado`); }
+  }
+
+  if (f.client_type !== "PF" && f.client_type !== "PJ") {
+    f.client_type = "PF";
+    fixes.push("Tipo de cliente ajustado para PF");
+  }
+
+  if (f.phone) {
+    const reformatted = formatPhone(f.phone);
+    if (reformatted !== f.phone) f.phone = reformatted;
+  }
+
+  for (const k of ["property_value", "desired_credit", "monthly_income"] as const) {
+    f[k] = formatCurrency(typeof f[k] === "string" ? f[k] : "");
+  }
+
+  if (f.tax_id) {
+    const digits = digitsOnly(f.tax_id).slice(0, 14);
+    f.tax_id = formatTaxId(digits);
+    const v = validateTaxId(f.tax_id);
+
+    if (v.kind !== "unknown") {
+      const desiredType = v.kind === "CPF" ? "PF" : "PJ";
+      if (f.client_type !== desiredType) {
+        f.client_type = desiredType;
+        fixes.push(`Tipo ajustado para ${desiredType} de acordo com o ${v.kind}`);
+      }
+    }
+
+    if (digits.length > 0 && !v.isValid && (digits.length === 11 || digits.length === 14)) {
+      f.tax_id = "";
+      fixes.push("Documento inválido foi removido");
+    }
+  }
+
+  if (f.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(f.email)) {
+    f.email = "";
+    fixes.push("E-mail inválido foi removido");
+  }
+
+  if (f.broker_id && opts.validBrokerIds && opts.validBrokerIds.length > 0) {
+    if (!opts.validBrokerIds.includes(f.broker_id)) {
+      f.broker_id = "";
+      fixes.push("Corretor selecionado não está mais disponível");
+    }
+  }
+
+  return { form: f, fixes };
+}
+
 export function NewLeadDialog({ open, onOpenChange }: Props) {
   const { user, role } = useAuth();
   const qc = useQueryClient();
@@ -195,12 +255,23 @@ export function NewLeadDialog({ open, onOpenChange }: Props) {
   const restoreDraft = () => {
     const d = loadDraft(user?.id);
     if (!d) return;
-    setForm(d.form);
-    setStep(d.step || 1);
+    const validIds = brokers.map((b: any) => b.id as string);
+    const { form: clean, fixes } = sanitizeDraft(d.form, { validBrokerIds: validIds });
+    setForm(clean);
+    const safeStep = Math.min(Math.max(1, Number(d.step) || 1), STEPS.length);
+    setStep(safeStep);
     setDraftMeta({ savedAt: d.savedAt });
     setResumed(true);
     setHasPendingDraft(false);
-    toast.success("Rascunho restaurado");
+    if (fixes.length === 0) {
+      toast.success("Rascunho restaurado");
+    } else {
+      toast.success("Rascunho restaurado", {
+        description: `Ajustes automáticos: ${fixes.join("; ")}.`,
+      });
+    }
+    // Persiste a versão saneada para evitar restaurar sujo de novo
+    saveDraft(user?.id, { form: clean, step: safeStep, savedAt: Date.now() });
   };
   const discardDraft = () => {
     clearDraft(user?.id);
