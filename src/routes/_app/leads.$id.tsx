@@ -426,9 +426,10 @@ function LeadDetail() {
                 if (!items.length) return null;
                 return (
                   <div key={section}>
-                    <div className="flex items-center gap-2 mb-2">
+                    <div className="flex items-center gap-2 mb-2 flex-wrap">
                       <span className={cn("text-[11px] font-bold uppercase tracking-wider px-2 py-0.5 rounded border", SECTION_STYLE[section])}>{section}</span>
-                      <span className="text-xs text-muted-foreground">{items.length} {items.length === 1 ? "documento" : "documentos"}</span>
+                      <span className="text-sm font-medium text-foreground">{sectionLabel(section, lead)}</span>
+                      <span className="text-xs text-muted-foreground">· {items.length} {items.length === 1 ? "documento" : "documentos"}</span>
                     </div>
                     <div className="space-y-2">
                       {items.map((req) => {
