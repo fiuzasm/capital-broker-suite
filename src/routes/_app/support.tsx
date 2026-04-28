@@ -160,53 +160,54 @@ function SupportPage() {
           <p>Nenhum tópico cadastrado{isAdmin ? " ainda. Crie o primeiro tópico para começar." : "."}</p>
         </Card>
       ) : (
-        <div className="grid grid-cols-1 lg:grid-cols-[260px_1fr] gap-6">
-          {/* Sidebar de tópicos */}
-          <aside className="space-y-1">
-            <div className="text-[10px] uppercase tracking-wider text-muted-foreground px-2 mb-2">Tópicos</div>
-            {visibleTopics.map((t) => {
-              const active = currentTopicId === t.id;
-              return (
-                <div key={t.id} className="group relative">
-                  <button
-                    onClick={() => setActiveTopic(t.id)}
-                    className={cn(
-                      "w-full text-left flex items-center gap-2 px-3 py-2 rounded-lg border transition-all text-sm",
-                      active
-                        ? "bg-gold/15 border-gold/40 text-foreground shadow-gold"
-                        : "border-transparent hover:bg-muted/60 text-muted-foreground hover:text-foreground",
+        <div className="space-y-6">
+          {/* Abas de tópicos no topo */}
+          <div className="border-b border-border">
+            <div className="flex items-center gap-1 overflow-x-auto pb-px -mb-px scrollbar-thin">
+              {visibleTopics.map((t) => {
+                const active = currentTopicId === t.id;
+                return (
+                  <div key={t.id} className="group relative shrink-0">
+                    <button
+                      onClick={() => setActiveTopic(t.id)}
+                      className={cn(
+                        "flex items-center gap-2 px-4 py-2.5 text-sm font-medium border-b-2 transition-all whitespace-nowrap",
+                        active
+                          ? "border-gold text-foreground"
+                          : "border-transparent text-muted-foreground hover:text-foreground hover:border-border",
+                      )}
+                    >
+                      <Folder className={cn("h-4 w-4 shrink-0", active ? "text-gold-foreground" : "")} strokeWidth={1.75} />
+                      <span>{t.name}</span>
+                      {!t.active && <span className="text-[9px] uppercase tracking-wider text-muted-foreground">oculto</span>}
+                    </button>
+                    {isAdmin && (
+                      <div className="absolute right-1 top-1 hidden group-hover:flex items-center gap-0.5 bg-background/90 backdrop-blur rounded-md border border-border shadow-sm">
+                        <button
+                          title="Editar"
+                          onClick={() => setTopicDialog({ open: true, topic: t })}
+                          className="p-1 hover:text-foreground text-muted-foreground"
+                        >
+                          <Pencil className="h-3 w-3" />
+                        </button>
+                        <button
+                          title="Excluir"
+                          onClick={() => {
+                            if (confirm(`Excluir tópico "${t.name}" e todos os materiais vinculados?`)) deleteTopic.mutate(t);
+                          }}
+                          className="p-1 hover:text-destructive text-muted-foreground"
+                        >
+                          <Trash2 className="h-3 w-3" />
+                        </button>
+                      </div>
                     )}
-                  >
-                    <Folder className={cn("h-4 w-4 shrink-0", active ? "text-gold-foreground" : "")} strokeWidth={1.75} />
-                    <span className="truncate flex-1">{t.name}</span>
-                    {!t.active && <span className="text-[9px] uppercase tracking-wider text-muted-foreground">oculto</span>}
-                  </button>
-                  {isAdmin && (
-                    <div className="absolute right-1 top-1.5 hidden group-hover:flex items-center gap-0.5 bg-background/80 backdrop-blur rounded-md border border-border">
-                      <button
-                        title="Editar"
-                        onClick={() => setTopicDialog({ open: true, topic: t })}
-                        className="p-1 hover:text-foreground text-muted-foreground"
-                      >
-                        <Pencil className="h-3 w-3" />
-                      </button>
-                      <button
-                        title="Excluir"
-                        onClick={() => {
-                          if (confirm(`Excluir tópico "${t.name}" e todos os materiais vinculados?`)) deleteTopic.mutate(t);
-                        }}
-                        className="p-1 hover:text-destructive text-muted-foreground"
-                      >
-                        <Trash2 className="h-3 w-3" />
-                      </button>
-                    </div>
-                  )}
-                </div>
-              );
-            })}
-          </aside>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
 
-          {/* Lista de materiais */}
+          {/* Lista de materiais ocupa toda a largura */}
           <section>
             <div className="flex items-center gap-2 mb-4">
               <div className="relative flex-1">
@@ -226,7 +227,7 @@ function SupportPage() {
                 <p>Nenhum material neste tópico{isAdmin ? " ainda." : "."}</p>
               </Card>
             ) : (
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
                 {visibleMaterials.map((m) => (
                   <MaterialCard
                     key={m.id}
