@@ -200,10 +200,10 @@ function LoginPage() {
 function Feature({ icon, title, desc }: { icon: React.ReactNode; title: string; desc: string }) {
   return (
     <div className="flex items-start gap-3">
-      <div className="h-9 w-9 rounded-lg bg-gold/15 text-gold flex items-center justify-center flex-shrink-0">{icon}</div>
+      <div className="h-9 w-9 rounded-lg bg-gold/20 ring-1 ring-gold/30 text-foreground flex items-center justify-center flex-shrink-0">{icon}</div>
       <div>
-        <div className="font-semibold text-sm">{title}</div>
-        <div className="text-xs text-primary-foreground/70">{desc}</div>
+        <div className="font-semibold text-sm text-foreground">{title}</div>
+        <div className="text-xs text-muted-foreground">{desc}</div>
       </div>
     </div>
   );
