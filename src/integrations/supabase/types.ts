@@ -359,6 +359,7 @@ export type Database = {
           property_value: number | null
           rejection_reason: string | null
           status: Database["public"]["Enums"]["lead_status"]
+          tax_id: string | null
           updated_at: string
         }
         Insert: {
@@ -396,6 +397,7 @@ export type Database = {
           property_value?: number | null
           rejection_reason?: string | null
           status?: Database["public"]["Enums"]["lead_status"]
+          tax_id?: string | null
           updated_at?: string
         }
         Update: {
@@ -433,6 +435,7 @@ export type Database = {
           property_value?: number | null
           rejection_reason?: string | null
           status?: Database["public"]["Enums"]["lead_status"]
+          tax_id?: string | null
           updated_at?: string
         }
         Relationships: [
