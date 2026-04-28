@@ -60,7 +60,11 @@ function AppLayout() {
         </div>
 
         <nav className="flex-1 overflow-y-auto p-3 space-y-1">
-          {NAV.filter((i) => !i.admin || isAdminOrManager).map((item) => {
+          {NAV.filter((i) => {
+            if (i.adminOnly) return role === "admin";
+            if (i.admin) return isAdminOrManager;
+            return true;
+          }).map((item) => {
             const active = pathname === item.to || pathname.startsWith(item.to + "/");
             const Icon = item.icon;
             return (
