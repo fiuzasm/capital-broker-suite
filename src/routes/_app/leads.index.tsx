@@ -12,7 +12,7 @@ import { Search, Plus, Eye } from "lucide-react";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { STATUS_LABELS, STATUS_ORDER } from "@/lib/format";
 
-export const Route = createFileRoute("/_app/leads")({ component: LeadsPage });
+export const Route = createFileRoute("/_app/leads/")({ component: LeadsPage });
 
 function LeadsPage() {
   const [search, setSearch] = useState("");
