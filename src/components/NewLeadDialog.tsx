@@ -25,11 +25,15 @@ const PROPERTY_TYPES = [
   "Casa", "Apartamento", "Comercial", "Terreno", "Rural", "Galpão",
 ] as const;
 
-const OPERATION_TYPES = [
-  { v: "cgi", label: "CGI (Crédito com Garantia de Imóvel)" },
-  { v: "financiamento", label: "Financiamento Imobiliário" },
-  { v: "portabilidade", label: "Portabilidade" },
-  { v: "consorcio", label: "Consórcio" },
+const CREDIT_PURPOSES = [
+  { v: "capital_giro", label: "Capital de giro" },
+  { v: "quitar_dividas", label: "Quitar dívidas" },
+  { v: "investimento", label: "Investimento / Negócio próprio" },
+  { v: "reforma", label: "Reforma / Construção" },
+  { v: "compra_imovel", label: "Compra de outro imóvel" },
+  { v: "estudos", label: "Estudos" },
+  { v: "saude", label: "Saúde" },
+  { v: "outro", label: "Outro" },
 ] as const;
 
 const PROFESSIONAL_SITUATIONS = [
@@ -43,6 +47,36 @@ const PROFESSIONAL_SITUATIONS = [
 ] as const;
 
 const UF_LIST = ["AC","AL","AP","AM","BA","CE","DF","ES","GO","MA","MT","MS","MG","PA","PB","PR","PE","PI","RJ","RN","RS","RO","RR","SC","SP","SE","TO"];
+
+// Categorias de documentos exigidos no cadastro inicial
+type DocCategory = {
+  key: string;
+  label: string;
+  hint?: string;
+  forClientType?: "PF" | "PJ" | "both";
+  conditional?: "spouse" | "not_paid_off" | "company_extra";
+};
+const DOC_CATEGORIES_BASE: DocCategory[] = [
+  // Pessoais — titular
+  { key: "rg_cnh",        label: "RG ou CNH",                     hint: "Documento de identidade do titular",                forClientType: "PF" },
+  { key: "comp_residencia", label: "Comprovante de residência",   hint: "Conta de luz, água ou telefone (até 90 dias)",      forClientType: "PF" },
+  { key: "irpf",          label: "Declaração de IRPF",            hint: "Última declaração entregue à Receita",              forClientType: "PF" },
+  { key: "recibo_irpf",   label: "Recibo de entrega do IRPF",     hint: "Recibo correspondente à declaração",                forClientType: "PF" },
+  // Cônjuge (condicional)
+  { key: "rg_cnh_conjuge", label: "RG ou CNH do(a) cônjuge",      hint: "Documento de identidade do(a) cônjuge",             conditional: "spouse" },
+  { key: "comp_renda_conjuge", label: "Comprovante de renda do(a) cônjuge", hint: "Holerite, IRPF ou extrato bancário", conditional: "spouse" },
+  // Imóvel
+  { key: "matricula",     label: "Matrícula do imóvel",           hint: "Atualizada (até 30 dias)" },
+  { key: "iptu",          label: "Capa do IPTU",                  hint: "Página principal do carnê do ano vigente" },
+  { key: "cnd_imovel",    label: "Certidão Negativa do Imóvel",   hint: "Emitida pela prefeitura" },
+  // Imóvel não quitado
+  { key: "saldo_devedor_doc", label: "Comprovante do saldo devedor", hint: "Extrato do banco com o valor restante",          conditional: "not_paid_off" },
+  // Empresa (PJ)
+  { key: "contrato_social", label: "Contrato Social",             hint: "Última alteração consolidada",                      forClientType: "PJ" },
+  { key: "cartao_cnpj",   label: "Cartão CNPJ",                   hint: "Emitido pela Receita Federal",                      forClientType: "PJ" },
+  { key: "balanco",       label: "Balanço / DRE",                 hint: "Últimos 12 meses",                                  forClientType: "PJ" },
+  { key: "faturamento",   label: "Comprovante de faturamento",    hint: "Últimos 6 meses",                                   forClientType: "PJ" },
+];
 
 function formatCEP(v: string) {
   const d = (v ?? "").replace(/\D/g, "").slice(0, 8);
@@ -94,7 +128,8 @@ const initialForm = {
   // imóvel
   property_type: "",
   property_paid_off: true,
-  operation_type: "",
+  property_remaining_balance: ZERO_BRL,
+  credit_purpose: "",
   property_cep: "",
   property_street: "", property_number: "", property_complement: "",
   property_neighborhood: "", property_city: "", property_state: "",
@@ -133,7 +168,8 @@ function isFormDirty(f: typeof initialForm) {
     f.broker_id !== "" || f.client_type !== "PF" || f.tax_id !== "" ||
     f.marital_status !== "" || f.professional_situation !== "" || f.occupation !== "" ||
     f.spouse_name !== "" || f.spouse_tax_id !== "" || f.spouse_phone !== "" || f.spouse_email !== "" ||
-    f.property_type !== "" || f.operation_type !== "" || f.property_paid_off !== true ||
+    f.property_type !== "" || f.credit_purpose !== "" || f.property_paid_off !== true ||
+    !isCurrencyEmpty(f.property_remaining_balance) ||
     f.property_cep !== "" || f.property_street !== "" || f.property_number !== "" ||
     f.property_complement !== "" || f.property_neighborhood !== "" || f.property_city !== "" || f.property_state !== ""
   );
@@ -160,7 +196,7 @@ function sanitizeDraft(
   for (const k of ["client_name", "phone", "email", "city", "tax_id", "broker_id",
     "marital_status", "professional_situation", "occupation",
     "spouse_name", "spouse_tax_id", "spouse_phone", "spouse_email",
-    "property_type", "operation_type",
+    "property_type", "credit_purpose",
     "property_cep", "property_street", "property_number", "property_complement",
     "property_neighborhood", "property_city", "property_state"] as const) {
     if (typeof f[k] !== "string") { (f as any)[k] = ""; fixes.push(`Campo ${k} restaurado`); }
@@ -255,10 +291,10 @@ export function NewLeadDialog({ open, onOpenChange }: Props) {
   const [draftMeta, setDraftMeta] = useState<{ savedAt: number } | null>(null);
   const [hasPendingDraft, setHasPendingDraft] = useState(false);
   const [resumed, setResumed] = useState(false);
-  const [pendingFiles, setPendingFiles] = useState<File[]>([]);
+  const [pendingFiles, setPendingFiles] = useState<Record<string, File[]>>({});
   const [createdLeadId, setCreatedLeadId] = useState<string | null>(null);
   const [uploading, setUploading] = useState(false);
-  const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const fileInputRefs = useRef<Record<string, HTMLInputElement | null>>({});
   const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const isAdminOrManager = role === "admin" || role === "gerente";
@@ -364,7 +400,7 @@ export function NewLeadDialog({ open, onOpenChange }: Props) {
 
   const reset = () => {
     setForm(initialForm); setStep(1); setDraftMeta(null); setResumed(false); setHasPendingDraft(false);
-    setPendingFiles([]); setCreatedLeadId(null); setUploading(false);
+    setPendingFiles({}); setCreatedLeadId(null); setUploading(false);
     setProductSelected(false);
   };
 
@@ -464,7 +500,9 @@ export function NewLeadDialog({ open, onOpenChange }: Props) {
         spouse_email: isMarried && form.spouse_email ? form.spouse_email : null,
         property_type: form.property_type || null,
         property_paid_off: form.property_paid_off,
-        operation_type: form.operation_type || null,
+        property_remaining_balance: !form.property_paid_off ? parseCurrency(form.property_remaining_balance) : null,
+        operation_type: "cgi" as const,
+        credit_purpose: form.credit_purpose || null,
         property_cep: form.property_cep ? form.property_cep.replace(/\D/g, "") : null,
         property_street: form.property_street || null,
         property_number: form.property_number || null,
@@ -496,27 +534,51 @@ export function NewLeadDialog({ open, onOpenChange }: Props) {
   // ---- Upload de documentos (após criar o lead) ----
   const sanitize = (n: string) => n.replace(/[^\w.\-]+/g, "_");
 
-  const addPendingFiles = (files: FileList | File[] | null) => {
+  // Categorias visíveis conforme o perfil do lead atual
+  const visibleDocCategories = useMemo<DocCategory[]>(() => {
+    return DOC_CATEGORIES_BASE.filter((c) => {
+      if (c.forClientType && c.forClientType !== "both") {
+        if (c.forClientType !== form.client_type) return false;
+      }
+      if (c.conditional === "spouse" && !isMarried) return false;
+      if (c.conditional === "not_paid_off" && form.property_paid_off) return false;
+      return true;
+    });
+  }, [form.client_type, form.property_paid_off, isMarried]);
+
+  const totalPendingFiles = useMemo(
+    () => Object.values(pendingFiles).reduce((acc, arr) => acc + arr.length, 0),
+    [pendingFiles],
+  );
+
+  const addFilesToCategory = (categoryKey: string, files: FileList | File[] | null) => {
     if (!files) return;
     const arr = Array.from(files).filter(Boolean);
     if (!arr.length) return;
     setPendingFiles((prev) => {
-      // dedup por nome+tamanho
-      const seen = new Set(prev.map((f) => `${f.name}::${f.size}`));
-      const merged = [...prev];
+      const current = prev[categoryKey] ?? [];
+      const seen = new Set(current.map((f) => `${f.name}::${f.size}`));
+      const merged = [...current];
       for (const f of arr) {
         const k = `${f.name}::${f.size}`;
         if (!seen.has(k)) { merged.push(f); seen.add(k); }
       }
-      return merged;
+      return { ...prev, [categoryKey]: merged };
     });
   };
 
-  const removePendingFile = (idx: number) => {
-    setPendingFiles((prev) => prev.filter((_, i) => i !== idx));
+  const removeFileFromCategory = (categoryKey: string, idx: number) => {
+    setPendingFiles((prev) => {
+      const current = prev[categoryKey] ?? [];
+      const next = current.filter((_, i) => i !== idx);
+      const copy = { ...prev };
+      if (next.length === 0) delete copy[categoryKey];
+      else copy[categoryKey] = next;
+      return copy;
+    });
   };
 
-  async function uploadOneToLead(leadId: string, file: File) {
+  async function uploadOneToLead(leadId: string, file: File, docName: string) {
     const path = `${leadId}/${Date.now()}-${sanitize(file.name)}`;
     const { error: upErr } = await supabase.storage
       .from("lead-documents")
@@ -524,7 +586,7 @@ export function NewLeadDialog({ open, onOpenChange }: Props) {
     if (upErr) throw upErr;
     const { error: insErr } = await supabase.from("document_versions").insert({
       lead_id: leadId,
-      doc_name: file.name,
+      doc_name: docName,
       file_path: path,
       original_filename: file.name,
       version: 1,
@@ -541,13 +603,16 @@ export function NewLeadDialog({ open, onOpenChange }: Props) {
 
   const finishAndGo = async (skipUpload = false) => {
     if (!createdLeadId) return;
-    if (!skipUpload && pendingFiles.length > 0) {
+    if (!skipUpload && totalPendingFiles > 0) {
       setUploading(true);
       let ok = 0;
       try {
-        for (const f of pendingFiles) {
-          try { await uploadOneToLead(createdLeadId, f); ok++; }
-          catch (e: any) { toast.error(`Falha em ${f.name}`, { description: e.message }); }
+        for (const cat of visibleDocCategories) {
+          const files = pendingFiles[cat.key] ?? [];
+          for (const f of files) {
+            try { await uploadOneToLead(createdLeadId, f, cat.label); ok++; }
+            catch (e: any) { toast.error(`Falha em ${f.name}`, { description: e.message }); }
+          }
         }
         if (ok > 0) toast.success(`${ok} documento(s) enviado(s)`);
       } finally {
@@ -978,14 +1043,14 @@ export function NewLeadDialog({ open, onOpenChange }: Props) {
                     onChange={(e) => setForm({ ...form, monthly_income: formatCurrency(e.target.value) })}
                   />
                 </Field>
-                <Field label="Tipo de operação" icon={Wallet}>
+                <Field label="Finalidade do crédito" icon={Wallet} hint="Para qual objetivo o cliente vai usar">
                   <Select
-                    value={form.operation_type}
-                    onValueChange={(v) => setForm({ ...form, operation_type: v })}
+                    value={form.credit_purpose}
+                    onValueChange={(v) => setForm({ ...form, credit_purpose: v })}
                   >
                     <SelectTrigger><SelectValue placeholder="Selecione..." /></SelectTrigger>
                     <SelectContent>
-                      {OPERATION_TYPES.map((o) => (
+                      {CREDIT_PURPOSES.map((o) => (
                         <SelectItem key={o.v} value={o.v}>{o.label}</SelectItem>
                       ))}
                     </SelectContent>
@@ -1032,6 +1097,19 @@ export function NewLeadDialog({ open, onOpenChange }: Props) {
                     </Select>
                   </Field>
                 </div>
+
+                {/* Saldo devedor — só aparece se não for quitado */}
+                {!form.property_paid_off && (
+                  <Field label="Saldo devedor restante" icon={Wallet} hint="Valor que ainda falta pagar do imóvel">
+                    <Input
+                      inputMode="numeric"
+                      placeholder="R$ 0,00"
+                      value={form.property_remaining_balance}
+                      onFocus={(e) => e.currentTarget.select()}
+                      onChange={(e) => setForm({ ...form, property_remaining_balance: formatCurrency(e.target.value) })}
+                    />
+                  </Field>
+                )}
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <Field label="Valor do imóvel" icon={Home} hint="Garantia">
@@ -1192,11 +1270,14 @@ export function NewLeadDialog({ open, onOpenChange }: Props) {
                     <Row label="Situação profissional" value={PROFESSIONAL_SITUATIONS.find((p) => p.v === form.professional_situation)?.label ?? form.professional_situation} />
                   )}
                   {form.occupation && <Row label="Ocupação" value={form.occupation} />}
-                  {form.operation_type && (
-                    <Row label="Operação" value={OPERATION_TYPES.find((o) => o.v === form.operation_type)?.label ?? form.operation_type} />
+                  {form.credit_purpose && (
+                    <Row label="Finalidade" value={CREDIT_PURPOSES.find((o) => o.v === form.credit_purpose)?.label ?? form.credit_purpose} />
                   )}
                   {form.property_type && <Row label="Tipo do imóvel" value={form.property_type} />}
                   <Row label="Situação imóvel" value={form.property_paid_off ? "Quitado" : "Alienado / Financiado"} />
+                  {!form.property_paid_off && !isCurrencyEmpty(form.property_remaining_balance) && (
+                    <Row label="Saldo devedor" value={form.property_remaining_balance} />
+                  )}
                   {form.property_cep && <Row label="CEP imóvel" value={form.property_cep} />}
                   {(form.property_street || form.property_number) && (
                     <Row label="Endereço" value={[form.property_street, form.property_number].filter(Boolean).join(", ")} />
@@ -1225,58 +1306,85 @@ export function NewLeadDialog({ open, onOpenChange }: Props) {
                 </div>
               </div>
 
-              {/* Dropzone */}
-              <div
-                onDragOver={(e) => { e.preventDefault(); }}
-                onDrop={(e) => {
-                  e.preventDefault();
-                  if (uploading) return;
-                  addPendingFiles(e.dataTransfer.files);
-                }}
-                onClick={() => { if (!uploading) fileInputRef.current?.click(); }}
-                className={cn(
-                  "rounded-xl border-2 border-dashed border-border bg-muted/20 hover:bg-muted/40 transition-colors cursor-pointer p-6 text-center",
-                  uploading && "opacity-60 cursor-wait"
-                )}
-              >
-                <FileUp className="h-6 w-6 text-muted-foreground mx-auto mb-2" strokeWidth={1.5} />
-                <p className="text-sm font-medium">Clique para selecionar ou arraste arquivos aqui</p>
-                <p className="text-[11px] text-muted-foreground mt-1">PDF, imagens ou outros — você pode escolher vários ao mesmo tempo</p>
-                <input
-                  ref={fileInputRef}
-                  type="file"
-                  multiple
-                  className="hidden"
-                  onChange={(e) => { addPendingFiles(e.target.files); if (fileInputRef.current) fileInputRef.current.value = ""; }}
-                />
-              </div>
-
-              {pendingFiles.length > 0 && (
-                <div className="rounded-xl border border-border bg-card overflow-hidden">
-                  <div className="px-4 py-2.5 border-b border-border bg-muted/30 text-xs uppercase tracking-wider text-muted-foreground flex items-center justify-between">
-                    <span>{pendingFiles.length} arquivo(s) prontos para envio</span>
-                  </div>
-                  <ul className="divide-y divide-border/60 max-h-56 overflow-y-auto">
-                    {pendingFiles.map((f, i) => (
-                      <li key={`${f.name}-${i}`} className="px-4 py-2 flex items-center gap-3 text-sm">
-                        <Paperclip className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
+              {/* Checklist por categoria */}
+              <div className="space-y-3">
+                {visibleDocCategories.map((cat) => {
+                  const files = pendingFiles[cat.key] ?? [];
+                  const hasFiles = files.length > 0;
+                  return (
+                    <div
+                      key={cat.key}
+                      className={cn(
+                        "rounded-xl border bg-card overflow-hidden transition-colors",
+                        hasFiles ? "border-emerald-500/40" : "border-border"
+                      )}
+                    >
+                      <div className="px-4 py-3 flex items-center gap-3">
+                        <div className={cn(
+                          "h-8 w-8 rounded-md flex items-center justify-center shrink-0",
+                          hasFiles ? "bg-emerald-500/15" : "bg-muted"
+                        )}>
+                          {hasFiles
+                            ? <CheckCircle2 className="h-4 w-4 text-emerald-600" />
+                            : <Paperclip className="h-4 w-4 text-muted-foreground" strokeWidth={1.75} />}
+                        </div>
                         <div className="min-w-0 flex-1">
-                          <p className="truncate font-medium">{f.name}</p>
-                          <p className="text-[11px] text-muted-foreground">{(f.size / 1024).toFixed(1)} KB</p>
+                          <p className="text-sm font-medium leading-tight">{cat.label}</p>
+                          {cat.hint && <p className="text-[11px] text-muted-foreground mt-0.5">{cat.hint}</p>}
                         </div>
                         <Button
-                          variant="ghost"
+                          variant="outline"
                           size="sm"
-                          className="h-7 w-7 p-0 text-muted-foreground hover:text-destructive"
                           disabled={uploading}
-                          onClick={() => removePendingFile(i)}
-                          title="Remover da lista"
+                          onClick={() => fileInputRefs.current[cat.key]?.click()}
+                          className="shrink-0"
                         >
-                          <X className="h-4 w-4" />
+                          <FileUp className="h-3.5 w-3.5 mr-1" />
+                          {hasFiles ? "Adicionar" : "Anexar"}
                         </Button>
-                      </li>
-                    ))}
-                  </ul>
+                        <input
+                          ref={(el) => { fileInputRefs.current[cat.key] = el; }}
+                          type="file"
+                          multiple
+                          className="hidden"
+                          onChange={(e) => {
+                            addFilesToCategory(cat.key, e.target.files);
+                            const ref = fileInputRefs.current[cat.key];
+                            if (ref) ref.value = "";
+                          }}
+                        />
+                      </div>
+                      {hasFiles && (
+                        <ul className="divide-y divide-border/60 border-t border-border/60 bg-muted/20">
+                          {files.map((f, i) => (
+                            <li key={`${cat.key}-${f.name}-${i}`} className="px-4 py-2 flex items-center gap-3 text-sm">
+                              <Paperclip className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
+                              <div className="min-w-0 flex-1">
+                                <p className="truncate font-medium">{f.name}</p>
+                                <p className="text-[11px] text-muted-foreground">{(f.size / 1024).toFixed(1)} KB</p>
+                              </div>
+                              <Button
+                                variant="ghost"
+                                size="sm"
+                                className="h-7 w-7 p-0 text-muted-foreground hover:text-destructive"
+                                disabled={uploading}
+                                onClick={() => removeFileFromCategory(cat.key, i)}
+                                title="Remover da lista"
+                              >
+                                <X className="h-4 w-4" />
+                              </Button>
+                            </li>
+                          ))}
+                        </ul>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+
+              {totalPendingFiles > 0 && (
+                <div className="rounded-lg border border-gold/30 bg-gold/5 px-3 py-2 text-xs text-muted-foreground">
+                  <strong className="text-foreground">{totalPendingFiles}</strong> arquivo(s) prontos para envio em <strong className="text-foreground">{Object.keys(pendingFiles).length}</strong> categoria(s).
                 </div>
               )}
             </div>
@@ -1352,8 +1460,8 @@ export function NewLeadDialog({ open, onOpenChange }: Props) {
                   className="bg-gold text-gold-foreground hover:bg-gold/90 shadow-gold"
                 >
                   {uploading ? (<><Loader2 className="h-4 w-4 mr-1 animate-spin" /> Enviando...</>) : (
-                    pendingFiles.length > 0
-                      ? <>Enviar {pendingFiles.length} e concluir <Check className="h-4 w-4 ml-1" /></>
+                    totalPendingFiles > 0
+                      ? <>Enviar {totalPendingFiles} e concluir <Check className="h-4 w-4 ml-1" /></>
                       : <>Concluir <Check className="h-4 w-4 ml-1" /></>
                   )}
                 </Button>
