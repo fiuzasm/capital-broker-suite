@@ -8,9 +8,7 @@ import { Card } from "@/components/ui/card";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { toast } from "sonner";
 import {
-  Building2,
   Shield,
-  TrendingUp,
   Lock,
   ArrowRight,
   Mail,
@@ -19,7 +17,6 @@ import {
   CheckCircle2,
   Eye,
   EyeOff,
-  Sparkles,
 } from "lucide-react";
 import { BrandLogo } from "@/components/BrandLogo";
 
@@ -114,41 +111,15 @@ function LoginPage() {
 
   return (
     <div className="min-h-screen flex bg-background">
-      {/* Left: Brand panel */}
-      <div className="hidden lg:flex lg:w-[55%] xl:w-1/2 gradient-hero bg-mesh-soft relative overflow-hidden border-r border-border">
-        {/* Decorative glows */}
-        <div className="absolute -top-40 -left-32 h-[28rem] w-[28rem] rounded-full bg-gold/15 blur-3xl" aria-hidden />
-        <div className="absolute -bottom-32 -right-20 h-[26rem] w-[26rem] rounded-full bg-gold/10 blur-3xl" aria-hidden />
-        <div
-          className="absolute inset-0 opacity-[0.025] pointer-events-none"
-          style={{
-            backgroundImage:
-              "linear-gradient(to right, currentColor 1px, transparent 1px), linear-gradient(to bottom, currentColor 1px, transparent 1px)",
-            backgroundSize: "48px 48px",
-            color: "var(--foreground)",
-          }}
-          aria-hidden
-        />
+      {/* Left: Brand panel — minimal */}
+      <div className="hidden lg:flex lg:w-[48%] xl:w-1/2 gradient-hero relative overflow-hidden border-r border-border">
+        <div className="absolute -top-32 -left-24 h-[24rem] w-[24rem] rounded-full bg-gold/12 blur-3xl" aria-hidden />
+        <div className="absolute -bottom-32 -right-20 h-[22rem] w-[22rem] rounded-full bg-gold/8 blur-3xl" aria-hidden />
 
         <div className="relative z-10 flex flex-col justify-between p-12 xl:p-16 text-foreground w-full">
-          {/* Top: Logo */}
-          <div className="flex flex-col gap-3 animate-float-up">
-            <BrandLogo variant="dark" className="h-9" />
-            <div className="flex items-center gap-2 pl-px">
-              <span className="h-px w-6 bg-gold/60" aria-hidden />
-              <span className="text-[10px] text-muted-foreground tracking-[0.32em] uppercase font-semibold">
-                Crédito com Garantia de Imóvel
-              </span>
-            </div>
-          </div>
+          <BrandLogo variant="dark" className="h-9 animate-float-up" />
 
-          {/* Middle: Headline */}
-          <div className="space-y-8 max-w-xl">
-            <div className="inline-flex items-center gap-2 rounded-full bg-card/70 backdrop-blur border border-border/70 px-3 py-1 text-[11px] font-medium text-muted-foreground shadow-card">
-              <Sparkles className="h-3 w-3 text-gold" />
-              Plataforma proprietária Ferreira Costa
-            </div>
-
+          <div className="space-y-6 max-w-lg animate-float-up">
             <h1 className="text-[44px] xl:text-[52px] leading-[1.05] font-semibold tracking-[-0.03em] text-balance text-foreground">
               Gestão{" "}
               <span className="relative inline-block">
@@ -160,41 +131,13 @@ function LoginPage() {
               </span>{" "}
               de crédito com garantia de imóvel.
             </h1>
-
-            <p className="text-muted-foreground text-[16px] max-w-md leading-relaxed">
-              Plataforma integrada para corretores, gerentes e administradores
-              acompanharem todo o ciclo da operação — do lead à liberação.
+            <p className="text-muted-foreground text-[15px] max-w-md leading-relaxed">
+              Do lead à liberação — em uma única plataforma.
             </p>
-
-            <div className="grid grid-cols-1 gap-3 pt-2 max-w-md">
-              <Feature
-                icon={<Building2 className="h-[18px] w-[18px]" />}
-                title="Funil comercial completo"
-                desc="Do lead à liberação do crédito"
-              />
-              <Feature
-                icon={<TrendingUp className="h-[18px] w-[18px]" />}
-                title="Performance em tempo real"
-                desc="Ranking, comissões e relatórios"
-              />
-              <Feature
-                icon={<Shield className="h-[18px] w-[18px]" />}
-                title="Segurança bancária"
-                desc="Controle granular por papel e auditoria"
-              />
-            </div>
           </div>
 
-          {/* Bottom: Stats + footer */}
-          <div className="space-y-6">
-            <div className="grid grid-cols-3 gap-6 max-w-md border-t border-border/70 pt-6">
-              <Stat value="R$ 2,1bi+" label="originados" />
-              <Stat value="98%" label="aprovação" />
-              <Stat value="24h" label="resposta média" />
-            </div>
-            <div className="text-xs text-muted-foreground">
-              © {new Date().getFullYear()} Ferreira Costa Capital. Todos os direitos reservados.
-            </div>
+          <div className="text-xs text-muted-foreground">
+            © {new Date().getFullYear()} Ferreira Costa Capital
           </div>
         </div>
       </div>
@@ -390,27 +333,3 @@ function LoginPage() {
   );
 }
 
-function Feature({ icon, title, desc }: { icon: React.ReactNode; title: string; desc: string }) {
-  return (
-    <div className="group flex items-start gap-3 rounded-xl border border-transparent hover:border-border/60 hover:bg-card/50 p-2.5 -mx-2.5 transition-all">
-      <div className="h-10 w-10 rounded-lg bg-gradient-to-br from-gold/25 to-gold/10 ring-1 ring-gold/30 text-foreground flex items-center justify-center flex-shrink-0 shadow-sm">
-        {icon}
-      </div>
-      <div className="pt-0.5">
-        <div className="font-semibold text-[14px] text-foreground leading-tight">{title}</div>
-        <div className="text-xs text-muted-foreground mt-0.5">{desc}</div>
-      </div>
-    </div>
-  );
-}
-
-function Stat({ value, label }: { value: string; label: string }) {
-  return (
-    <div>
-      <div className="text-xl font-bold text-foreground tracking-[-0.02em]">{value}</div>
-      <div className="text-[10px] text-muted-foreground uppercase tracking-[0.18em] mt-0.5 font-medium">
-        {label}
-      </div>
-    </div>
-  );
-}
