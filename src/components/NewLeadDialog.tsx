@@ -559,7 +559,9 @@ export function NewLeadDialog({ open, onOpenChange }: Props) {
 
   // Bloqueia avanço se documento foi preenchido mas é inválido
   const taxIdOk = !form.tax_id || taxValidation.isValid;
-  const canNextStep1 = form.client_name.trim().length >= 3 && taxIdOk;
+  // Cônjuge: se preencheu CPF, precisa ser válido
+  const spouseTaxIdOk = !form.spouse_tax_id || spouseTaxValidation.isValid;
+  const canNextStep1 = form.client_name.trim().length >= 3 && taxIdOk && spouseTaxIdOk;
   const canSubmit = canNextStep1 && !create.isPending;
 
   return (
