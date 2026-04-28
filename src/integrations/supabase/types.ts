@@ -362,6 +362,7 @@ export type Database = {
           property_neighborhood: string | null
           property_number: string | null
           property_paid_off: boolean | null
+          property_remaining_balance: number | null
           property_state: string | null
           property_street: string | null
           property_type: string | null
@@ -413,6 +414,7 @@ export type Database = {
           property_neighborhood?: string | null
           property_number?: string | null
           property_paid_off?: boolean | null
+          property_remaining_balance?: number | null
           property_state?: string | null
           property_street?: string | null
           property_type?: string | null
@@ -464,6 +466,7 @@ export type Database = {
           property_neighborhood?: string | null
           property_number?: string | null
           property_paid_off?: boolean | null
+          property_remaining_balance?: number | null
           property_state?: string | null
           property_street?: string | null
           property_type?: string | null
