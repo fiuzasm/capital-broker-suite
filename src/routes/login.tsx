@@ -165,7 +165,7 @@ function LoginPage() {
                   <Button type="submit" disabled={loading} className="w-full gradient-primary text-primary-foreground shadow-elegant">
                     {loading ? "Criando..." : "Criar conta de corretor"}
                   </Button>
-                  <p className="text-xs text-muted-foreground text-center">Novos cadastros recebem o papel <strong>Corretor</strong>. Solicite ao admin elevação para Gerente/Admin.</p>
+                  <p className="text-xs text-muted-foreground text-center">Sua conta passará por <strong>aprovação do administrador</strong> antes de liberar o acesso. Papel inicial: <strong>Corretor</strong>.</p>
                 </form>
               </TabsContent>
             </Tabs>
