@@ -1040,6 +1040,19 @@ export function NewLeadDialog({ open, onOpenChange }: Props) {
                   </Field>
                 </div>
 
+                {/* Saldo devedor — só aparece se não for quitado */}
+                {!form.property_paid_off && (
+                  <Field label="Saldo devedor restante" icon={Wallet} hint="Valor que ainda falta pagar do imóvel">
+                    <Input
+                      inputMode="numeric"
+                      placeholder="R$ 0,00"
+                      value={form.property_remaining_balance}
+                      onFocus={(e) => e.currentTarget.select()}
+                      onChange={(e) => setForm({ ...form, property_remaining_balance: formatCurrency(e.target.value) })}
+                    />
+                  </Field>
+                )}
+
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <Field label="Valor do imóvel" icon={Home} hint="Garantia">
                     <Input
