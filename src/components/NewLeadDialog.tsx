@@ -10,7 +10,7 @@ import { toast } from "sonner";
 import { useAuth } from "@/hooks/useAuth";
 import { useNavigate } from "@tanstack/react-router";
 import { cn } from "@/lib/utils";
-import { User, Building2, Phone, Mail, MapPin, Home, Wallet, TrendingUp, UserCheck, ArrowRight, ArrowLeft, Check, Sparkles, Save, Trash2, FileClock, IdCard, AlertCircle, CheckCircle2 } from "lucide-react";
+import { User, Building2, Phone, Mail, MapPin, Home, Wallet, TrendingUp, UserCheck, ArrowRight, ArrowLeft, Check, Sparkles, Save, Trash2, FileClock, IdCard, AlertCircle, CheckCircle2, FileUp, X, Loader2, Paperclip } from "lucide-react";
 import { detectTaxKind, formatTaxId, onlyDigits as digitsOnly, validateTaxId } from "@/lib/taxId";
 
 type Props = { open: boolean; onOpenChange: (o: boolean) => void };
@@ -19,6 +19,7 @@ const STEPS = [
   { id: 1, label: "Contato", icon: User, desc: "Quem é o cliente" },
   { id: 2, label: "Operação", icon: Home, desc: "Imóvel e crédito" },
   { id: 3, label: "Atribuição", icon: UserCheck, desc: "Confirmação" },
+  { id: 4, label: "Documentos", icon: Paperclip, desc: "Anexos (opcional)" },
 ];
 
 // ---------- helpers ----------
