@@ -10,8 +10,44 @@ import { toast } from "sonner";
 import { useAuth } from "@/hooks/useAuth";
 import { useNavigate } from "@tanstack/react-router";
 import { cn } from "@/lib/utils";
-import { User, Building2, Phone, Mail, MapPin, Home, Wallet, TrendingUp, UserCheck, ArrowRight, ArrowLeft, Check, Sparkles, Save, Trash2, FileClock, IdCard, AlertCircle, CheckCircle2, FileUp, X, Loader2, Paperclip } from "lucide-react";
-import { detectTaxKind, formatTaxId, onlyDigits as digitsOnly, validateTaxId } from "@/lib/taxId";
+import { User, Building2, Phone, Mail, MapPin, Home, Wallet, TrendingUp, UserCheck, ArrowRight, ArrowLeft, Check, Sparkles, Save, Trash2, FileClock, IdCard, AlertCircle, CheckCircle2, FileUp, X, Loader2, Paperclip, Heart, Briefcase, MapPinned } from "lucide-react";
+import { formatTaxId, onlyDigits as digitsOnly, validateTaxId } from "@/lib/taxId";
+
+const MARITAL_OPTIONS = [
+  { v: "solteiro", label: "Solteiro(a)" },
+  { v: "casado", label: "Casado(a)" },
+  { v: "uniao_estavel", label: "União estável" },
+  { v: "divorciado", label: "Divorciado(a)" },
+  { v: "viuvo", label: "Viúvo(a)" },
+] as const;
+
+const PROPERTY_TYPES = [
+  "Casa", "Apartamento", "Comercial", "Terreno", "Rural", "Galpão",
+] as const;
+
+const OPERATION_TYPES = [
+  { v: "cgi", label: "CGI (Crédito com Garantia de Imóvel)" },
+  { v: "financiamento", label: "Financiamento Imobiliário" },
+  { v: "portabilidade", label: "Portabilidade" },
+  { v: "consorcio", label: "Consórcio" },
+] as const;
+
+const PROFESSIONAL_SITUATIONS = [
+  { v: "assalariado", label: "Assalariado (CLT)" },
+  { v: "autonomo", label: "Autônomo" },
+  { v: "empresario", label: "Empresário / Sócio" },
+  { v: "servidor", label: "Servidor Público" },
+  { v: "aposentado", label: "Aposentado / Pensionista" },
+  { v: "liberal", label: "Profissional Liberal" },
+  { v: "outro", label: "Outro" },
+] as const;
+
+const UF_LIST = ["AC","AL","AP","AM","BA","CE","DF","ES","GO","MA","MT","MS","MG","PA","PB","PR","PE","PI","RJ","RN","RS","RO","RR","SC","SP","SE","TO"];
+
+function formatCEP(v: string) {
+  const d = (v ?? "").replace(/\D/g, "").slice(0, 8);
+  return d.length > 5 ? `${d.slice(0,5)}-${d.slice(5)}` : d;
+}
 
 type Props = { open: boolean; onOpenChange: (o: boolean) => void };
 
