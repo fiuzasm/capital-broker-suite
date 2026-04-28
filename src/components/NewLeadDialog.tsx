@@ -28,23 +28,28 @@ function formatPhone(v: string) {
   return d.replace(/(\d{2})(\d{5})(\d{0,4}).*/, "($1) $2-$3");
 }
 function onlyDigits(v: string) { return v.replace(/\D/g, ""); }
+const ZERO_BRL = "R$ 0,00";
 function formatCurrency(v: string) {
   const d = onlyDigits(v);
-  if (!d) return "";
-  const num = Number(d) / 100;
+  const num = (Number(d || "0")) / 100;
   return num.toLocaleString("pt-BR", { style: "currency", currency: "BRL", maximumFractionDigits: 2 });
 }
 function parseCurrency(v: string): number | null {
   const d = onlyDigits(v);
   if (!d) return null;
-  return Number(d) / 100;
+  const n = Number(d) / 100;
+  return n === 0 ? null : n;
+}
+function isCurrencyEmpty(v: string) {
+  const d = onlyDigits(v);
+  return !d || Number(d) === 0;
 }
 
 const initialForm = {
   client_name: "", phone: "", email: "", city: "",
   client_type: "PF" as "PF" | "PJ",
   tax_id: "",
-  property_value: "", desired_credit: "", monthly_income: "",
+  property_value: ZERO_BRL, desired_credit: ZERO_BRL, monthly_income: ZERO_BRL,
   broker_id: "" as string,
 };
 
@@ -75,7 +80,7 @@ function clearDraft(uid?: string) {
 function isFormDirty(f: typeof initialForm) {
   return (
     f.client_name.trim() !== "" || f.phone !== "" || f.email !== "" || f.city !== "" ||
-    f.property_value !== "" || f.desired_credit !== "" || f.monthly_income !== "" ||
+    !isCurrencyEmpty(f.property_value) || !isCurrencyEmpty(f.desired_credit) || !isCurrencyEmpty(f.monthly_income) ||
     f.broker_id !== "" || f.client_type !== "PF" || f.tax_id !== ""
   );
 }
@@ -467,6 +472,7 @@ export function NewLeadDialog({ open, onOpenChange }: Props) {
                     inputMode="numeric"
                     placeholder="R$ 0,00"
                     value={form.property_value}
+                    onFocus={(e) => e.currentTarget.select()}
                     onChange={(e) => setForm({ ...form, property_value: formatCurrency(e.target.value) })}
                   />
                 </Field>
@@ -475,6 +481,7 @@ export function NewLeadDialog({ open, onOpenChange }: Props) {
                     inputMode="numeric"
                     placeholder="R$ 0,00"
                     value={form.desired_credit}
+                    onFocus={(e) => e.currentTarget.select()}
                     onChange={(e) => setForm({ ...form, desired_credit: formatCurrency(e.target.value) })}
                   />
                 </Field>
@@ -485,6 +492,7 @@ export function NewLeadDialog({ open, onOpenChange }: Props) {
                   inputMode="numeric"
                   placeholder="R$ 0,00"
                   value={form.monthly_income}
+                  onFocus={(e) => e.currentTarget.select()}
                   onChange={(e) => setForm({ ...form, monthly_income: formatCurrency(e.target.value) })}
                 />
               </Field>
@@ -537,9 +545,9 @@ export function NewLeadDialog({ open, onOpenChange }: Props) {
                   {form.phone && <Row label="Telefone" value={form.phone} />}
                   {form.email && <Row label="E-mail" value={form.email} />}
                   {form.city && <Row label="Cidade" value={form.city} />}
-                  {form.property_value && <Row label="Imóvel" value={form.property_value} />}
-                  {form.desired_credit && <Row label="Crédito" value={form.desired_credit} />}
-                  {form.monthly_income && <Row label="Renda" value={form.monthly_income} />}
+                  {!isCurrencyEmpty(form.property_value) && <Row label="Imóvel" value={form.property_value} />}
+                  {!isCurrencyEmpty(form.desired_credit) && <Row label="Crédito" value={form.desired_credit} />}
+                  {!isCurrencyEmpty(form.monthly_income) && <Row label="Renda" value={form.monthly_income} />}
                   {ltv != null && <Row label="LTV" value={`${ltv.toFixed(1)}%`} />}
                 </dl>
               </div>
