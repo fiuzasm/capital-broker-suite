@@ -136,9 +136,8 @@ function LoginPage() {
       <div className="flex-1 flex items-center justify-center p-6 bg-mesh-soft relative">
         <div className="absolute top-10 right-10 h-72 w-72 rounded-full bg-gold/5 blur-3xl pointer-events-none" aria-hidden />
         <div className="w-full max-w-md">
-          <div className="lg:hidden flex items-center gap-3 mb-8">
-            <div className="h-10 w-10 rounded-lg gradient-gold flex items-center justify-center font-bold text-gold-foreground">FC</div>
-            <div className="font-bold">Ferreira Costa Capital</div>
+          <div className="lg:hidden flex justify-center mb-8">
+            <BrandLogo variant="dark" className="h-8" />
           </div>
 
           <Card className="relative p-8 shadow-lift border-border/60 ribbon-gold animate-float-up overflow-hidden bg-gradient-to-br from-card to-secondary/40">
