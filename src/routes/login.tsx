@@ -333,27 +333,3 @@ function LoginPage() {
   );
 }
 
-function Feature({ icon, title, desc }: { icon: React.ReactNode; title: string; desc: string }) {
-  return (
-    <div className="group flex items-start gap-3 rounded-xl border border-transparent hover:border-border/60 hover:bg-card/50 p-2.5 -mx-2.5 transition-all">
-      <div className="h-10 w-10 rounded-lg bg-gradient-to-br from-gold/25 to-gold/10 ring-1 ring-gold/30 text-foreground flex items-center justify-center flex-shrink-0 shadow-sm">
-        {icon}
-      </div>
-      <div className="pt-0.5">
-        <div className="font-semibold text-[14px] text-foreground leading-tight">{title}</div>
-        <div className="text-xs text-muted-foreground mt-0.5">{desc}</div>
-      </div>
-    </div>
-  );
-}
-
-function Stat({ value, label }: { value: string; label: string }) {
-  return (
-    <div>
-      <div className="text-xl font-bold text-foreground tracking-[-0.02em]">{value}</div>
-      <div className="text-[10px] text-muted-foreground uppercase tracking-[0.18em] mt-0.5 font-medium">
-        {label}
-      </div>
-    </div>
-  );
-}
