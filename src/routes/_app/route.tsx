@@ -5,7 +5,7 @@ import { useAuth } from "@/hooks/useAuth";
 import {
   LayoutDashboard, Users, UserCog, KanbanSquare, FileText,
   MessageSquare, DollarSign, BarChart3, Settings, LogOut, ShieldCheck,
-  AlertTriangle, CheckSquare, Building2,
+  AlertTriangle, CheckSquare, Building2, Calculator,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -38,6 +38,7 @@ const NAV: NavItem[] = [
   { to: "/funnel", label: "Funil Kanban", icon: KanbanSquare },
   { to: "/pending", label: "Central de Pendências", icon: AlertTriangle },
   { to: "/tasks", label: "Tarefas & Lembretes", icon: CheckSquare },
+  { to: "/simulacao", label: "Simulação", icon: Calculator },
   { to: "/proposals", label: "Propostas", icon: FileText },
   { to: "/banks", label: "Bancos Parceiros", icon: Building2, admin: true },
   { to: "/brokers", label: "Corretores", icon: UserCog, admin: true },
