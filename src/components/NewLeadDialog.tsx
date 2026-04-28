@@ -98,7 +98,8 @@ const initialForm = {
   // imóvel
   property_type: "",
   property_paid_off: true,
-  operation_type: "",
+  property_remaining_balance: ZERO_BRL,
+  credit_purpose: "",
   property_cep: "",
   property_street: "", property_number: "", property_complement: "",
   property_neighborhood: "", property_city: "", property_state: "",
