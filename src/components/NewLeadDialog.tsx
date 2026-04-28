@@ -542,9 +542,9 @@ export function NewLeadDialog({ open, onOpenChange }: Props) {
                   {form.phone && <Row label="Telefone" value={form.phone} />}
                   {form.email && <Row label="E-mail" value={form.email} />}
                   {form.city && <Row label="Cidade" value={form.city} />}
-                  {form.property_value && <Row label="Imóvel" value={form.property_value} />}
-                  {form.desired_credit && <Row label="Crédito" value={form.desired_credit} />}
-                  {form.monthly_income && <Row label="Renda" value={form.monthly_income} />}
+                  {!isCurrencyEmpty(form.property_value) && <Row label="Imóvel" value={form.property_value} />}
+                  {!isCurrencyEmpty(form.desired_credit) && <Row label="Crédito" value={form.desired_credit} />}
+                  {!isCurrencyEmpty(form.monthly_income) && <Row label="Renda" value={form.monthly_income} />}
                   {ltv != null && <Row label="LTV" value={`${ltv.toFixed(1)}%`} />}
                 </dl>
               </div>
