@@ -319,6 +319,48 @@ export function NewLeadDialog({ open, onOpenChange }: Props) {
     setForm((f) => ({ ...f, tax_id: formatTaxId(digits) }));
   };
 
+  // Casado / União estável
+  const isMarried = form.marital_status === "casado" || form.marital_status === "uniao_estavel";
+
+  // CPF cônjuge
+  const spouseTaxValidation = useMemo(() => validateTaxId(form.spouse_tax_id), [form.spouse_tax_id]);
+
+  // Lookup ViaCEP
+  const [cepLoading, setCepLoading] = useState(false);
+  const lookupCep = async (cepRaw: string) => {
+    const d = (cepRaw ?? "").replace(/\D/g, "");
+    if (d.length !== 8) return;
+    setCepLoading(true);
+    try {
+      const r = await fetch(`https://viacep.com.br/ws/${d}/json/`);
+      const j: any = await r.json();
+      if (j?.erro) {
+        toast.error("CEP não encontrado");
+        return;
+      }
+      setForm((f) => ({
+        ...f,
+        property_street: f.property_street || j.logradouro || "",
+        property_neighborhood: f.property_neighborhood || j.bairro || "",
+        property_city: f.property_city || j.localidade || "",
+        property_state: f.property_state || (j.uf || "").toUpperCase(),
+      }));
+      toast.success("Endereço preenchido pelo CEP");
+    } catch {
+      toast.error("Falha ao consultar CEP");
+    } finally {
+      setCepLoading(false);
+    }
+  };
+
+  // Quando estado civil deixa de ser casado/união, limpa cônjuge
+  useEffect(() => {
+    if (!isMarried && (form.spouse_name || form.spouse_tax_id || form.spouse_phone || form.spouse_email)) {
+      setForm((f) => ({ ...f, spouse_name: "", spouse_tax_id: "", spouse_phone: "", spouse_email: "" }));
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isMarried]);
+
   const reset = () => {
     setForm(initialForm); setStep(1); setDraftMeta(null); setResumed(false); setHasPendingDraft(false);
     setPendingFiles([]); setCreatedLeadId(null); setUploading(false);
