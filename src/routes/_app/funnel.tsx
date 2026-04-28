@@ -118,7 +118,7 @@ function KanbanCard({ lead, dragging }: { lead: Lead; dragging?: boolean }) {
       )}
     >
       <div className="flex items-start justify-between gap-2 mb-2">
-        <Link to="/proposals/$id" params={{ id: lead.id }} onClick={(e) => e.stopPropagation()}
+        <Link to="/leads/$id" params={{ id: lead.id }} onClick={(e) => e.stopPropagation()}
           className="font-semibold text-sm leading-tight hover:text-primary line-clamp-2">
           {lead.client_name}
         </Link>
