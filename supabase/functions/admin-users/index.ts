@@ -1,11 +1,23 @@
 // Edge function: gerenciar usuários e papéis (admin only)
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
 
-const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
-  "Access-Control-Allow-Methods": "POST, OPTIONS",
-};
+const ALLOWED_ORIGINS = [
+  "https://id-preview--dde3632a-0dab-4623-8a4b-4fc39f892c66.lovable.app",
+  "https://project--dde3632a-0dab-4623-8a4b-4fc39f892c66.lovable.app",
+  "https://project--dde3632a-0dab-4623-8a4b-4fc39f892c66-dev.lovable.app",
+  "http://localhost:5173",
+  "http://localhost:8080",
+];
+
+function corsHeaders(origin: string | null) {
+  const allow = origin && ALLOWED_ORIGINS.includes(origin) ? origin : ALLOWED_ORIGINS[0];
+  return {
+    "Access-Control-Allow-Origin": allow,
+    "Vary": "Origin",
+    "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+    "Access-Control-Allow-Methods": "POST, OPTIONS",
+  };
+}
 
 type Action =
   | { action: "list" }
@@ -13,7 +25,16 @@ type Action =
   | { action: "delete_user"; user_id: string };
 
 Deno.serve(async (req) => {
-  if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
+  const origin = req.headers.get("Origin");
+  const headers = corsHeaders(origin);
+
+  if (req.method === "OPTIONS") return new Response(null, { headers });
+
+  const json = (payload: unknown, status = 200) =>
+    new Response(JSON.stringify(payload), {
+      status,
+      headers: { ...headers, "Content-Type": "application/json" },
+    });
 
   try {
     const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
@@ -24,7 +45,6 @@ Deno.serve(async (req) => {
     const token = authHeader.replace("Bearer ", "");
     if (!token) return json({ error: "Não autenticado" }, 401);
 
-    // Cliente "como usuário" para validar identidade
     const userClient = createClient(SUPABASE_URL, ANON_KEY, {
       global: { headers: { Authorization: authHeader } },
     });
@@ -32,10 +52,8 @@ Deno.serve(async (req) => {
     const callerId = userData.user?.id;
     if (!callerId) return json({ error: "Sessão inválida" }, 401);
 
-    // Cliente admin
     const admin = createClient(SUPABASE_URL, SERVICE_KEY);
 
-    // Validar que o caller é admin
     const { data: roleRow } = await admin
       .from("user_roles")
       .select("role")
@@ -73,8 +91,8 @@ Deno.serve(async (req) => {
 
     if (body.action === "set_role") {
       const { user_id, role } = body;
+      if (!user_id || typeof user_id !== "string") return json({ error: "user_id inválido" }, 400);
       if (!["admin", "gerente", "corretor"].includes(role)) return json({ error: "Role inválido" }, 400);
-      // Substitui todas as roles do usuário pela nova (1 role por usuário)
       await admin.from("user_roles").delete().eq("user_id", user_id);
       const { error } = await admin.from("user_roles").insert({ user_id, role });
       if (error) throw error;
@@ -82,6 +100,7 @@ Deno.serve(async (req) => {
     }
 
     if (body.action === "delete_user") {
+      if (!body.user_id || typeof body.user_id !== "string") return json({ error: "user_id inválido" }, 400);
       if (body.user_id === callerId) return json({ error: "Você não pode excluir a si mesmo" }, 400);
       const { error } = await admin.auth.admin.deleteUser(body.user_id);
       if (error) throw error;
@@ -90,13 +109,8 @@ Deno.serve(async (req) => {
 
     return json({ error: "Ação desconhecida" }, 400);
   } catch (e) {
-    return json({ error: (e as Error).message }, 500);
+    // Log detalhado apenas no servidor; resposta genérica para o cliente
+    console.error("[admin-users] error:", e);
+    return json({ error: "Erro interno ao processar solicitação" }, 500);
   }
 });
-
-function json(payload: unknown, status = 200) {
-  return new Response(JSON.stringify(payload), {
-    status,
-    headers: { ...corsHeaders, "Content-Type": "application/json" },
-  });
-}
