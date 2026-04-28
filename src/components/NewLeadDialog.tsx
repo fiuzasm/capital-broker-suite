@@ -533,6 +533,7 @@ export function NewLeadDialog({ open, onOpenChange }: Props) {
                 <dl className="divide-y divide-border/60">
                   <Row label="Cliente" value={form.client_name || "—"} />
                   <Row label="Tipo" value={form.client_type === "PF" ? "Pessoa Física" : "Pessoa Jurídica"} />
+                  {form.tax_id && <Row label={taxValidation.kind === "CNPJ" ? "CNPJ" : "CPF"} value={form.tax_id} />}
                   {form.phone && <Row label="Telefone" value={form.phone} />}
                   {form.email && <Row label="E-mail" value={form.email} />}
                   {form.city && <Row label="Cidade" value={form.city} />}
