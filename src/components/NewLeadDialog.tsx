@@ -126,6 +126,40 @@ export function NewLeadDialog({ open, onOpenChange }: Props) {
     return { label: "LTV saudável", tone: "bg-emerald-500/10 text-emerald-700 border-emerald-500/20" };
   }, [ltv]);
 
+  // ----- CPF/CNPJ -----
+  const taxValidation = useMemo(() => validateTaxId(form.tax_id), [form.tax_id]);
+
+  // Auto-seleciona PF/PJ conforme o tamanho do documento digitado
+  useEffect(() => {
+    if (taxValidation.kind === "unknown") return;
+    const desired = taxValidation.kind === "CPF" ? "PF" : "PJ";
+    if (form.client_type !== desired) {
+      setForm((f) => ({ ...f, client_type: desired }));
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [taxValidation.kind]);
+
+  // Se o usuário colar um documento no campo nome, extrai pra tax_id
+  const onChangeName = (raw: string) => {
+    const digits = digitsOnly(raw);
+    if (!form.tax_id && (digits.length === 11 || digits.length === 14)) {
+      setForm((f) => ({
+        ...f,
+        client_name: raw.replace(/[\d./-]/g, "").trim(),
+        tax_id: formatTaxId(digits),
+        client_type: digits.length === 11 ? "PF" : "PJ",
+      }));
+      toast.message(digits.length === 11 ? "CPF detectado e preenchido automaticamente" : "CNPJ detectado e preenchido automaticamente");
+      return;
+    }
+    setForm((f) => ({ ...f, client_name: raw }));
+  };
+
+  const onChangeTaxId = (raw: string) => {
+    const digits = digitsOnly(raw).slice(0, 14);
+    setForm((f) => ({ ...f, tax_id: formatTaxId(digits) }));
+  };
+
   const reset = () => { setForm(initialForm); setStep(1); setDraftMeta(null); setResumed(false); setHasPendingDraft(false); };
 
   // Detecta rascunho ao abrir
