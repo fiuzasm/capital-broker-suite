@@ -54,10 +54,10 @@
 }
 
 :root {
-  --radius: 0.625rem;
+  --radius: 0.75rem;
 
-  /* Backgrounds */
-  --background: oklch(0.985 0.003 250);
+  /* Backgrounds — quase branco com um toque de calor */
+  --background: oklch(0.99 0.002 250);
   --foreground: oklch(0.18 0.04 260);
 
   --card: oklch(1 0 0);
@@ -70,14 +70,14 @@
   --primary-foreground: oklch(0.99 0.005 250);
   --primary-light: oklch(0.46 0.175 260);
 
-  /* Secondary — cinza claro */
-  --secondary: oklch(0.955 0.008 250);
+  /* Secondary — cinza muito claro */
+  --secondary: oklch(0.965 0.005 250);
   --secondary-foreground: oklch(0.345 0.165 263);
 
-  --muted: oklch(0.955 0.008 250);
-  --muted-foreground: oklch(0.5 0.02 260);
+  --muted: oklch(0.965 0.005 250);
+  --muted-foreground: oklch(0.55 0.015 260);
 
-  --accent: oklch(0.94 0.012 255);
+  --accent: oklch(0.955 0.008 255);
   --accent-foreground: oklch(0.345 0.165 263);
 
   /* Gold — Amarelo vibrante FC #F5B301 */
@@ -91,33 +91,36 @@
   --destructive: oklch(0.6 0.22 25);
   --destructive-foreground: oklch(0.98 0.005 250);
 
-  --border: oklch(0.91 0.01 255);
-  --input: oklch(0.91 0.01 255);
+  /* Bordas extra sutis (estilo Linear/Vercel) */
+  --border: oklch(0.93 0.006 255);
+  --input: oklch(0.93 0.006 255);
   --ring: oklch(0.805 0.175 82);
 
-  /* Sidebar — azul FC profundo */
-  --sidebar: oklch(0.30 0.16 263);
-  --sidebar-foreground: oklch(0.95 0.012 250);
+  /* Sidebar — azul FC profundo, quase noturno */
+  --sidebar: oklch(0.22 0.115 263);
+  --sidebar-foreground: oklch(0.92 0.012 250);
   --sidebar-primary: oklch(0.805 0.175 82);
   --sidebar-primary-foreground: oklch(0.18 0.04 260);
-  --sidebar-accent: oklch(0.40 0.17 263);
+  --sidebar-accent: oklch(0.30 0.14 263);
   --sidebar-accent-foreground: oklch(0.99 0.005 250);
-  --sidebar-border: oklch(0.40 0.14 263);
+  --sidebar-border: oklch(0.30 0.10 263);
   --sidebar-ring: oklch(0.805 0.175 82);
 
-  /* Premium effects */
+  /* Premium effects — sutis */
   --gradient-primary: linear-gradient(135deg, oklch(0.345 0.165 263), oklch(0.46 0.175 260));
   --gradient-gold: linear-gradient(135deg, oklch(0.805 0.175 82), oklch(0.86 0.165 78));
-  --gradient-hero: linear-gradient(135deg, oklch(0.28 0.16 263) 0%, oklch(0.40 0.175 263) 100%);
-  --gradient-sidebar: linear-gradient(180deg, oklch(0.27 0.155 263) 0%, oklch(0.345 0.165 263) 100%);
-  --gradient-subtle: linear-gradient(180deg, oklch(0.99 0.003 250) 0%, oklch(0.965 0.008 255) 100%);
-  --gradient-card-hover: linear-gradient(135deg, oklch(1 0 0) 0%, oklch(0.985 0.008 255) 100%);
-  --shadow-elegant: 0 4px 20px -4px color-mix(in oklab, oklch(0.345 0.165 263) 22%, transparent);
-  --shadow-gold: 0 4px 20px -4px color-mix(in oklab, oklch(0.805 0.175 82) 40%, transparent);
-  --shadow-card: 0 1px 3px 0 oklch(0 0 0 / 0.05), 0 1px 2px -1px oklch(0 0 0 / 0.05);
-  --shadow-lift: 0 10px 30px -10px color-mix(in oklab, oklch(0.345 0.165 263) 28%, transparent);
-  --shadow-glow-gold: 0 0 0 1px color-mix(in oklab, oklch(0.805 0.175 82) 45%, transparent), 0 8px 30px -8px color-mix(in oklab, oklch(0.805 0.175 82) 55%, transparent);
-  --ring-soft: 0 0 0 1px color-mix(in oklab, oklch(0.345 0.165 263) 10%, transparent);
+  --gradient-hero: linear-gradient(160deg, oklch(0.20 0.115 263) 0%, oklch(0.30 0.14 263) 100%);
+  --gradient-sidebar: linear-gradient(180deg, oklch(0.20 0.115 263) 0%, oklch(0.24 0.125 263) 100%);
+  --gradient-subtle: linear-gradient(180deg, oklch(0.995 0.002 250) 0%, oklch(0.975 0.005 255) 100%);
+  --gradient-card-hover: linear-gradient(135deg, oklch(1 0 0) 0%, oklch(0.99 0.004 255) 100%);
+
+  /* Sombras refinadas — multi-layer estilo macOS */
+  --shadow-elegant: 0 1px 2px oklch(0 0 0 / 0.04), 0 4px 12px -2px oklch(0.345 0.165 263 / 0.08);
+  --shadow-gold: 0 1px 2px oklch(0 0 0 / 0.04), 0 4px 16px -2px oklch(0.805 0.175 82 / 0.25);
+  --shadow-card: 0 1px 2px oklch(0 0 0 / 0.04), 0 1px 1px oklch(0 0 0 / 0.02);
+  --shadow-lift: 0 1px 2px oklch(0 0 0 / 0.04), 0 12px 32px -8px oklch(0.345 0.165 263 / 0.18);
+  --shadow-glow-gold: 0 0 0 1px oklch(0.805 0.175 82 / 0.35), 0 6px 24px -6px oklch(0.805 0.175 82 / 0.4);
+  --ring-soft: 0 0 0 1px oklch(0.345 0.165 263 / 0.06);
 }
 
 .dark {
