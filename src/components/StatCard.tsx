@@ -14,34 +14,32 @@ export function StatCard({
   highlight?: boolean;
 }) {
   const accentMap = {
-    primary: "bg-primary/10 text-primary ring-1 ring-primary/15",
-    gold: "bg-gold/15 text-gold ring-1 ring-gold/30",
-    success: "bg-success/10 text-success ring-1 ring-success/20",
-    destructive: "bg-destructive/10 text-destructive ring-1 ring-destructive/20",
-    warning: "bg-warning/15 text-warning ring-1 ring-warning/25",
+    primary: "bg-primary/8 text-primary",
+    gold: "bg-gold/12 text-gold",
+    success: "bg-success/10 text-success",
+    destructive: "bg-destructive/10 text-destructive",
+    warning: "bg-warning/12 text-warning",
   };
-  const valueAccent = accent === "gold" ? "text-primary" : "text-primary";
   return (
     <Card
       className={cn(
-        "relative p-5 border-border/60 card-premium overflow-hidden bg-gradient-to-br from-card to-secondary/30",
-        highlight && "ribbon-gold border-gold/40",
+        "relative p-6 border-border/70 card-premium overflow-hidden bg-card",
+        highlight && "ring-1 ring-gold/40 border-gold/30",
       )}
     >
-      <div className="absolute -right-6 -bottom-6 h-24 w-24 rounded-full opacity-[0.04] bg-primary blur-2xl" aria-hidden />
-      <div className="relative flex items-start justify-between gap-3">
-        <div className="space-y-1.5 min-w-0">
-          <div className="text-[10px] uppercase tracking-[0.14em] text-muted-foreground font-semibold">{label}</div>
-          <div className={cn("text-3xl font-bold tracking-tight", valueAccent)}>{value}</div>
-          {hint && <div className="text-xs text-muted-foreground">{hint}</div>}
+      <div className="relative flex items-start justify-between gap-4">
+        <div className="space-y-2 min-w-0">
+          <div className="text-[10.5px] uppercase tracking-[0.18em] text-muted-foreground font-semibold">{label}</div>
+          <div className="text-[28px] leading-none font-semibold tracking-[-0.025em] text-foreground tabular-nums">{value}</div>
+          {hint && <div className="text-[12.5px] text-muted-foreground">{hint}</div>}
           {trend && (
-            <div className={cn("text-xs font-semibold inline-flex items-center gap-1", trend.positive ? "text-success" : "text-destructive")}>
-              <span>{trend.positive ? "▲" : "▼"}</span> {trend.value}
+            <div className={cn("text-[12px] font-semibold inline-flex items-center gap-1 mt-1", trend.positive ? "text-success" : "text-destructive")}>
+              <span className="text-[9px]">{trend.positive ? "▲" : "▼"}</span> {trend.value}
             </div>
           )}
         </div>
-        <div className={cn("h-11 w-11 rounded-xl flex items-center justify-center flex-shrink-0", accentMap[accent])}>
-          <Icon className="h-5 w-5" />
+        <div className={cn("h-9 w-9 rounded-lg flex items-center justify-center flex-shrink-0", accentMap[accent])}>
+          <Icon className="h-[18px] w-[18px]" strokeWidth={1.75} />
         </div>
       </div>
     </Card>
