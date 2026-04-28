@@ -457,7 +457,7 @@ function LeadDetail() {
                 <div className="text-xs text-muted-foreground mb-2">Gerada em {fmtDate(lead.commercial_defense_generated_at)}</div>
                 <div className="bg-secondary/30 p-5 rounded-lg whitespace-pre-wrap text-sm leading-relaxed">{lead.commercial_defense}</div>
                 <div className="mt-3 flex justify-end">
-                  <Button variant="outline" size="sm" onClick={() => { navigator.clipboard.writeText(lead.commercial_defense); toast.success("Copiado"); }}>Copiar</Button>
+                  <Button variant="outline" size="sm" onClick={() => { navigator.clipboard.writeText(lead.commercial_defense ?? ""); toast.success("Copiado"); }}>Copiar</Button>
                 </div>
               </>
             ) : (
