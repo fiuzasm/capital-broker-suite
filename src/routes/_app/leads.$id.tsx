@@ -188,6 +188,44 @@ function LeadDetail() {
     window.open(data.signedUrl, "_blank");
   };
 
+  // Baixa TODOS os documentos atuais em um ZIP organizado por seção
+  const handleDownloadAll = async () => {
+    if (!groups.length) return toast.info("Nenhum documento para baixar");
+    setDownloadingZip(true);
+    try {
+      const zip = new JSZip();
+      const clientSlug = (lead?.client_name ?? "lead").replace(/[^\w\-]+/g, "_").slice(0, 40);
+      let ok = 0;
+      for (const g of groups) {
+        const v = g.current;
+        const { data, error } = await supabase.storage.from("lead-documents")
+          .createSignedUrl(v.file_path, 120);
+        if (error || !data) continue;
+        const res = await fetch(data.signedUrl);
+        if (!res.ok) continue;
+        const blob = await res.blob();
+        const section = sectionFor(g.doc_name);
+        const ext = v.original_filename.includes(".") ? v.original_filename.split(".").pop() : "bin";
+        const safeName = g.doc_name.replace(/[^\w\-\sÀ-ÿ]+/g, "_").trim();
+        zip.folder(section)!.file(`${safeName}.${ext}`, blob);
+        ok++;
+      }
+      if (!ok) return toast.error("Não foi possível baixar os arquivos");
+      const content = await zip.generateAsync({ type: "blob" });
+      const url = URL.createObjectURL(content);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `documentos_${clientSlug}.zip`;
+      document.body.appendChild(a); a.click(); a.remove();
+      URL.revokeObjectURL(url);
+      toast.success(`${ok} documento(s) baixado(s)`);
+    } catch (e: any) {
+      toast.error(e?.message ?? "Erro ao gerar ZIP");
+    } finally {
+      setDownloadingZip(false);
+    }
+  };
+
   const handleDeleteGroup = async (group: DocGroup) => {
     if (!confirm(`Remover "${group.doc_name}" e TODAS as versões?`)) return;
     const all = [group.current, ...group.history];
