@@ -370,7 +370,7 @@ export function NewLeadDialog({ open, onOpenChange }: Props) {
 
   const reset = () => {
     setForm(initialForm); setStep(1); setDraftMeta(null); setResumed(false); setHasPendingDraft(false);
-    setPendingFiles([]); setCreatedLeadId(null); setUploading(false);
+    setPendingFiles({}); setCreatedLeadId(null); setUploading(false);
     setProductSelected(false);
   };
 
