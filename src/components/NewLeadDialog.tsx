@@ -166,7 +166,7 @@ function sanitizeDraft(
   for (const k of ["client_name", "phone", "email", "city", "tax_id", "broker_id",
     "marital_status", "professional_situation", "occupation",
     "spouse_name", "spouse_tax_id", "spouse_phone", "spouse_email",
-    "property_type", "operation_type",
+    "property_type", "credit_purpose",
     "property_cep", "property_street", "property_number", "property_complement",
     "property_neighborhood", "property_city", "property_state"] as const) {
     if (typeof f[k] !== "string") { (f as any)[k] = ""; fixes.push(`Campo ${k} restaurado`); }
