@@ -8,7 +8,7 @@ import { StatusBadge } from "@/components/StatusBadge";
 import { fmtBRL, fmtPercent } from "@/lib/format";
 import { Eye, FileText } from "lucide-react";
 
-export const Route = createFileRoute("/_app/proposals")({ component: ProposalsPage });
+export const Route = createFileRoute("/_app/proposals/")({ component: ProposalsPage });
 
 function ProposalsPage() {
   const { data: leads = [] } = useQuery({

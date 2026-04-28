@@ -20,7 +20,7 @@ function ReportsPage() {
   // por corretor
   const byBroker = Object.values(
     leads.reduce<Record<string, { name: string; leads: number; volume: number; aprov: number }>>((acc, l) => {
-      // @ts-expect-error relation
+      
       const name = l.brokers?.full_name ?? "Sem corretor";
       acc[name] ??= { name, leads: 0, volume: 0, aprov: 0 };
       acc[name].leads += 1;

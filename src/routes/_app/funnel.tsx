@@ -48,7 +48,7 @@ function FunnelPage() {
       (old ?? []).map((l) => (l.id === lead.id ? { ...l, status: newStatus } : l)),
     );
 
-    const { error } = await supabase.from("leads").update({ status: newStatus }).eq("id", lead.id);
+    const { error } = await supabase.from("leads").update({ status: newStatus as Lead["status"] as never }).eq("id", lead.id);
     if (error) {
       toast.error("Erro ao mover", { description: error.message });
       qc.invalidateQueries({ queryKey: ["funnel"] });
