@@ -866,6 +866,44 @@ export function NewLeadDialog({ open, onOpenChange }: Props) {
 
           {step === 2 && (
             <div className="space-y-5 animate-in fade-in-50 duration-200">
+              {/* Tipo de empréstimo */}
+              <div className="rounded-xl border border-gold/40 bg-gold/5 p-4">
+                <div className="flex items-center gap-2 mb-3">
+                  <Sparkles className="h-4 w-4 text-gold" />
+                  <h4 className="text-sm font-semibold">Tipo de empréstimo</h4>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                  <button
+                    type="button"
+                    className="text-left rounded-lg border-2 border-gold bg-background p-3 shadow-sm"
+                    aria-pressed="true"
+                  >
+                    <div className="flex items-center justify-between">
+                      <span className="text-sm font-semibold">Home Equity</span>
+                      <Check className="h-4 w-4 text-gold" />
+                    </div>
+                    <p className="text-xs text-muted-foreground mt-1">Crédito com garantia de imóvel</p>
+                  </button>
+                  <div className="rounded-lg border border-dashed border-border bg-muted/30 p-3 opacity-70 cursor-not-allowed" aria-disabled="true">
+                    <div className="flex items-center justify-between">
+                      <span className="text-sm font-medium">Crédito Pessoal</span>
+                      <span className="text-[10px] uppercase tracking-wide text-muted-foreground bg-muted px-1.5 py-0.5 rounded">Em breve</span>
+                    </div>
+                    <p className="text-xs text-muted-foreground mt-1">Sem garantia</p>
+                  </div>
+                  <div className="rounded-lg border border-dashed border-border bg-muted/30 p-3 opacity-70 cursor-not-allowed" aria-disabled="true">
+                    <div className="flex items-center justify-between">
+                      <span className="text-sm font-medium">Consignado</span>
+                      <span className="text-[10px] uppercase tracking-wide text-muted-foreground bg-muted px-1.5 py-0.5 rounded">Em breve</span>
+                    </div>
+                    <p className="text-xs text-muted-foreground mt-1">Desconto em folha</p>
+                  </div>
+                </div>
+                <p className="text-xs text-muted-foreground mt-3">
+                  No momento operamos exclusivamente com <strong className="text-foreground">Home Equity</strong>. Outras modalidades em breve.
+                </p>
+              </div>
+
               {/* Situação profissional */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <Field label="Situação profissional" icon={Briefcase}>
