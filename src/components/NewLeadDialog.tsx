@@ -10,7 +10,8 @@ import { toast } from "sonner";
 import { useAuth } from "@/hooks/useAuth";
 import { useNavigate } from "@tanstack/react-router";
 import { cn } from "@/lib/utils";
-import { User, Building2, Phone, Mail, MapPin, Home, Wallet, TrendingUp, UserCheck, ArrowRight, ArrowLeft, Check, Sparkles, Save, Trash2, FileClock } from "lucide-react";
+import { User, Building2, Phone, Mail, MapPin, Home, Wallet, TrendingUp, UserCheck, ArrowRight, ArrowLeft, Check, Sparkles, Save, Trash2, FileClock, IdCard, AlertCircle, CheckCircle2 } from "lucide-react";
+import { detectTaxKind, formatTaxId, onlyDigits as digitsOnly, validateTaxId } from "@/lib/taxId";
 
 type Props = { open: boolean; onOpenChange: (o: boolean) => void };
 
@@ -42,6 +43,7 @@ function parseCurrency(v: string): number | null {
 const initialForm = {
   client_name: "", phone: "", email: "", city: "",
   client_type: "PF" as "PF" | "PJ",
+  tax_id: "",
   property_value: "", desired_credit: "", monthly_income: "",
   broker_id: "" as string,
 };
@@ -56,7 +58,10 @@ function loadDraft(uid?: string): DraftPayload | null {
   try {
     const raw = window.localStorage.getItem(draftKey(uid));
     if (!raw) return null;
-    return JSON.parse(raw) as DraftPayload;
+    const parsed = JSON.parse(raw) as DraftPayload;
+    // backwards-compat: garante tax_id presente
+    parsed.form = { ...initialForm, ...parsed.form };
+    return parsed;
   } catch { return null; }
 }
 function saveDraft(uid: string | undefined, data: DraftPayload) {
@@ -71,7 +76,7 @@ function isFormDirty(f: typeof initialForm) {
   return (
     f.client_name.trim() !== "" || f.phone !== "" || f.email !== "" || f.city !== "" ||
     f.property_value !== "" || f.desired_credit !== "" || f.monthly_income !== "" ||
-    f.broker_id !== "" || f.client_type !== "PF"
+    f.broker_id !== "" || f.client_type !== "PF" || f.tax_id !== ""
   );
 }
 function timeAgo(ts: number) {
@@ -120,6 +125,40 @@ export function NewLeadDialog({ open, onOpenChange }: Props) {
     if (ltv > 50) return { label: "LTV moderado", tone: "bg-amber-500/10 text-amber-700 border-amber-500/20" };
     return { label: "LTV saudável", tone: "bg-emerald-500/10 text-emerald-700 border-emerald-500/20" };
   }, [ltv]);
+
+  // ----- CPF/CNPJ -----
+  const taxValidation = useMemo(() => validateTaxId(form.tax_id), [form.tax_id]);
+
+  // Auto-seleciona PF/PJ conforme o tamanho do documento digitado
+  useEffect(() => {
+    if (taxValidation.kind === "unknown") return;
+    const desired = taxValidation.kind === "CPF" ? "PF" : "PJ";
+    if (form.client_type !== desired) {
+      setForm((f) => ({ ...f, client_type: desired }));
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [taxValidation.kind]);
+
+  // Se o usuário colar um documento no campo nome, extrai pra tax_id
+  const onChangeName = (raw: string) => {
+    const digits = digitsOnly(raw);
+    if (!form.tax_id && (digits.length === 11 || digits.length === 14)) {
+      setForm((f) => ({
+        ...f,
+        client_name: raw.replace(/[\d./-]/g, "").trim(),
+        tax_id: formatTaxId(digits),
+        client_type: digits.length === 11 ? "PF" : "PJ",
+      }));
+      toast.message(digits.length === 11 ? "CPF detectado e preenchido automaticamente" : "CNPJ detectado e preenchido automaticamente");
+      return;
+    }
+    setForm((f) => ({ ...f, client_name: raw }));
+  };
+
+  const onChangeTaxId = (raw: string) => {
+    const digits = digitsOnly(raw).slice(0, 14);
+    setForm((f) => ({ ...f, tax_id: formatTaxId(digits) }));
+  };
 
   const reset = () => { setForm(initialForm); setStep(1); setDraftMeta(null); setResumed(false); setHasPendingDraft(false); };
 
@@ -193,6 +232,7 @@ export function NewLeadDialog({ open, onOpenChange }: Props) {
         email: form.email || null,
         city: form.city || null,
         client_type: form.client_type,
+        tax_id: taxValidation.isValid ? taxValidation.digits : null,
         property_value: parseCurrency(form.property_value),
         desired_credit: parseCurrency(form.desired_credit),
         monthly_income: parseCurrency(form.monthly_income),
@@ -215,7 +255,9 @@ export function NewLeadDialog({ open, onOpenChange }: Props) {
     onError: (e: any) => toast.error(e.message ?? "Erro ao criar lead"),
   });
 
-  const canNextStep1 = form.client_name.trim().length >= 3;
+  // Bloqueia avanço se documento foi preenchido mas é inválido
+  const taxIdOk = !form.tax_id || taxValidation.isValid;
+  const canNextStep1 = form.client_name.trim().length >= 3 && taxIdOk;
   const canSubmit = canNextStep1 && !create.isPending;
 
   return (
@@ -343,8 +385,49 @@ export function NewLeadDialog({ open, onOpenChange }: Props) {
                   autoFocus
                   placeholder={form.client_type === "PF" ? "Ex.: Mariana Almeida" : "Ex.: Almeida Construtora LTDA"}
                   value={form.client_name}
-                  onChange={(e) => setForm({ ...form, client_name: e.target.value })}
+                  onChange={(e) => onChangeName(e.target.value)}
                 />
+              </Field>
+
+              <Field
+                label={taxValidation.kind === "CNPJ" ? "CNPJ" : taxValidation.kind === "CPF" ? "CPF" : "CPF / CNPJ"}
+                icon={IdCard}
+                hint="Detecta PF ou PJ automaticamente"
+              >
+                <div className="relative">
+                  <Input
+                    inputMode="numeric"
+                    placeholder="000.000.000-00 ou 00.000.000/0000-00"
+                    value={form.tax_id}
+                    onChange={(e) => onChangeTaxId(e.target.value)}
+                    maxLength={18}
+                    aria-invalid={taxValidation.isComplete && !taxValidation.isValid}
+                    className={cn(
+                      "pr-9 tabular-nums",
+                      taxValidation.isComplete && !taxValidation.isValid && "border-destructive focus-visible:ring-destructive/40",
+                      taxValidation.isValid && "border-emerald-500/60 focus-visible:ring-emerald-500/30"
+                    )}
+                  />
+                  {taxValidation.isComplete && taxValidation.isValid && (
+                    <CheckCircle2 className="absolute right-2.5 top-1/2 -translate-y-1/2 h-4 w-4 text-emerald-600" />
+                  )}
+                  {taxValidation.isComplete && !taxValidation.isValid && (
+                    <AlertCircle className="absolute right-2.5 top-1/2 -translate-y-1/2 h-4 w-4 text-destructive" />
+                  )}
+                </div>
+                {form.tax_id && taxValidation.message && (
+                  <p className={cn(
+                    "mt-1 text-[11px] flex items-center gap-1",
+                    taxValidation.isComplete ? "text-destructive" : "text-muted-foreground"
+                  )}>
+                    <AlertCircle className="h-3 w-3" /> {taxValidation.message}
+                  </p>
+                )}
+                {taxValidation.isValid && (
+                  <p className="mt-1 text-[11px] text-emerald-700 flex items-center gap-1">
+                    <CheckCircle2 className="h-3 w-3" /> {taxValidation.kind} válido — tipo {taxValidation.kind === "CPF" ? "Pessoa Física" : "Pessoa Jurídica"} selecionado.
+                  </p>
+                )}
               </Field>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -450,6 +533,7 @@ export function NewLeadDialog({ open, onOpenChange }: Props) {
                 <dl className="divide-y divide-border/60">
                   <Row label="Cliente" value={form.client_name || "—"} />
                   <Row label="Tipo" value={form.client_type === "PF" ? "Pessoa Física" : "Pessoa Jurídica"} />
+                  {form.tax_id && <Row label={taxValidation.kind === "CNPJ" ? "CNPJ" : "CPF"} value={form.tax_id} />}
                   {form.phone && <Row label="Telefone" value={form.phone} />}
                   {form.email && <Row label="E-mail" value={form.email} />}
                   {form.city && <Row label="Cidade" value={form.city} />}
