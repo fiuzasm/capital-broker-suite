@@ -1,7 +1,7 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -9,19 +9,49 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { toast } from "sonner";
 import { useAuth } from "@/hooks/useAuth";
 import { useNavigate } from "@tanstack/react-router";
+import { cn } from "@/lib/utils";
+import { User, Building2, Phone, Mail, MapPin, Home, Wallet, TrendingUp, UserCheck, ArrowRight, ArrowLeft, Check, Sparkles } from "lucide-react";
 
 type Props = { open: boolean; onOpenChange: (o: boolean) => void };
+
+const STEPS = [
+  { id: 1, label: "Contato", icon: User, desc: "Quem é o cliente" },
+  { id: 2, label: "Operação", icon: Home, desc: "Imóvel e crédito" },
+  { id: 3, label: "Atribuição", icon: UserCheck, desc: "Confirmação" },
+];
+
+// ---------- helpers ----------
+function formatPhone(v: string) {
+  const d = v.replace(/\D/g, "").slice(0, 11);
+  if (d.length <= 10) return d.replace(/(\d{0,2})(\d{0,4})(\d{0,4}).*/, (_, a, b, c) => [a && `(${a}`, a && a.length === 2 ? ") " : "", b, c && `-${c}`].filter(Boolean).join("").trim());
+  return d.replace(/(\d{2})(\d{5})(\d{0,4}).*/, "($1) $2-$3");
+}
+function onlyDigits(v: string) { return v.replace(/\D/g, ""); }
+function formatCurrency(v: string) {
+  const d = onlyDigits(v);
+  if (!d) return "";
+  const num = Number(d) / 100;
+  return num.toLocaleString("pt-BR", { style: "currency", currency: "BRL", maximumFractionDigits: 2 });
+}
+function parseCurrency(v: string): number | null {
+  const d = onlyDigits(v);
+  if (!d) return null;
+  return Number(d) / 100;
+}
+
+const initialForm = {
+  client_name: "", phone: "", email: "", city: "",
+  client_type: "PF" as "PF" | "PJ",
+  property_value: "", desired_credit: "", monthly_income: "",
+  broker_id: "" as string,
+};
 
 export function NewLeadDialog({ open, onOpenChange }: Props) {
   const { user, role } = useAuth();
   const qc = useQueryClient();
   const navigate = useNavigate();
-  const [form, setForm] = useState({
-    client_name: "", phone: "", email: "", city: "",
-    client_type: "PF" as "PF" | "PJ",
-    property_value: "", desired_credit: "", monthly_income: "",
-    broker_id: "" as string,
-  });
+  const [step, setStep] = useState(1);
+  const [form, setForm] = useState(initialForm);
 
   const isAdminOrManager = role === "admin" || role === "gerente";
 
@@ -34,6 +64,22 @@ export function NewLeadDialog({ open, onOpenChange }: Props) {
     enabled: open,
   });
 
+  const ltv = useMemo(() => {
+    const pv = parseCurrency(form.property_value);
+    const dc = parseCurrency(form.desired_credit);
+    if (!pv || !dc || pv === 0) return null;
+    return (dc / pv) * 100;
+  }, [form.property_value, form.desired_credit]);
+
+  const ltvBadge = useMemo(() => {
+    if (ltv == null) return null;
+    if (ltv > 60) return { label: "LTV alto", tone: "bg-destructive/10 text-destructive border-destructive/20" };
+    if (ltv > 50) return { label: "LTV moderado", tone: "bg-amber-500/10 text-amber-700 border-amber-500/20" };
+    return { label: "LTV saudável", tone: "bg-emerald-500/10 text-emerald-700 border-emerald-500/20" };
+  }, [ltv]);
+
+  const reset = () => { setForm(initialForm); setStep(1); };
+
   const create = useMutation({
     mutationFn: async () => {
       let broker_id: string | null = isAdminOrManager ? (form.broker_id || null) : null;
@@ -43,14 +89,14 @@ export function NewLeadDialog({ open, onOpenChange }: Props) {
         if (!broker_id) throw new Error("Você não está vinculado a um corretor.");
       }
       const payload = {
-        client_name: form.client_name,
+        client_name: form.client_name.trim(),
         phone: form.phone || null,
         email: form.email || null,
         city: form.city || null,
         client_type: form.client_type,
-        property_value: form.property_value ? Number(form.property_value) : null,
-        desired_credit: form.desired_credit ? Number(form.desired_credit) : null,
-        monthly_income: form.monthly_income ? Number(form.monthly_income) : null,
+        property_value: parseCurrency(form.property_value),
+        desired_credit: parseCurrency(form.desired_credit),
+        monthly_income: parseCurrency(form.monthly_income),
         broker_id,
         status: "novo_lead" as const,
       };
@@ -63,77 +109,281 @@ export function NewLeadDialog({ open, onOpenChange }: Props) {
       qc.invalidateQueries({ queryKey: ["leads-list"] });
       qc.invalidateQueries({ queryKey: ["dashboard"] });
       onOpenChange(false);
+      reset();
       navigate({ to: "/leads/$id", params: { id: data.id } });
     },
     onError: (e: any) => toast.error(e.message ?? "Erro ao criar lead"),
   });
 
+  const canNextStep1 = form.client_name.trim().length >= 3;
+  const canSubmit = canNextStep1 && !create.isPending;
+
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-2xl">
-        <DialogHeader><DialogTitle>Novo Lead</DialogTitle></DialogHeader>
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-          <div className="md:col-span-2">
-            <Label>Nome do cliente *</Label>
-            <Input value={form.client_name} onChange={(e) => setForm({ ...form, client_name: e.target.value })} />
+    <Dialog open={open} onOpenChange={(o) => { onOpenChange(o); if (!o) reset(); }}>
+      <DialogContent className="max-w-2xl p-0 gap-0 overflow-hidden">
+        {/* Header */}
+        <div className="px-6 pt-6 pb-4 border-b border-border/60 bg-gradient-to-b from-muted/30 to-transparent">
+          <DialogHeader className="space-y-1">
+            <div className="flex items-center gap-2">
+              <div className="h-8 w-8 rounded-lg bg-gold/15 border border-gold/30 flex items-center justify-center">
+                <Sparkles className="h-4 w-4 text-gold-foreground" />
+              </div>
+              <div>
+                <DialogTitle className="text-xl tracking-tight">Novo lead</DialogTitle>
+                <DialogDescription className="text-xs">Cadastre um cliente em poucos passos.</DialogDescription>
+              </div>
+            </div>
+          </DialogHeader>
+
+          {/* Stepper */}
+          <div className="mt-5 flex items-center gap-2">
+            {STEPS.map((s, i) => {
+              const Icon = s.icon;
+              const active = step === s.id;
+              const done = step > s.id;
+              return (
+                <div key={s.id} className="flex items-center gap-2 flex-1">
+                  <div className={cn(
+                    "h-8 w-8 shrink-0 rounded-full flex items-center justify-center border transition-all",
+                    done && "bg-gold/20 border-gold text-gold-foreground",
+                    active && "bg-foreground text-background border-foreground shadow-elegant",
+                    !active && !done && "bg-background border-border text-muted-foreground"
+                  )}>
+                    {done ? <Check className="h-4 w-4" /> : <Icon className="h-4 w-4" strokeWidth={1.75} />}
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <p className={cn("text-xs font-medium truncate", active ? "text-foreground" : "text-muted-foreground")}>{s.label}</p>
+                    <p className="text-[10px] text-muted-foreground truncate hidden sm:block">{s.desc}</p>
+                  </div>
+                  {i < STEPS.length - 1 && (
+                    <div className={cn("h-px flex-1 transition-colors", done ? "bg-gold/60" : "bg-border")} />
+                  )}
+                </div>
+              );
+            })}
           </div>
-          <div>
-            <Label>Tipo</Label>
-            <Select value={form.client_type} onValueChange={(v: "PF" | "PJ") => setForm({ ...form, client_type: v })}>
-              <SelectTrigger><SelectValue /></SelectTrigger>
-              <SelectContent>
-                <SelectItem value="PF">Pessoa Física</SelectItem>
-                <SelectItem value="PJ">Pessoa Jurídica</SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
-          <div>
-            <Label>Telefone</Label>
-            <Input value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} />
-          </div>
-          <div>
-            <Label>E-mail</Label>
-            <Input type="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} />
-          </div>
-          <div>
-            <Label>Cidade</Label>
-            <Input value={form.city} onChange={(e) => setForm({ ...form, city: e.target.value })} />
-          </div>
-          <div>
-            <Label>Valor do imóvel (R$)</Label>
-            <Input type="number" value={form.property_value} onChange={(e) => setForm({ ...form, property_value: e.target.value })} />
-          </div>
-          <div>
-            <Label>Crédito desejado (R$)</Label>
-            <Input type="number" value={form.desired_credit} onChange={(e) => setForm({ ...form, desired_credit: e.target.value })} />
-          </div>
-          <div>
-            <Label>Renda mensal (R$)</Label>
-            <Input type="number" value={form.monthly_income} onChange={(e) => setForm({ ...form, monthly_income: e.target.value })} />
-          </div>
-          {isAdminOrManager && (
-            <div>
-              <Label>Corretor</Label>
-              <Select value={form.broker_id} onValueChange={(v) => setForm({ ...form, broker_id: v })}>
-                <SelectTrigger><SelectValue placeholder="Selecione..." /></SelectTrigger>
-                <SelectContent>
-                  {brokers.map((b: any) => <SelectItem key={b.id} value={b.id}>{b.full_name}</SelectItem>)}
-                </SelectContent>
-              </Select>
+        </div>
+
+        {/* Body */}
+        <div className="px-6 py-6 max-h-[60vh] overflow-y-auto">
+          {step === 1 && (
+            <div className="space-y-5 animate-in fade-in-50 duration-200">
+              {/* Tipo PF/PJ – cards */}
+              <div>
+                <Label className="text-xs uppercase tracking-wider text-muted-foreground">Tipo de cliente</Label>
+                <div className="mt-2 grid grid-cols-2 gap-2">
+                  {[
+                    { v: "PF", label: "Pessoa Física", icon: User },
+                    { v: "PJ", label: "Pessoa Jurídica", icon: Building2 },
+                  ].map((opt) => {
+                    const Icon = opt.icon;
+                    const active = form.client_type === opt.v;
+                    return (
+                      <button
+                        type="button"
+                        key={opt.v}
+                        onClick={() => setForm({ ...form, client_type: opt.v as "PF" | "PJ" })}
+                        className={cn(
+                          "flex items-center gap-3 rounded-lg border p-3 text-left transition-all hover:bg-muted/40",
+                          active ? "border-gold bg-gold/10 shadow-gold" : "border-border"
+                        )}
+                      >
+                        <div className={cn("h-9 w-9 rounded-md flex items-center justify-center", active ? "bg-gold/20" : "bg-muted")}>
+                          <Icon className="h-4 w-4" strokeWidth={1.75} />
+                        </div>
+                        <div>
+                          <p className="text-sm font-medium">{opt.label}</p>
+                          <p className="text-[11px] text-muted-foreground">{opt.v === "PF" ? "CPF e renda pessoal" : "CNPJ e faturamento"}</p>
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <Field label="Nome completo" required icon={User}>
+                <Input
+                  autoFocus
+                  placeholder={form.client_type === "PF" ? "Ex.: Mariana Almeida" : "Ex.: Almeida Construtora LTDA"}
+                  value={form.client_name}
+                  onChange={(e) => setForm({ ...form, client_name: e.target.value })}
+                />
+              </Field>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <Field label="Telefone / WhatsApp" icon={Phone}>
+                  <Input
+                    inputMode="tel"
+                    placeholder="(11) 91234-5678"
+                    value={form.phone}
+                    onChange={(e) => setForm({ ...form, phone: formatPhone(e.target.value) })}
+                  />
+                </Field>
+                <Field label="E-mail" icon={Mail}>
+                  <Input
+                    type="email"
+                    placeholder="cliente@email.com"
+                    value={form.email}
+                    onChange={(e) => setForm({ ...form, email: e.target.value })}
+                  />
+                </Field>
+              </div>
+
+              <Field label="Cidade" icon={MapPin}>
+                <Input
+                  placeholder="Recife / PE"
+                  value={form.city}
+                  onChange={(e) => setForm({ ...form, city: e.target.value })}
+                />
+              </Field>
+            </div>
+          )}
+
+          {step === 2 && (
+            <div className="space-y-5 animate-in fade-in-50 duration-200">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <Field label="Valor do imóvel" icon={Home} hint="Garantia">
+                  <Input
+                    inputMode="numeric"
+                    placeholder="R$ 0,00"
+                    value={form.property_value}
+                    onChange={(e) => setForm({ ...form, property_value: formatCurrency(e.target.value) })}
+                  />
+                </Field>
+                <Field label="Crédito desejado" icon={Wallet} hint="Valor solicitado">
+                  <Input
+                    inputMode="numeric"
+                    placeholder="R$ 0,00"
+                    value={form.desired_credit}
+                    onChange={(e) => setForm({ ...form, desired_credit: formatCurrency(e.target.value) })}
+                  />
+                </Field>
+              </div>
+
+              <Field label="Renda mensal" icon={TrendingUp} hint={form.client_type === "PJ" ? "Faturamento médio" : "Renda do titular"}>
+                <Input
+                  inputMode="numeric"
+                  placeholder="R$ 0,00"
+                  value={form.monthly_income}
+                  onChange={(e) => setForm({ ...form, monthly_income: formatCurrency(e.target.value) })}
+                />
+              </Field>
+
+              {/* LTV preview */}
+              {ltv != null && (
+                <div className="rounded-lg border border-border bg-muted/30 p-4 flex items-center justify-between">
+                  <div>
+                    <p className="text-xs uppercase tracking-wider text-muted-foreground">LTV estimado</p>
+                    <p className="text-2xl font-semibold tabular-nums mt-1">{ltv.toFixed(1)}%</p>
+                    <p className="text-[11px] text-muted-foreground mt-1">Crédito ÷ valor do imóvel</p>
+                  </div>
+                  {ltvBadge && (
+                    <span className={cn("text-xs px-2.5 py-1 rounded-full border font-medium", ltvBadge.tone)}>
+                      {ltvBadge.label}
+                    </span>
+                  )}
+                </div>
+              )}
+            </div>
+          )}
+
+          {step === 3 && (
+            <div className="space-y-5 animate-in fade-in-50 duration-200">
+              {isAdminOrManager ? (
+                <Field label="Atribuir ao corretor" icon={UserCheck} hint="Opcional — pode atribuir depois">
+                  <Select value={form.broker_id} onValueChange={(v) => setForm({ ...form, broker_id: v })}>
+                    <SelectTrigger><SelectValue placeholder="Selecione um corretor..." /></SelectTrigger>
+                    <SelectContent>
+                      {brokers.map((b: any) => <SelectItem key={b.id} value={b.id}>{b.full_name}</SelectItem>)}
+                    </SelectContent>
+                  </Select>
+                </Field>
+              ) : (
+                <div className="rounded-lg border border-gold/30 bg-gold/5 p-3 text-sm flex items-start gap-2">
+                  <UserCheck className="h-4 w-4 text-gold-foreground mt-0.5 shrink-0" strokeWidth={1.75} />
+                  <p className="text-muted-foreground">Este lead será atribuído automaticamente a você.</p>
+                </div>
+              )}
+
+              {/* Resumo */}
+              <div className="rounded-xl border border-border bg-card overflow-hidden">
+                <div className="px-4 py-2.5 border-b border-border bg-muted/30 text-xs uppercase tracking-wider text-muted-foreground">
+                  Resumo
+                </div>
+                <dl className="divide-y divide-border/60">
+                  <Row label="Cliente" value={form.client_name || "—"} />
+                  <Row label="Tipo" value={form.client_type === "PF" ? "Pessoa Física" : "Pessoa Jurídica"} />
+                  {form.phone && <Row label="Telefone" value={form.phone} />}
+                  {form.email && <Row label="E-mail" value={form.email} />}
+                  {form.city && <Row label="Cidade" value={form.city} />}
+                  {form.property_value && <Row label="Imóvel" value={form.property_value} />}
+                  {form.desired_credit && <Row label="Crédito" value={form.desired_credit} />}
+                  {form.monthly_income && <Row label="Renda" value={form.monthly_income} />}
+                  {ltv != null && <Row label="LTV" value={`${ltv.toFixed(1)}%`} />}
+                </dl>
+              </div>
             </div>
           )}
         </div>
-        <DialogFooter>
-          <Button variant="ghost" onClick={() => onOpenChange(false)}>Cancelar</Button>
-          <Button
-            className="gradient-primary text-primary-foreground"
-            disabled={!form.client_name || create.isPending}
-            onClick={() => create.mutate()}
-          >
-            {create.isPending ? "Criando..." : "Criar lead"}
-          </Button>
+
+        {/* Footer */}
+        <DialogFooter className="px-6 py-4 border-t border-border/60 bg-muted/20 flex-row sm:justify-between gap-2">
+          <div className="flex items-center gap-2">
+            {step > 1 && (
+              <Button variant="ghost" size="sm" onClick={() => setStep(step - 1)}>
+                <ArrowLeft className="h-4 w-4 mr-1" /> Voltar
+              </Button>
+            )}
+          </div>
+          <div className="flex items-center gap-2">
+            <Button variant="ghost" size="sm" onClick={() => { onOpenChange(false); reset(); }}>Cancelar</Button>
+            {step < 3 ? (
+              <Button
+                size="sm"
+                disabled={step === 1 && !canNextStep1}
+                onClick={() => setStep(step + 1)}
+                className="bg-foreground text-background hover:bg-foreground/90"
+              >
+                Continuar <ArrowRight className="h-4 w-4 ml-1" />
+              </Button>
+            ) : (
+              <Button
+                size="sm"
+                disabled={!canSubmit}
+                onClick={() => create.mutate()}
+                className="bg-gold text-gold-foreground hover:bg-gold/90 shadow-gold"
+              >
+                {create.isPending ? "Criando..." : (<>Criar lead <Check className="h-4 w-4 ml-1" /></>)}
+              </Button>
+            )}
+          </div>
         </DialogFooter>
       </DialogContent>
     </Dialog>
+  );
+}
+
+// ---------- subcomponents ----------
+function Field({ label, required, icon: Icon, hint, children }: { label: string; required?: boolean; icon?: any; hint?: string; children: React.ReactNode }) {
+  return (
+    <div className="space-y-1.5">
+      <div className="flex items-center justify-between">
+        <Label className="text-xs uppercase tracking-wider text-muted-foreground flex items-center gap-1.5">
+          {Icon && <Icon className="h-3.5 w-3.5" strokeWidth={1.75} />}
+          {label} {required && <span className="text-destructive">*</span>}
+        </Label>
+        {hint && <span className="text-[10px] text-muted-foreground">{hint}</span>}
+      </div>
+      {children}
+    </div>
+  );
+}
+
+function Row({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="px-4 py-2.5 flex items-center justify-between text-sm">
+      <dt className="text-muted-foreground">{label}</dt>
+      <dd className="font-medium tabular-nums">{value}</dd>
+    </div>
   );
 }
