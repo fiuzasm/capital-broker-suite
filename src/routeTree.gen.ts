@@ -13,6 +13,7 @@ import { Route as LoginRouteImport } from './routes/login'
 import { Route as AppRouteRouteImport } from './routes/_app/route'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AppUsersRouteImport } from './routes/_app/users'
+import { Route as AppSupportRouteImport } from './routes/_app/support'
 import { Route as AppSimulacaoRouteImport } from './routes/_app/simulacao'
 import { Route as AppSettingsRouteImport } from './routes/_app/settings'
 import { Route as AppReportsRouteImport } from './routes/_app/reports'
@@ -44,6 +45,11 @@ const IndexRoute = IndexRouteImport.update({
 const AppUsersRoute = AppUsersRouteImport.update({
   id: '/users',
   path: '/users',
+  getParentRoute: () => AppRouteRoute,
+} as any)
+const AppSupportRoute = AppSupportRouteImport.update({
+  id: '/support',
+  path: '/support',
   getParentRoute: () => AppRouteRoute,
 } as any)
 const AppSimulacaoRoute = AppSimulacaoRouteImport.update({
@@ -126,6 +132,7 @@ export interface FileRoutesByFullPath {
   '/reports': typeof AppReportsRoute
   '/settings': typeof AppSettingsRoute
   '/simulacao': typeof AppSimulacaoRoute
+  '/support': typeof AppSupportRoute
   '/users': typeof AppUsersRoute
   '/leads/$id': typeof AppLeadsIdRoute
   '/leads/': typeof AppLeadsIndexRoute
@@ -143,6 +150,7 @@ export interface FileRoutesByTo {
   '/reports': typeof AppReportsRoute
   '/settings': typeof AppSettingsRoute
   '/simulacao': typeof AppSimulacaoRoute
+  '/support': typeof AppSupportRoute
   '/users': typeof AppUsersRoute
   '/leads/$id': typeof AppLeadsIdRoute
   '/leads': typeof AppLeadsIndexRoute
@@ -163,6 +171,7 @@ export interface FileRoutesById {
   '/_app/reports': typeof AppReportsRoute
   '/_app/settings': typeof AppSettingsRoute
   '/_app/simulacao': typeof AppSimulacaoRoute
+  '/_app/support': typeof AppSupportRoute
   '/_app/users': typeof AppUsersRoute
   '/_app/leads/$id': typeof AppLeadsIdRoute
   '/_app/leads/': typeof AppLeadsIndexRoute
@@ -183,6 +192,7 @@ export interface FileRouteTypes {
     | '/reports'
     | '/settings'
     | '/simulacao'
+    | '/support'
     | '/users'
     | '/leads/$id'
     | '/leads/'
@@ -200,6 +210,7 @@ export interface FileRouteTypes {
     | '/reports'
     | '/settings'
     | '/simulacao'
+    | '/support'
     | '/users'
     | '/leads/$id'
     | '/leads'
@@ -219,6 +230,7 @@ export interface FileRouteTypes {
     | '/_app/reports'
     | '/_app/settings'
     | '/_app/simulacao'
+    | '/_app/support'
     | '/_app/users'
     | '/_app/leads/$id'
     | '/_app/leads/'
@@ -258,6 +270,13 @@ declare module '@tanstack/react-router' {
       path: '/users'
       fullPath: '/users'
       preLoaderRoute: typeof AppUsersRouteImport
+      parentRoute: typeof AppRouteRoute
+    }
+    '/_app/support': {
+      id: '/_app/support'
+      path: '/support'
+      fullPath: '/support'
+      preLoaderRoute: typeof AppSupportRouteImport
       parentRoute: typeof AppRouteRoute
     }
     '/_app/simulacao': {
@@ -380,6 +399,7 @@ interface AppRouteRouteChildren {
   AppReportsRoute: typeof AppReportsRoute
   AppSettingsRoute: typeof AppSettingsRoute
   AppSimulacaoRoute: typeof AppSimulacaoRoute
+  AppSupportRoute: typeof AppSupportRoute
   AppUsersRoute: typeof AppUsersRoute
 }
 
@@ -395,6 +415,7 @@ const AppRouteRouteChildren: AppRouteRouteChildren = {
   AppReportsRoute: AppReportsRoute,
   AppSettingsRoute: AppSettingsRoute,
   AppSimulacaoRoute: AppSimulacaoRoute,
+  AppSupportRoute: AppSupportRoute,
   AppUsersRoute: AppUsersRoute,
 }
 
