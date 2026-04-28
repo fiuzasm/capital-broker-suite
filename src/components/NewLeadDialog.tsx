@@ -10,7 +10,8 @@ import { toast } from "sonner";
 import { useAuth } from "@/hooks/useAuth";
 import { useNavigate } from "@tanstack/react-router";
 import { cn } from "@/lib/utils";
-import { User, Building2, Phone, Mail, MapPin, Home, Wallet, TrendingUp, UserCheck, ArrowRight, ArrowLeft, Check, Sparkles, Save, Trash2, FileClock } from "lucide-react";
+import { User, Building2, Phone, Mail, MapPin, Home, Wallet, TrendingUp, UserCheck, ArrowRight, ArrowLeft, Check, Sparkles, Save, Trash2, FileClock, IdCard, AlertCircle, CheckCircle2 } from "lucide-react";
+import { detectTaxKind, formatTaxId, onlyDigits as digitsOnly, validateTaxId } from "@/lib/taxId";
 
 type Props = { open: boolean; onOpenChange: (o: boolean) => void };
 
