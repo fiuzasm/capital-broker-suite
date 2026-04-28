@@ -13,7 +13,6 @@ import { Route as LoginRouteImport } from './routes/login'
 import { Route as AppRouteRouteImport } from './routes/_app/route'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AppUsersRouteImport } from './routes/_app/users'
-import { Route as AppTasksRouteImport } from './routes/_app/tasks'
 import { Route as AppSimulacaoRouteImport } from './routes/_app/simulacao'
 import { Route as AppSettingsRouteImport } from './routes/_app/settings'
 import { Route as AppReportsRouteImport } from './routes/_app/reports'
@@ -25,9 +24,7 @@ import { Route as AppDashboardRouteImport } from './routes/_app/dashboard'
 import { Route as AppCommissionsRouteImport } from './routes/_app/commissions'
 import { Route as AppBrokersRouteImport } from './routes/_app/brokers'
 import { Route as AppBanksRouteImport } from './routes/_app/banks'
-import { Route as AppProposalsIndexRouteImport } from './routes/_app/proposals.index'
 import { Route as AppLeadsIndexRouteImport } from './routes/_app/leads.index'
-import { Route as AppProposalsIdRouteImport } from './routes/_app/proposals.$id'
 import { Route as AppLeadsIdRouteImport } from './routes/_app/leads.$id'
 
 const LoginRoute = LoginRouteImport.update({
@@ -47,11 +44,6 @@ const IndexRoute = IndexRouteImport.update({
 const AppUsersRoute = AppUsersRouteImport.update({
   id: '/users',
   path: '/users',
-  getParentRoute: () => AppRouteRoute,
-} as any)
-const AppTasksRoute = AppTasksRouteImport.update({
-  id: '/tasks',
-  path: '/tasks',
   getParentRoute: () => AppRouteRoute,
 } as any)
 const AppSimulacaoRoute = AppSimulacaoRouteImport.update({
@@ -109,20 +101,10 @@ const AppBanksRoute = AppBanksRouteImport.update({
   path: '/banks',
   getParentRoute: () => AppRouteRoute,
 } as any)
-const AppProposalsIndexRoute = AppProposalsIndexRouteImport.update({
-  id: '/proposals/',
-  path: '/proposals/',
-  getParentRoute: () => AppRouteRoute,
-} as any)
 const AppLeadsIndexRoute = AppLeadsIndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => AppLeadsRoute,
-} as any)
-const AppProposalsIdRoute = AppProposalsIdRouteImport.update({
-  id: '/proposals/$id',
-  path: '/proposals/$id',
-  getParentRoute: () => AppRouteRoute,
 } as any)
 const AppLeadsIdRoute = AppLeadsIdRouteImport.update({
   id: '/$id',
@@ -144,12 +126,9 @@ export interface FileRoutesByFullPath {
   '/reports': typeof AppReportsRoute
   '/settings': typeof AppSettingsRoute
   '/simulacao': typeof AppSimulacaoRoute
-  '/tasks': typeof AppTasksRoute
   '/users': typeof AppUsersRoute
   '/leads/$id': typeof AppLeadsIdRoute
-  '/proposals/$id': typeof AppProposalsIdRoute
   '/leads/': typeof AppLeadsIndexRoute
-  '/proposals/': typeof AppProposalsIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -164,12 +143,9 @@ export interface FileRoutesByTo {
   '/reports': typeof AppReportsRoute
   '/settings': typeof AppSettingsRoute
   '/simulacao': typeof AppSimulacaoRoute
-  '/tasks': typeof AppTasksRoute
   '/users': typeof AppUsersRoute
   '/leads/$id': typeof AppLeadsIdRoute
-  '/proposals/$id': typeof AppProposalsIdRoute
   '/leads': typeof AppLeadsIndexRoute
-  '/proposals': typeof AppProposalsIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -187,12 +163,9 @@ export interface FileRoutesById {
   '/_app/reports': typeof AppReportsRoute
   '/_app/settings': typeof AppSettingsRoute
   '/_app/simulacao': typeof AppSimulacaoRoute
-  '/_app/tasks': typeof AppTasksRoute
   '/_app/users': typeof AppUsersRoute
   '/_app/leads/$id': typeof AppLeadsIdRoute
-  '/_app/proposals/$id': typeof AppProposalsIdRoute
   '/_app/leads/': typeof AppLeadsIndexRoute
-  '/_app/proposals/': typeof AppProposalsIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -210,12 +183,9 @@ export interface FileRouteTypes {
     | '/reports'
     | '/settings'
     | '/simulacao'
-    | '/tasks'
     | '/users'
     | '/leads/$id'
-    | '/proposals/$id'
     | '/leads/'
-    | '/proposals/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -230,12 +200,9 @@ export interface FileRouteTypes {
     | '/reports'
     | '/settings'
     | '/simulacao'
-    | '/tasks'
     | '/users'
     | '/leads/$id'
-    | '/proposals/$id'
     | '/leads'
-    | '/proposals'
   id:
     | '__root__'
     | '/'
@@ -252,12 +219,9 @@ export interface FileRouteTypes {
     | '/_app/reports'
     | '/_app/settings'
     | '/_app/simulacao'
-    | '/_app/tasks'
     | '/_app/users'
     | '/_app/leads/$id'
-    | '/_app/proposals/$id'
     | '/_app/leads/'
-    | '/_app/proposals/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -294,13 +258,6 @@ declare module '@tanstack/react-router' {
       path: '/users'
       fullPath: '/users'
       preLoaderRoute: typeof AppUsersRouteImport
-      parentRoute: typeof AppRouteRoute
-    }
-    '/_app/tasks': {
-      id: '/_app/tasks'
-      path: '/tasks'
-      fullPath: '/tasks'
-      preLoaderRoute: typeof AppTasksRouteImport
       parentRoute: typeof AppRouteRoute
     }
     '/_app/simulacao': {
@@ -380,26 +337,12 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppBanksRouteImport
       parentRoute: typeof AppRouteRoute
     }
-    '/_app/proposals/': {
-      id: '/_app/proposals/'
-      path: '/proposals'
-      fullPath: '/proposals/'
-      preLoaderRoute: typeof AppProposalsIndexRouteImport
-      parentRoute: typeof AppRouteRoute
-    }
     '/_app/leads/': {
       id: '/_app/leads/'
       path: '/'
       fullPath: '/leads/'
       preLoaderRoute: typeof AppLeadsIndexRouteImport
       parentRoute: typeof AppLeadsRoute
-    }
-    '/_app/proposals/$id': {
-      id: '/_app/proposals/$id'
-      path: '/proposals/$id'
-      fullPath: '/proposals/$id'
-      preLoaderRoute: typeof AppProposalsIdRouteImport
-      parentRoute: typeof AppRouteRoute
     }
     '/_app/leads/$id': {
       id: '/_app/leads/$id'
@@ -437,10 +380,7 @@ interface AppRouteRouteChildren {
   AppReportsRoute: typeof AppReportsRoute
   AppSettingsRoute: typeof AppSettingsRoute
   AppSimulacaoRoute: typeof AppSimulacaoRoute
-  AppTasksRoute: typeof AppTasksRoute
   AppUsersRoute: typeof AppUsersRoute
-  AppProposalsIdRoute: typeof AppProposalsIdRoute
-  AppProposalsIndexRoute: typeof AppProposalsIndexRoute
 }
 
 const AppRouteRouteChildren: AppRouteRouteChildren = {
@@ -455,10 +395,7 @@ const AppRouteRouteChildren: AppRouteRouteChildren = {
   AppReportsRoute: AppReportsRoute,
   AppSettingsRoute: AppSettingsRoute,
   AppSimulacaoRoute: AppSimulacaoRoute,
-  AppTasksRoute: AppTasksRoute,
   AppUsersRoute: AppUsersRoute,
-  AppProposalsIdRoute: AppProposalsIdRoute,
-  AppProposalsIndexRoute: AppProposalsIndexRoute,
 }
 
 const AppRouteRouteWithChildren = AppRouteRoute._addFileChildren(

@@ -3,9 +3,9 @@ import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import {
-  LayoutDashboard, Users, UserCog, KanbanSquare, FileText,
+  LayoutDashboard, Users, UserCog, KanbanSquare,
   MessageSquare, DollarSign, BarChart3, Settings, LogOut, ShieldCheck,
-  AlertTriangle, CheckSquare, Building2, Calculator,
+  AlertTriangle, Building2, Calculator,
   PanelLeftClose, PanelLeftOpen,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -42,9 +42,7 @@ const NAV: NavItem[] = [
   { to: "/leads", label: "Leads", icon: Users },
   { to: "/funnel", label: "Funil Kanban", icon: KanbanSquare },
   { to: "/pending", label: "Central de Pendências", icon: AlertTriangle },
-  { to: "/tasks", label: "Tarefas & Lembretes", icon: CheckSquare },
   { to: "/simulacao", label: "Simulação", icon: Calculator },
-  { to: "/proposals", label: "Propostas", icon: FileText },
   { to: "/banks", label: "Bancos Parceiros", icon: Building2, admin: true },
   { to: "/brokers", label: "Corretores", icon: UserCog, admin: true },
   { to: "/commissions", label: "Comissões", icon: DollarSign },

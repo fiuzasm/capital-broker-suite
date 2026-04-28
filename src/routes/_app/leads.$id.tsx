@@ -481,7 +481,6 @@ function LeadDetail() {
           <Card className="p-5 border-border/60 shadow-card">
             <div className="flex items-center justify-between mb-4">
               <h3 className="font-semibold">Tarefas deste cliente ({tasks.length})</h3>
-              <Link to="/tasks"><Button variant="outline" size="sm">Ver todas</Button></Link>
             </div>
             {tasks.length === 0 ? (
               <div className="text-sm text-muted-foreground py-8 text-center">Nenhuma tarefa criada para este lead</div>
