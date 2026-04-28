@@ -128,6 +128,48 @@ export type Database = {
           },
         ]
       }
+      document_versions: {
+        Row: {
+          created_at: string
+          doc_name: string
+          file_path: string
+          id: string
+          is_current: boolean
+          lead_id: string
+          mime_type: string | null
+          original_filename: string
+          size_bytes: number | null
+          uploaded_by: string | null
+          version: number
+        }
+        Insert: {
+          created_at?: string
+          doc_name: string
+          file_path: string
+          id?: string
+          is_current?: boolean
+          lead_id: string
+          mime_type?: string | null
+          original_filename: string
+          size_bytes?: number | null
+          uploaded_by?: string | null
+          version?: number
+        }
+        Update: {
+          created_at?: string
+          doc_name?: string
+          file_path?: string
+          id?: string
+          is_current?: boolean
+          lead_id?: string
+          mime_type?: string | null
+          original_filename?: string
+          size_bytes?: number | null
+          uploaded_by?: string | null
+          version?: number
+        }
+        Relationships: []
+      }
       documents: {
         Row: {
           created_at: string
