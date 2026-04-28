@@ -130,7 +130,12 @@ function isFormDirty(f: typeof initialForm) {
   return (
     f.client_name.trim() !== "" || f.phone !== "" || f.email !== "" || f.city !== "" ||
     !isCurrencyEmpty(f.property_value) || !isCurrencyEmpty(f.desired_credit) || !isCurrencyEmpty(f.monthly_income) ||
-    f.broker_id !== "" || f.client_type !== "PF" || f.tax_id !== ""
+    f.broker_id !== "" || f.client_type !== "PF" || f.tax_id !== "" ||
+    f.marital_status !== "" || f.professional_situation !== "" || f.occupation !== "" ||
+    f.spouse_name !== "" || f.spouse_tax_id !== "" || f.spouse_phone !== "" || f.spouse_email !== "" ||
+    f.property_type !== "" || f.operation_type !== "" || f.property_paid_off !== true ||
+    f.property_cep !== "" || f.property_street !== "" || f.property_number !== "" ||
+    f.property_complement !== "" || f.property_neighborhood !== "" || f.property_city !== "" || f.property_state !== ""
   );
 }
 function timeAgo(ts: number) {
