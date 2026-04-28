@@ -117,7 +117,7 @@ function LoginPage() {
         <div className="absolute -bottom-32 -right-20 h-[22rem] w-[22rem] rounded-full bg-gold/8 blur-3xl" aria-hidden />
 
         <div className="relative z-10 flex flex-col justify-between p-12 xl:p-16 text-foreground w-full">
-          <BrandLogo variant="dark" className="h-9 animate-float-up" />
+          <BrandLogo variant="dark" className="h-6 animate-float-up" />
 
           <div className="space-y-6 max-w-lg animate-float-up">
             <h1 className="text-[44px] xl:text-[52px] leading-[1.05] font-semibold tracking-[-0.03em] text-balance text-foreground">
