@@ -46,12 +46,55 @@ const initialForm = {
   broker_id: "" as string,
 };
 
+type DraftPayload = { form: typeof initialForm; step: number; savedAt: number };
+
+const DRAFT_PREFIX = "fc.lead-draft.";
+const draftKey = (uid?: string) => `${DRAFT_PREFIX}${uid ?? "anon"}`;
+
+function loadDraft(uid?: string): DraftPayload | null {
+  if (typeof window === "undefined") return null;
+  try {
+    const raw = window.localStorage.getItem(draftKey(uid));
+    if (!raw) return null;
+    return JSON.parse(raw) as DraftPayload;
+  } catch { return null; }
+}
+function saveDraft(uid: string | undefined, data: DraftPayload) {
+  if (typeof window === "undefined") return;
+  try { window.localStorage.setItem(draftKey(uid), JSON.stringify(data)); } catch { /* quota */ }
+}
+function clearDraft(uid?: string) {
+  if (typeof window === "undefined") return;
+  try { window.localStorage.removeItem(draftKey(uid)); } catch { /* ignore */ }
+}
+function isFormDirty(f: typeof initialForm) {
+  return (
+    f.client_name.trim() !== "" || f.phone !== "" || f.email !== "" || f.city !== "" ||
+    f.property_value !== "" || f.desired_credit !== "" || f.monthly_income !== "" ||
+    f.broker_id !== "" || f.client_type !== "PF"
+  );
+}
+function timeAgo(ts: number) {
+  const s = Math.floor((Date.now() - ts) / 1000);
+  if (s < 60) return "agora há pouco";
+  const m = Math.floor(s / 60);
+  if (m < 60) return `há ${m} min`;
+  const h = Math.floor(m / 60);
+  if (h < 24) return `há ${h}h`;
+  const d = Math.floor(h / 24);
+  return `há ${d}d`;
+}
+
 export function NewLeadDialog({ open, onOpenChange }: Props) {
   const { user, role } = useAuth();
   const qc = useQueryClient();
   const navigate = useNavigate();
   const [step, setStep] = useState(1);
   const [form, setForm] = useState(initialForm);
+  const [draftMeta, setDraftMeta] = useState<{ savedAt: number } | null>(null);
+  const [hasPendingDraft, setHasPendingDraft] = useState(false);
+  const [resumed, setResumed] = useState(false);
+  const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const isAdminOrManager = role === "admin" || role === "gerente";
 
