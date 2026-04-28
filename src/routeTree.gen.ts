@@ -13,8 +13,10 @@ import { Route as LoginRouteImport } from './routes/login'
 import { Route as AppRouteRouteImport } from './routes/_app/route'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AppUsersRouteImport } from './routes/_app/users'
+import { Route as AppTasksRouteImport } from './routes/_app/tasks'
 import { Route as AppSettingsRouteImport } from './routes/_app/settings'
 import { Route as AppReportsRouteImport } from './routes/_app/reports'
+import { Route as AppPendingRouteImport } from './routes/_app/pending'
 import { Route as AppMessagesRouteImport } from './routes/_app/messages'
 import { Route as AppLeadsRouteImport } from './routes/_app/leads'
 import { Route as AppFunnelRouteImport } from './routes/_app/funnel'
@@ -44,6 +46,11 @@ const AppUsersRoute = AppUsersRouteImport.update({
   path: '/users',
   getParentRoute: () => AppRouteRoute,
 } as any)
+const AppTasksRoute = AppTasksRouteImport.update({
+  id: '/tasks',
+  path: '/tasks',
+  getParentRoute: () => AppRouteRoute,
+} as any)
 const AppSettingsRoute = AppSettingsRouteImport.update({
   id: '/settings',
   path: '/settings',
@@ -52,6 +59,11 @@ const AppSettingsRoute = AppSettingsRouteImport.update({
 const AppReportsRoute = AppReportsRouteImport.update({
   id: '/reports',
   path: '/reports',
+  getParentRoute: () => AppRouteRoute,
+} as any)
+const AppPendingRoute = AppPendingRouteImport.update({
+  id: '/pending',
+  path: '/pending',
   getParentRoute: () => AppRouteRoute,
 } as any)
 const AppMessagesRoute = AppMessagesRouteImport.update({
@@ -109,8 +121,10 @@ export interface FileRoutesByFullPath {
   '/funnel': typeof AppFunnelRoute
   '/leads': typeof AppLeadsRouteWithChildren
   '/messages': typeof AppMessagesRoute
+  '/pending': typeof AppPendingRoute
   '/reports': typeof AppReportsRoute
   '/settings': typeof AppSettingsRoute
+  '/tasks': typeof AppTasksRoute
   '/users': typeof AppUsersRoute
   '/leads/$id': typeof AppLeadsIdRoute
   '/proposals/$id': typeof AppProposalsIdRoute
@@ -125,8 +139,10 @@ export interface FileRoutesByTo {
   '/funnel': typeof AppFunnelRoute
   '/leads': typeof AppLeadsRouteWithChildren
   '/messages': typeof AppMessagesRoute
+  '/pending': typeof AppPendingRoute
   '/reports': typeof AppReportsRoute
   '/settings': typeof AppSettingsRoute
+  '/tasks': typeof AppTasksRoute
   '/users': typeof AppUsersRoute
   '/leads/$id': typeof AppLeadsIdRoute
   '/proposals/$id': typeof AppProposalsIdRoute
@@ -143,8 +159,10 @@ export interface FileRoutesById {
   '/_app/funnel': typeof AppFunnelRoute
   '/_app/leads': typeof AppLeadsRouteWithChildren
   '/_app/messages': typeof AppMessagesRoute
+  '/_app/pending': typeof AppPendingRoute
   '/_app/reports': typeof AppReportsRoute
   '/_app/settings': typeof AppSettingsRoute
+  '/_app/tasks': typeof AppTasksRoute
   '/_app/users': typeof AppUsersRoute
   '/_app/leads/$id': typeof AppLeadsIdRoute
   '/_app/proposals/$id': typeof AppProposalsIdRoute
@@ -161,8 +179,10 @@ export interface FileRouteTypes {
     | '/funnel'
     | '/leads'
     | '/messages'
+    | '/pending'
     | '/reports'
     | '/settings'
+    | '/tasks'
     | '/users'
     | '/leads/$id'
     | '/proposals/$id'
@@ -177,8 +197,10 @@ export interface FileRouteTypes {
     | '/funnel'
     | '/leads'
     | '/messages'
+    | '/pending'
     | '/reports'
     | '/settings'
+    | '/tasks'
     | '/users'
     | '/leads/$id'
     | '/proposals/$id'
@@ -194,8 +216,10 @@ export interface FileRouteTypes {
     | '/_app/funnel'
     | '/_app/leads'
     | '/_app/messages'
+    | '/_app/pending'
     | '/_app/reports'
     | '/_app/settings'
+    | '/_app/tasks'
     | '/_app/users'
     | '/_app/leads/$id'
     | '/_app/proposals/$id'
@@ -238,6 +262,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppUsersRouteImport
       parentRoute: typeof AppRouteRoute
     }
+    '/_app/tasks': {
+      id: '/_app/tasks'
+      path: '/tasks'
+      fullPath: '/tasks'
+      preLoaderRoute: typeof AppTasksRouteImport
+      parentRoute: typeof AppRouteRoute
+    }
     '/_app/settings': {
       id: '/_app/settings'
       path: '/settings'
@@ -250,6 +281,13 @@ declare module '@tanstack/react-router' {
       path: '/reports'
       fullPath: '/reports'
       preLoaderRoute: typeof AppReportsRouteImport
+      parentRoute: typeof AppRouteRoute
+    }
+    '/_app/pending': {
+      id: '/_app/pending'
+      path: '/pending'
+      fullPath: '/pending'
+      preLoaderRoute: typeof AppPendingRouteImport
       parentRoute: typeof AppRouteRoute
     }
     '/_app/messages': {
@@ -337,8 +375,10 @@ interface AppRouteRouteChildren {
   AppFunnelRoute: typeof AppFunnelRoute
   AppLeadsRoute: typeof AppLeadsRouteWithChildren
   AppMessagesRoute: typeof AppMessagesRoute
+  AppPendingRoute: typeof AppPendingRoute
   AppReportsRoute: typeof AppReportsRoute
   AppSettingsRoute: typeof AppSettingsRoute
+  AppTasksRoute: typeof AppTasksRoute
   AppUsersRoute: typeof AppUsersRoute
   AppProposalsIdRoute: typeof AppProposalsIdRoute
   AppProposalsIndexRoute: typeof AppProposalsIndexRoute
@@ -351,8 +391,10 @@ const AppRouteRouteChildren: AppRouteRouteChildren = {
   AppFunnelRoute: AppFunnelRoute,
   AppLeadsRoute: AppLeadsRouteWithChildren,
   AppMessagesRoute: AppMessagesRoute,
+  AppPendingRoute: AppPendingRoute,
   AppReportsRoute: AppReportsRoute,
   AppSettingsRoute: AppSettingsRoute,
+  AppTasksRoute: AppTasksRoute,
   AppUsersRoute: AppUsersRoute,
   AppProposalsIdRoute: AppProposalsIdRoute,
   AppProposalsIndexRoute: AppProposalsIndexRoute,

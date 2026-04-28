@@ -83,13 +83,13 @@ function PendingCenter() {
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         <Bucket title="Documentos faltando" icon={FileX} items={buckets.docsFaltando}
-          render={(l) => <span className="text-xs text-muted-foreground">Faltam: {l.missing.slice(0, 3).join(", ")}{l.missing.length > 3 && ` +${l.missing.length - 3}`}</span>} />
+          render={(l: any) => <span className="text-xs text-muted-foreground">Faltam: {l.missing.slice(0, 3).join(", ")}{l.missing.length > 3 && ` +${l.missing.length - 3}`}</span>} />
         <Bucket title="Dados incompletos" icon={FileQuestion} items={buckets.dadosIncompletos}
-          render={(l) => <span className="text-xs text-muted-foreground">Falta: {l.incomplete.join(", ")}</span>} />
+          render={(l: any) => <span className="text-xs text-muted-foreground">Falta: {l.incomplete.join(", ")}</span>} />
         <Bucket title="Propostas paradas (≥7 dias sem update)" icon={Clock} items={buckets.paradas}
-          render={(l) => <span className="text-xs text-amber-600">{l.days} dias parado · {STATUS_LABELS[l.status] ?? l.status}</span>} />
+          render={(l: any) => <span className="text-xs text-amber-600">{l.days} dias parado · {STATUS_LABELS[l.status] ?? l.status}</span>} />
         <Bucket title="SLA atrasado" icon={AlertTriangle} items={buckets.atrasadas}
-          render={(l) => <span className="text-xs text-destructive">{l.daysInStage} dias na etapa (limite: {l.sla?.max_days})</span>} />
+          render={(l: any) => <span className="text-xs text-destructive">{l.daysInStage} dias na etapa (limite: {l.sla?.max_days})</span>} />
       </div>
     </PageContainer>
   );
