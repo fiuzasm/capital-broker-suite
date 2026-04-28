@@ -1,16 +1,21 @@
 // Edge function: gerenciar usuários e papéis (admin only)
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
 
-const ALLOWED_ORIGINS = [
-  "https://id-preview--dde3632a-0dab-4623-8a4b-4fc39f892c66.lovable.app",
-  "https://project--dde3632a-0dab-4623-8a4b-4fc39f892c66.lovable.app",
-  "https://project--dde3632a-0dab-4623-8a4b-4fc39f892c66-dev.lovable.app",
-  "http://localhost:5173",
-  "http://localhost:8080",
-];
+// Aceita qualquer subdomínio *.lovable.app / *.lovableproject.com (preview, sandbox, custom) + localhost.
+function isAllowedOrigin(origin: string | null): boolean {
+  if (!origin) return false;
+  try {
+    const url = new URL(origin);
+    if (url.hostname === "localhost" || url.hostname === "127.0.0.1") return true;
+    if (url.hostname.endsWith(".lovable.app")) return true;
+    if (url.hostname.endsWith(".lovableproject.com")) return true;
+    if (url.hostname === "capital-broker-suite.lovable.app") return true;
+  } catch { /* ignore */ }
+  return false;
+}
 
 function corsHeaders(origin: string | null) {
-  const allow = origin && ALLOWED_ORIGINS.includes(origin) ? origin : ALLOWED_ORIGINS[0];
+  const allow = isAllowedOrigin(origin) ? origin! : "*";
   return {
     "Access-Control-Allow-Origin": allow,
     "Vary": "Origin",
