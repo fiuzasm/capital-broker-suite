@@ -250,6 +250,7 @@ export function NewLeadDialog({ open, onOpenChange }: Props) {
   // Autosave debounced
   useEffect(() => {
     if (!open) return;
+    if (createdLeadId) return; // lead já criado: não autossalvar mais
     if (!isFormDirty(form)) return;
     if (saveTimer.current) clearTimeout(saveTimer.current);
     saveTimer.current = setTimeout(() => {
@@ -258,7 +259,7 @@ export function NewLeadDialog({ open, onOpenChange }: Props) {
       setDraftMeta({ savedAt: payload.savedAt });
     }, 600);
     return () => { if (saveTimer.current) clearTimeout(saveTimer.current); };
-  }, [form, step, open, user?.id]);
+  }, [form, step, open, user?.id, createdLeadId]);
 
   const restoreDraft = () => {
     const d = loadDraft(user?.id);
