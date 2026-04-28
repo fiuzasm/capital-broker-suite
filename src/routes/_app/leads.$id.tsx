@@ -22,6 +22,26 @@ import { useAuth } from "@/hooks/useAuth";
 import { computePreAnalysis, smartChecklist, matchBanks, type DocReq, type BankCriteria } from "@/lib/preAnalysis";
 import { SimulatorForm } from "@/components/SimulatorForm";
 import { cn } from "@/lib/utils";
+import JSZip from "jszip";
+
+// Classifica o doc em uma seção lógica para exibição/download organizado.
+const SECTIONS = ["Cliente", "Cônjuge", "Imóvel", "Empresa", "Outros"] as const;
+type Section = (typeof SECTIONS)[number];
+function sectionFor(docName: string): Section {
+  const n = docName.toLowerCase();
+  if (n.includes("cônjuge") || n.includes("conjuge") || n.includes("união estável") || n.includes("uniao estavel") || n.includes("casamento")) return "Cônjuge";
+  if (n.includes("imóvel") || n.includes("imovel") || n.includes("matrícula") || n.includes("matricula") || n.includes("iptu") || n.includes("financiamento") || n.includes("saldo devedor") || n.includes("certidão negativa")) return "Imóvel";
+  if (n.includes("contrato social") || n.includes("faturamento") || n.includes("cnpj") || n.includes("balanço") || n.includes("balanco")) return "Empresa";
+  if (n.includes("rg") || n.includes("cnh") || n.includes("cpf") || n.includes("residência") || n.includes("residencia") || n.includes("renda")) return "Cliente";
+  return "Outros";
+}
+const SECTION_STYLE: Record<Section, string> = {
+  "Cliente": "bg-primary/10 text-primary border-primary/20",
+  "Cônjuge": "bg-pink-500/10 text-pink-700 border-pink-500/20",
+  "Imóvel": "bg-emerald-500/10 text-emerald-700 border-emerald-500/20",
+  "Empresa": "bg-blue-500/10 text-blue-700 border-blue-500/20",
+  "Outros": "bg-muted text-muted-foreground border-border",
+};
 
 export const Route = createFileRoute("/_app/leads/$id")({ component: LeadDetail });
 
