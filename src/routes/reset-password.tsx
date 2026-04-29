@@ -51,7 +51,7 @@ function ResetPasswordPage() {
     <div className="min-h-screen flex items-center justify-center bg-mesh-soft p-6">
       <div className="w-full max-w-[420px]">
         <div className="flex justify-center mb-6">
-          <BrandLogo variant="dark" className="h-6" />
+          <BrandLogo variant="auto" className="h-6" />
         </div>
         <Card className="p-8 shadow-lift border-border/60 bg-card/95 backdrop-blur">
           <div className="mb-6">

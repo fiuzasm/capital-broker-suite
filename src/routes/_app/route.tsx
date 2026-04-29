@@ -116,7 +116,7 @@ function AppLayout() {
                 </div>
               ) : (
                 <>
-                  <BrandLogo variant="dark" className="h-7 group-hover:opacity-80 transition-opacity origin-left" />
+                  <BrandLogo variant="auto" className="h-7 group-hover:opacity-80 transition-opacity origin-left" />
                   <div className="text-[9.5px] text-muted-foreground tracking-[0.32em] uppercase font-semibold pl-px">
                     CRM · Private Banking
                   </div>
