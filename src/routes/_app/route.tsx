@@ -5,7 +5,7 @@ import { useAuth } from "@/hooks/useAuth";
 import {
   LayoutDashboard, Users, UserCog, KanbanSquare,
   BookOpen, DollarSign, BarChart3, Settings, LogOut, ShieldCheck,
-  AlertTriangle, Building2, Calculator,
+  AlertTriangle, Building2, Calculator, Users2,
   PanelLeftClose, PanelLeftOpen,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
