@@ -36,7 +36,7 @@ export const Route = createFileRoute("/_app")({
   component: AppLayout,
 });
 
-type NavItem = { to: string; label: string; icon: typeof LayoutDashboard; admin?: boolean; adminOnly?: boolean };
+type NavItem = { to: string; label: string; icon: typeof LayoutDashboard; admin?: boolean; adminOnly?: boolean; brokerOnly?: boolean };
 const NAV: NavItem[] = [
   { to: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
   { to: "/leads", label: "Leads", icon: Users },
@@ -45,6 +45,7 @@ const NAV: NavItem[] = [
   { to: "/simulacao", label: "Simulação", icon: Calculator },
   { to: "/banks", label: "Bancos Parceiros", icon: Building2, admin: true },
   { to: "/brokers", label: "Corretores", icon: UserCog, admin: true },
+  { to: "/team", label: "Minha equipe", icon: Users2, brokerOnly: true },
   { to: "/commissions", label: "Comissões", icon: DollarSign },
   { to: "/support", label: "Materiais de Apoio", icon: BookOpen },
   { to: "/reports", label: "Relatórios", icon: BarChart3, admin: true },
