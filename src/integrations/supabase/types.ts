@@ -62,6 +62,41 @@ export type Database = {
         }
         Relationships: []
       }
+      broker_members: {
+        Row: {
+          broker_id: string
+          created_at: string
+          id: string
+          invited_by: string
+          member_user_id: string
+          status: string
+        }
+        Insert: {
+          broker_id: string
+          created_at?: string
+          id?: string
+          invited_by: string
+          member_user_id: string
+          status?: string
+        }
+        Update: {
+          broker_id?: string
+          created_at?: string
+          id?: string
+          invited_by?: string
+          member_user_id?: string
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "broker_members_broker_id_fkey"
+            columns: ["broker_id"]
+            isOneToOne: false
+            referencedRelation: "brokers"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       brokers: {
         Row: {
           city: string | null
@@ -879,6 +914,7 @@ export type Database = {
         Args: { _lead_id: string; _user_id: string }
         Returns: boolean
       }
+      get_member_broker_ids: { Args: { _user_id: string }; Returns: string[] }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
@@ -887,6 +923,10 @@ export type Database = {
         Returns: boolean
       }
       is_admin_or_manager: { Args: { _user_id: string }; Returns: boolean }
+      is_broker_owner: {
+        Args: { _broker_id: string; _user_id: string }
+        Returns: boolean
+      }
       is_user_approved: { Args: { _user_id: string }; Returns: boolean }
     }
     Enums: {
