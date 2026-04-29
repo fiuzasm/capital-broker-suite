@@ -1,9 +1,14 @@
 import { jsPDF } from "jspdf";
 import { runSimulation, type CalcType } from "./amortization";
 
-const formatBRL = (v: number) => v.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+const formatBRL = (v: number) =>
+  v.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 
-export interface SimpleBlock { months: number; gracePeriod: number; }
+export interface SimpleBlock {
+  months: number;
+  gracePeriod: number;
+}
+
 export interface SimpleSimulationInput {
   loanValue: number;
   rateMonth: number;
@@ -11,42 +16,81 @@ export interface SimpleSimulationInput {
   blocks: SimpleBlock[];
 }
 
+let logoDataUrl: string | null = null;
+
+async function loadLogo(): Promise<string | null> {
+  if (logoDataUrl) return logoDataUrl;
+  try {
+    const resp = await fetch("/images/logo-fc-white.png");
+    if (!resp.ok) return null;
+    const blob = await resp.blob();
+    return new Promise((resolve) => {
+      const reader = new FileReader();
+      reader.onload = () => {
+        logoDataUrl = reader.result as string;
+        resolve(logoDataUrl);
+      };
+      reader.onerror = () => resolve(null);
+      reader.readAsDataURL(blob);
+    });
+  } catch {
+    return null;
+  }
+}
+
 export async function generateSimpleSimulationPdf(input: SimpleSimulationInput) {
+  const logoData = await loadLogo();
   const doc = new jsPDF("p", "mm", "a4");
   const W = 210;
   const margin = 14;
   const cW = W - margin * 2;
 
-  const today = new Date().toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit", year: "2-digit" });
-  const annualRate = ((Math.pow(1 + input.rateMonth / 100, 12) - 1) * 100).toFixed(2).replace(".", ",");
+  const today = new Date().toLocaleDateString("pt-BR", {
+    day: "2-digit",
+    month: "2-digit",
+    year: "2-digit",
+  });
 
-  const headerColor: [number, number, number] = [0, 51, 136];
+  const annualRate = ((Math.pow(1 + input.rateMonth / 100, 12) - 1) * 100)
+    .toFixed(2)
+    .replace(".", ",");
+
+  const headerColor: [number, number, number] = [30, 35, 44];
   const headerText: [number, number, number] = [255, 255, 255];
-  const accent: [number, number, number] = [245, 179, 1];
   const textDark: [number, number, number] = [30, 30, 30];
   const textMuted: [number, number, number] = [100, 105, 115];
   const borderColor: [number, number, number] = [200, 205, 215];
   const accentYellow: [number, number, number] = [255, 235, 59];
 
+  // Header
   const headerH = 26;
   doc.setFillColor(...headerColor);
   doc.rect(0, 0, W, headerH, "F");
-  doc.setFillColor(...accent);
-  doc.rect(0, headerH, W, 1.2, "F");
 
+  // Title left
   doc.setFontSize(13);
   doc.setFont("helvetica", "bold");
   doc.setTextColor(...headerText);
   doc.text("Simulador de Crédito", margin, headerH / 2 + 4);
 
-  doc.setTextColor(...accent);
-  doc.setFontSize(9);
-  doc.setFont("helvetica", "bold");
-  doc.text("FERREIRA COSTA CAPITAL", W - margin, headerH / 2 + 1, { align: "right" });
-  doc.setFont("helvetica", "normal");
-  doc.setFontSize(7);
-  doc.setTextColor(...headerText);
-  doc.text("Crédito com Garantia de Imóvel", W - margin, headerH / 2 + 5.5, { align: "right" });
+  // Logo right
+  if (logoData) {
+    try {
+      const logoW = 82;
+      const logoH = 75.5;
+      doc.addImage(logoData, "PNG", W - margin - logoW, (headerH - logoH) / 2, logoW, logoH);
+    } catch {
+      doc.setTextColor(...headerText);
+      doc.setFontSize(10);
+      doc.setFont("helvetica", "bold");
+      doc.text("Ferreira Costa Capital", W - margin, headerH / 2 + 3, { align: "right" });
+    }
+  } else {
+    doc.setTextColor(...headerText);
+    doc.setFontSize(10);
+    doc.setFont("helvetica", "bold");
+    doc.text("Ferreira Costa Capital", W - margin, headerH / 2 + 3, { align: "right" });
+  }
 
   let y = headerH + 8;
 
@@ -62,11 +106,16 @@ export async function generateSimpleSimulationPdf(input: SimpleSimulationInput) 
       seguroDfi: 111,
       taxaAdm: 0,
     });
+
     const firstPaymentIdx = block.gracePeriod + 1;
     const firstInstallment = result.rows.length > firstPaymentIdx ? result.rows[firstPaymentIdx].installment : 0;
     const lastInstallment = result.rows.length > 1 ? result.rows[result.rows.length - 1].installment : 0;
-    const graceName = block.gracePeriod === 0 ? "Sem carência" : `${block.gracePeriod} ${block.gracePeriod === 1 ? "mês" : "meses"}`;
 
+    const graceName = block.gracePeriod === 0
+      ? "Sem carência"
+      : `${block.gracePeriod} ${block.gracePeriod === 1 ? "mês" : "meses"}`;
+
+    // Info card
     doc.setDrawColor(...borderColor);
     doc.setFillColor(255, 255, 255);
     doc.roundedRect(margin, y, cW, 28, 2, 2, "FD");
@@ -76,32 +125,42 @@ export async function generateSimpleSimulationPdf(input: SimpleSimulationInput) 
     const col3 = margin + (cW * 2) / 3;
 
     let ry = y + 7;
-    doc.setFontSize(7); doc.setFont("helvetica", "normal"); doc.setTextColor(...textMuted);
+    doc.setFontSize(7);
+    doc.setFont("helvetica", "normal");
+    doc.setTextColor(...textMuted);
     doc.text("Taxas de juros a.a.", col1, ry);
     doc.text("Quantidade de parcelas", col2, ry);
     doc.text("Carência", col3, ry);
 
     ry += 4.5;
-    doc.setFontSize(9); doc.setFont("helvetica", "bold"); doc.setTextColor(...textDark);
+    doc.setFontSize(9);
+    doc.setFont("helvetica", "bold");
+    doc.setTextColor(...textDark);
     doc.text(`${annualRate}% a.a`, col1, ry);
     doc.text(`${block.months} meses`, col2, ry);
     doc.text(graceName, col3, ry);
 
     ry += 6;
-    doc.setFontSize(7); doc.setFont("helvetica", "normal"); doc.setTextColor(...textMuted);
+    doc.setFontSize(7);
+    doc.setFont("helvetica", "normal");
+    doc.setTextColor(...textMuted);
     doc.text("Taxas de juros:", col1, ry);
     doc.text("Valor total do empréstimo:", col2, ry);
     doc.text("Data da simulação:", col3, ry);
 
     ry += 4.5;
-    doc.setFontSize(9); doc.setFont("helvetica", "bold"); doc.setTextColor(...textDark);
+    doc.setFontSize(9);
+    doc.setFont("helvetica", "bold");
+    doc.setTextColor(...textDark);
     doc.text(`${input.rateMonth.toFixed(2).replace(".", ",")}% a.m. + IPCA`, col1, ry);
     doc.text(formatBRL(input.loanValue), col2, ry);
     doc.text(today, col3, ry);
 
     y += 32;
 
-    doc.setFontSize(14); doc.setFont("helvetica", "bold"); doc.setTextColor(...textDark);
+    doc.setFontSize(14);
+    doc.setFont("helvetica", "bold");
+    doc.setTextColor(...textDark);
     doc.text(`Parcela Inicial: ${formatBRL(firstInstallment)}`, W / 2, y + 6, { align: "center" });
     doc.text(`Parcela Final: ${formatBRL(lastInstallment)}`, W / 2, y + 14, { align: "center" });
 
@@ -111,19 +170,47 @@ export async function generateSimpleSimulationPdf(input: SimpleSimulationInput) 
   y += 4;
   doc.setFillColor(...accentYellow);
   doc.roundedRect(margin + 10, y, cW - 20, 10, 1, 1, "F");
-  doc.setFontSize(8); doc.setFont("helvetica", "normal"); doc.setTextColor(...textDark);
-  doc.text("Observações: Caso tenha interesse ainda conseguimos uma carência de até 3 meses.", W / 2, y + 6, { align: "center" });
+  doc.setFontSize(8);
+  doc.setFont("helvetica", "normal");
+  doc.setTextColor(...textDark);
+  doc.text(
+    "Observações: Caso tenha interesse ainda conseguimos uma carência de até 3 meses.",
+    W / 2,
+    y + 6,
+    { align: "center" }
+  );
 
   y += 16;
-  doc.setFontSize(7); doc.setFont("helvetica", "normal"); doc.setTextColor(...textMuted);
-  doc.text("Esses valores são simulados e passíveis de alteração de acordo com a análise de crédito.", W / 2, y, { align: "center" });
+  doc.setFontSize(7);
+  doc.setFont("helvetica", "normal");
+  doc.setTextColor(...textMuted);
+  doc.text(
+    "Esses valores são simulados e passíveis de alteração de acordo com a análise de crédito.",
+    W / 2,
+    y,
+    { align: "center" }
+  );
 
   const footerY = 268;
-  doc.setFontSize(7); doc.setFont("helvetica", "bold"); doc.setTextColor(...textDark);
+  doc.setFontSize(7);
+  doc.setFont("helvetica", "bold");
+  doc.setTextColor(...textDark);
   doc.text("FERREIRA COSTA CAPITAL LTDA", W / 2, footerY, { align: "center" });
-  doc.setFont("helvetica", "normal"); doc.setFontSize(6); doc.setTextColor(...textMuted);
-  doc.text("Av. Luís Viana Filho, n°13223, Hangar Business Park, Torre 2, Sala 525, São Cristóvão, Salvador-BA", W / 2, footerY + 4, { align: "center" });
-  doc.text("CEP: 41.500-300, Telefone: 71 3032-0473, e-mail: contato@ferreiracostacapital.com", W / 2, footerY + 8, { align: "center" });
+  doc.setFont("helvetica", "normal");
+  doc.setFontSize(6);
+  doc.setTextColor(...textMuted);
+  doc.text(
+    "Av. Luís Viana Filho, n°13223, Hangar Business Park, Torre 2, Sala 525, São Cristóvão, Salvador-BA",
+    W / 2,
+    footerY + 4,
+    { align: "center" }
+  );
+  doc.text(
+    "CEP: 41.500-300, Telefone: 71 3032-0473, e-mail: contato@ferreiracostacapital.com",
+    W / 2,
+    footerY + 8,
+    { align: "center" }
+  );
 
   const fileName = `Simulacao_Simples_${formatBRL(input.loanValue).replace(/\s/g, "")}.pdf`;
   doc.save(fileName);
