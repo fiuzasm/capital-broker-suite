@@ -209,7 +209,6 @@ function BrokerDashboard() {
   const volumeAprovado = aprovadas.reduce((s, l) => s + Number(l.desired_credit || 0), 0);
 
   const comissaoPrevista = commissions
-    .filter((c) => c.status !== "cancelada")
     .reduce((s, c) => s + Number(c.amount || 0), 0);
   const comissaoPaga = commissions
     .filter((c) => c.status === "paga")
