@@ -16,6 +16,7 @@ import { NotificationBell } from "@/components/NotificationBell";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { CommandPalette } from "@/components/CommandPalette";
 import { OnboardingTour } from "@/components/OnboardingTour";
+import { AccessLogger } from "@/components/AccessLogger";
 import { Search } from "lucide-react";
 
 const SIDEBAR_STORAGE_KEY = "fc.sidebar.collapsed";
@@ -55,7 +56,9 @@ const NAV: NavItem[] = [
   { to: "/support", label: "Materiais de Apoio", icon: BookOpen },
   { to: "/reports", label: "Relatórios", icon: BarChart3, admin: true },
   { to: "/users", label: "Usuários & Acessos", icon: ShieldCheck, adminOnly: true },
+  { to: "/settings/access-logs", label: "Auditoria & LGPD", icon: ShieldCheck, adminOnly: true },
   { to: "/settings", label: "Configurações", icon: Settings, admin: true },
+  { to: "/settings/account", label: "Minha conta", icon: UserCog },
 ];
 
 function AppLayout() {
@@ -228,6 +231,7 @@ function AppLayout() {
         </main>
         <CommandPalette />
         <OnboardingTour />
+        <AccessLogger />
       </div>
     </TooltipProvider>
   );

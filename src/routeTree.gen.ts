@@ -10,6 +10,7 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
+import { Route as PrivacidadeRouteImport } from './routes/privacidade'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as AppRouteRouteImport } from './routes/_app/route'
 import { Route as IndexRouteImport } from './routes/index'
@@ -28,11 +29,18 @@ import { Route as AppBrokersRouteImport } from './routes/_app/brokers'
 import { Route as AppBanksRouteImport } from './routes/_app/banks'
 import { Route as AppLeadsIndexRouteImport } from './routes/_app/leads.index'
 import { Route as AppSettingsNotificationsRouteImport } from './routes/_app/settings.notifications'
+import { Route as AppSettingsAccountRouteImport } from './routes/_app/settings.account'
+import { Route as AppSettingsAccessLogsRouteImport } from './routes/_app/settings.access-logs'
 import { Route as AppLeadsIdRouteImport } from './routes/_app/leads.$id'
 
 const ResetPasswordRoute = ResetPasswordRouteImport.update({
   id: '/reset-password',
   path: '/reset-password',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PrivacidadeRoute = PrivacidadeRouteImport.update({
+  id: '/privacidade',
+  path: '/privacidade',
   getParentRoute: () => rootRouteImport,
 } as any)
 const LoginRoute = LoginRouteImport.update({
@@ -125,6 +133,16 @@ const AppSettingsNotificationsRoute =
     path: '/notifications',
     getParentRoute: () => AppSettingsRoute,
   } as any)
+const AppSettingsAccountRoute = AppSettingsAccountRouteImport.update({
+  id: '/account',
+  path: '/account',
+  getParentRoute: () => AppSettingsRoute,
+} as any)
+const AppSettingsAccessLogsRoute = AppSettingsAccessLogsRouteImport.update({
+  id: '/access-logs',
+  path: '/access-logs',
+  getParentRoute: () => AppSettingsRoute,
+} as any)
 const AppLeadsIdRoute = AppLeadsIdRouteImport.update({
   id: '/$id',
   path: '/$id',
@@ -134,6 +152,7 @@ const AppLeadsIdRoute = AppLeadsIdRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/login': typeof LoginRoute
+  '/privacidade': typeof PrivacidadeRoute
   '/reset-password': typeof ResetPasswordRoute
   '/banks': typeof AppBanksRoute
   '/brokers': typeof AppBrokersRoute
@@ -149,12 +168,15 @@ export interface FileRoutesByFullPath {
   '/team': typeof AppTeamRoute
   '/users': typeof AppUsersRoute
   '/leads/$id': typeof AppLeadsIdRoute
+  '/settings/access-logs': typeof AppSettingsAccessLogsRoute
+  '/settings/account': typeof AppSettingsAccountRoute
   '/settings/notifications': typeof AppSettingsNotificationsRoute
   '/leads/': typeof AppLeadsIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/login': typeof LoginRoute
+  '/privacidade': typeof PrivacidadeRoute
   '/reset-password': typeof ResetPasswordRoute
   '/banks': typeof AppBanksRoute
   '/brokers': typeof AppBrokersRoute
@@ -169,6 +191,8 @@ export interface FileRoutesByTo {
   '/team': typeof AppTeamRoute
   '/users': typeof AppUsersRoute
   '/leads/$id': typeof AppLeadsIdRoute
+  '/settings/access-logs': typeof AppSettingsAccessLogsRoute
+  '/settings/account': typeof AppSettingsAccountRoute
   '/settings/notifications': typeof AppSettingsNotificationsRoute
   '/leads': typeof AppLeadsIndexRoute
 }
@@ -177,6 +201,7 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/_app': typeof AppRouteRouteWithChildren
   '/login': typeof LoginRoute
+  '/privacidade': typeof PrivacidadeRoute
   '/reset-password': typeof ResetPasswordRoute
   '/_app/banks': typeof AppBanksRoute
   '/_app/brokers': typeof AppBrokersRoute
@@ -192,6 +217,8 @@ export interface FileRoutesById {
   '/_app/team': typeof AppTeamRoute
   '/_app/users': typeof AppUsersRoute
   '/_app/leads/$id': typeof AppLeadsIdRoute
+  '/_app/settings/access-logs': typeof AppSettingsAccessLogsRoute
+  '/_app/settings/account': typeof AppSettingsAccountRoute
   '/_app/settings/notifications': typeof AppSettingsNotificationsRoute
   '/_app/leads/': typeof AppLeadsIndexRoute
 }
@@ -200,6 +227,7 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/login'
+    | '/privacidade'
     | '/reset-password'
     | '/banks'
     | '/brokers'
@@ -215,12 +243,15 @@ export interface FileRouteTypes {
     | '/team'
     | '/users'
     | '/leads/$id'
+    | '/settings/access-logs'
+    | '/settings/account'
     | '/settings/notifications'
     | '/leads/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
     | '/login'
+    | '/privacidade'
     | '/reset-password'
     | '/banks'
     | '/brokers'
@@ -235,6 +266,8 @@ export interface FileRouteTypes {
     | '/team'
     | '/users'
     | '/leads/$id'
+    | '/settings/access-logs'
+    | '/settings/account'
     | '/settings/notifications'
     | '/leads'
   id:
@@ -242,6 +275,7 @@ export interface FileRouteTypes {
     | '/'
     | '/_app'
     | '/login'
+    | '/privacidade'
     | '/reset-password'
     | '/_app/banks'
     | '/_app/brokers'
@@ -257,6 +291,8 @@ export interface FileRouteTypes {
     | '/_app/team'
     | '/_app/users'
     | '/_app/leads/$id'
+    | '/_app/settings/access-logs'
+    | '/_app/settings/account'
     | '/_app/settings/notifications'
     | '/_app/leads/'
   fileRoutesById: FileRoutesById
@@ -265,6 +301,7 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AppRouteRoute: typeof AppRouteRouteWithChildren
   LoginRoute: typeof LoginRoute
+  PrivacidadeRoute: typeof PrivacidadeRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
 }
 
@@ -275,6 +312,13 @@ declare module '@tanstack/react-router' {
       path: '/reset-password'
       fullPath: '/reset-password'
       preLoaderRoute: typeof ResetPasswordRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/privacidade': {
+      id: '/privacidade'
+      path: '/privacidade'
+      fullPath: '/privacidade'
+      preLoaderRoute: typeof PrivacidadeRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/login': {
@@ -403,6 +447,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppSettingsNotificationsRouteImport
       parentRoute: typeof AppSettingsRoute
     }
+    '/_app/settings/account': {
+      id: '/_app/settings/account'
+      path: '/account'
+      fullPath: '/settings/account'
+      preLoaderRoute: typeof AppSettingsAccountRouteImport
+      parentRoute: typeof AppSettingsRoute
+    }
+    '/_app/settings/access-logs': {
+      id: '/_app/settings/access-logs'
+      path: '/access-logs'
+      fullPath: '/settings/access-logs'
+      preLoaderRoute: typeof AppSettingsAccessLogsRouteImport
+      parentRoute: typeof AppSettingsRoute
+    }
     '/_app/leads/$id': {
       id: '/_app/leads/$id'
       path: '/$id'
@@ -428,10 +486,14 @@ const AppLeadsRouteWithChildren = AppLeadsRoute._addFileChildren(
 )
 
 interface AppSettingsRouteChildren {
+  AppSettingsAccessLogsRoute: typeof AppSettingsAccessLogsRoute
+  AppSettingsAccountRoute: typeof AppSettingsAccountRoute
   AppSettingsNotificationsRoute: typeof AppSettingsNotificationsRoute
 }
 
 const AppSettingsRouteChildren: AppSettingsRouteChildren = {
+  AppSettingsAccessLogsRoute: AppSettingsAccessLogsRoute,
+  AppSettingsAccountRoute: AppSettingsAccountRoute,
   AppSettingsNotificationsRoute: AppSettingsNotificationsRoute,
 }
 
@@ -479,6 +541,7 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AppRouteRoute: AppRouteRouteWithChildren,
   LoginRoute: LoginRoute,
+  PrivacidadeRoute: PrivacidadeRoute,
   ResetPasswordRoute: ResetPasswordRoute,
 }
 export const routeTree = rootRouteImport

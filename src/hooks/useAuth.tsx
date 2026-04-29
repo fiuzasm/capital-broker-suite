@@ -68,6 +68,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }
 
   async function signOut() {
+    try {
+      await supabase.rpc("log_access_event", {
+        _event_type: "logout",
+        _ip: undefined,
+        _ua: typeof navigator !== "undefined" ? navigator.userAgent : undefined,
+        _metadata: {},
+      });
+    } catch { /* não bloqueia o logout */ }
     await supabase.auth.signOut();
     setRole(null);
     window.location.href = "/login";

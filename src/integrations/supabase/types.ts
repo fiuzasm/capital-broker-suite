@@ -14,6 +14,42 @@ export type Database = {
   }
   public: {
     Tables: {
+      access_logs: {
+        Row: {
+          actor_email: string | null
+          created_at: string
+          event_type: string
+          id: string
+          ip_address: string | null
+          metadata: Json | null
+          target_user_id: string | null
+          user_agent: string | null
+          user_id: string | null
+        }
+        Insert: {
+          actor_email?: string | null
+          created_at?: string
+          event_type: string
+          id?: string
+          ip_address?: string | null
+          metadata?: Json | null
+          target_user_id?: string | null
+          user_agent?: string | null
+          user_id?: string | null
+        }
+        Update: {
+          actor_email?: string | null
+          created_at?: string
+          event_type?: string
+          id?: string
+          ip_address?: string | null
+          metadata?: Json | null
+          target_user_id?: string | null
+          user_agent?: string | null
+          user_id?: string | null
+        }
+        Relationships: []
+      }
       banks: {
         Row: {
           accepted_client_types: string[] | null
@@ -227,6 +263,42 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      data_deletion_requests: {
+        Row: {
+          id: string
+          reason: string | null
+          requested_at: string
+          review_notes: string | null
+          reviewed_at: string | null
+          reviewed_by: string | null
+          status: string
+          user_email: string | null
+          user_id: string
+        }
+        Insert: {
+          id?: string
+          reason?: string | null
+          requested_at?: string
+          review_notes?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          status?: string
+          user_email?: string | null
+          user_id: string
+        }
+        Update: {
+          id?: string
+          reason?: string | null
+          requested_at?: string
+          review_notes?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          status?: string
+          user_email?: string | null
+          user_id?: string
+        }
+        Relationships: []
       }
       document_requirements: {
         Row: {
@@ -968,8 +1040,16 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      admin_approve_deletion: {
+        Args: { _notes?: string; _request_id: string }
+        Returns: undefined
+      }
       admin_approve_user: {
         Args: { _target_user_id: string }
+        Returns: undefined
+      }
+      admin_reject_deletion: {
+        Args: { _notes?: string; _request_id: string }
         Returns: undefined
       }
       admin_reject_user: {
@@ -1008,6 +1088,16 @@ export type Database = {
         Returns: boolean
       }
       is_user_approved: { Args: { _user_id: string }; Returns: boolean }
+      log_access_event: {
+        Args: {
+          _event_type: string
+          _ip?: string
+          _metadata?: Json
+          _ua?: string
+        }
+        Returns: undefined
+      }
+      request_account_deletion: { Args: { _reason?: string }; Returns: string }
     }
     Enums: {
       app_role: "admin" | "gerente" | "corretor"
