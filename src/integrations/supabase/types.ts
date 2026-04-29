@@ -597,6 +597,72 @@ export type Database = {
         }
         Relationships: []
       }
+      notification_preferences: {
+        Row: {
+          document_reviewed: boolean
+          lead_stage_changed: boolean
+          sla_breached: boolean
+          task_assigned: boolean
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          document_reviewed?: boolean
+          lead_stage_changed?: boolean
+          sla_breached?: boolean
+          task_assigned?: boolean
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          document_reviewed?: boolean
+          lead_stage_changed?: boolean
+          sla_breached?: boolean
+          task_assigned?: boolean
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      notifications: {
+        Row: {
+          body: string | null
+          created_at: string
+          id: string
+          lead_id: string | null
+          link: string | null
+          metadata: Json | null
+          read_at: string | null
+          title: string
+          type: string
+          user_id: string
+        }
+        Insert: {
+          body?: string | null
+          created_at?: string
+          id?: string
+          lead_id?: string | null
+          link?: string | null
+          metadata?: Json | null
+          read_at?: string | null
+          title: string
+          type: string
+          user_id: string
+        }
+        Update: {
+          body?: string | null
+          created_at?: string
+          id?: string
+          lead_id?: string | null
+          link?: string | null
+          metadata?: Json | null
+          read_at?: string | null
+          title?: string
+          type?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       products: {
         Row: {
           active: boolean
@@ -914,6 +980,20 @@ export type Database = {
         Args: { _lead_id: string; _user_id: string }
         Returns: boolean
       }
+      check_sla_breaches: { Args: never; Returns: number }
+      create_notification: {
+        Args: {
+          _body: string
+          _lead_id: string
+          _link: string
+          _metadata: Json
+          _title: string
+          _type: string
+          _user_id: string
+        }
+        Returns: undefined
+      }
+      get_lead_recipients: { Args: { _lead_id: string }; Returns: string[] }
       get_member_broker_ids: { Args: { _user_id: string }; Returns: string[] }
       has_role: {
         Args: {
