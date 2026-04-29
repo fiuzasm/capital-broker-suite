@@ -222,7 +222,7 @@ function LoginPage() {
                       <button
                         type="button"
                         className="text-[11px] font-medium text-muted-foreground hover:text-primary transition-colors"
-                        onClick={() => toast.info("Solicite a redefinição ao administrador.")}
+                        onClick={() => setForgotOpen(true)}
                       >
                         Esqueci minha senha
                       </button>
