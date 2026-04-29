@@ -6,6 +6,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card } from "@/components/ui/card";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
 import { toast } from "sonner";
 import {
   Shield,
@@ -29,6 +30,30 @@ function LoginPage() {
   const [signupName, setSignupName] = useState("");
   const [signupEmail, setSignupEmail] = useState("");
   const [signupPassword, setSignupPassword] = useState("");
+  const [forgotOpen, setForgotOpen] = useState(false);
+  const [forgotEmail, setForgotEmail] = useState("");
+  const [forgotLoading, setForgotLoading] = useState(false);
+
+  async function handleForgot(e: FormEvent) {
+    e.preventDefault();
+    const email = forgotEmail.trim();
+    if (!email) return toast.error("Informe seu e-mail.");
+    setForgotLoading(true);
+    const { error } = await supabase.auth.resetPasswordForEmail(email, {
+      redirectTo: `${window.location.origin}/reset-password`,
+    });
+    setForgotLoading(false);
+    if (error) {
+      toast.error("Não foi possível enviar", { description: error.message });
+      return;
+    }
+    toast.success("E-mail enviado!", {
+      description: "Se a conta existir, você receberá um link para redefinir a senha em instantes.",
+      duration: 7000,
+    });
+    setForgotOpen(false);
+    setForgotEmail("");
+  }
 
   async function handleLogin(e: FormEvent) {
     e.preventDefault();
@@ -197,7 +222,7 @@ function LoginPage() {
                       <button
                         type="button"
                         className="text-[11px] font-medium text-muted-foreground hover:text-primary transition-colors"
-                        onClick={() => toast.info("Solicite a redefinição ao administrador.")}
+                        onClick={() => setForgotOpen(true)}
                       >
                         Esqueci minha senha
                       </button>
@@ -329,6 +354,40 @@ function LoginPage() {
           </p>
         </div>
       </div>
+
+      <Dialog open={forgotOpen} onOpenChange={setForgotOpen}>
+        <DialogContent className="sm:max-w-[420px]">
+          <DialogHeader>
+            <DialogTitle>Recuperar senha</DialogTitle>
+            <DialogDescription>
+              Informe o e-mail da sua conta. Enviaremos um link para você criar uma nova senha.
+            </DialogDescription>
+          </DialogHeader>
+          <form onSubmit={handleForgot} className="space-y-4 pt-2">
+            <div className="space-y-1.5">
+              <Label htmlFor="forgot-email" className="text-xs font-semibold uppercase tracking-wider">E-mail</Label>
+              <div className="relative">
+                <Mail className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                <Input
+                  id="forgot-email"
+                  type="email"
+                  required
+                  value={forgotEmail}
+                  onChange={(e) => setForgotEmail(e.target.value)}
+                  placeholder="seu@email.com"
+                  className="h-11 pl-10"
+                />
+              </div>
+            </div>
+            <DialogFooter>
+              <Button type="button" variant="outline" onClick={() => setForgotOpen(false)}>Cancelar</Button>
+              <Button type="submit" disabled={forgotLoading} className="gradient-primary text-primary-foreground">
+                {forgotLoading ? "Enviando..." : "Enviar link"}
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
