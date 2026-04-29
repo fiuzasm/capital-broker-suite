@@ -23,6 +23,7 @@ import { computePreAnalysis, smartChecklist, matchBanks, type DocReq, type BankC
 import { SimulatorForm } from "@/components/SimulatorForm";
 import { cn } from "@/lib/utils";
 import JSZip from "jszip";
+import { LeadAuditTimeline } from "@/components/LeadAuditTimeline";
 
 // Classifica o doc em uma seção lógica para exibição/download organizado.
 const SECTIONS = ["Cliente", "Cônjuge", "Imóvel", "Empresa", "Outros"] as const;
@@ -325,6 +326,7 @@ function LeadDetail() {
           <TabsTrigger value="contacts">Contatos</TabsTrigger>
           <TabsTrigger value="tasks">Tarefas</TabsTrigger>
           <TabsTrigger value="simulation">Simulação</TabsTrigger>
+          <TabsTrigger value="history">Histórico</TabsTrigger>
         </TabsList>
 
         {/* === VISÃO GERAL === */}
@@ -664,6 +666,10 @@ function LeadDetail() {
               </div>
             )}
           </Card>
+        </TabsContent>
+
+        <TabsContent value="history">
+          <LeadAuditTimeline leadId={id} />
         </TabsContent>
 
         <TabsContent value="simulation">

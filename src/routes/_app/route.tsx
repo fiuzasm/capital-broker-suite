@@ -13,6 +13,10 @@ import { cn } from "@/lib/utils";
 import { BrandLogo } from "@/components/BrandLogo";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { NotificationBell } from "@/components/NotificationBell";
+import { ThemeToggle } from "@/components/ThemeToggle";
+import { CommandPalette } from "@/components/CommandPalette";
+import { OnboardingTour } from "@/components/OnboardingTour";
+import { Search } from "lucide-react";
 
 const SIDEBAR_STORAGE_KEY = "fc.sidebar.collapsed";
 
@@ -214,13 +218,39 @@ function AppLayout() {
 
         <main className="flex-1 overflow-auto scrollbar-refined flex flex-col">
           <div className="sticky top-0 z-30 h-12 bg-background/85 backdrop-blur border-b border-border flex items-center justify-end px-4 gap-1">
+            <CmdKHint />
+            <ThemeToggle />
             <NotificationBell />
           </div>
           <div className="flex-1">
             <Outlet />
           </div>
         </main>
+        <CommandPalette />
+        <OnboardingTour />
       </div>
     </TooltipProvider>
+  );
+}
+
+function CmdKHint() {
+  const isMac = typeof navigator !== "undefined" && /Mac|iPhone|iPad|iPod/.test(navigator.platform);
+  const trigger = () => {
+    const ev = new KeyboardEvent("keydown", { key: "k", metaKey: isMac, ctrlKey: !isMac, bubbles: true });
+    window.dispatchEvent(ev);
+  };
+  return (
+    <button
+      type="button"
+      onClick={trigger}
+      className="hidden md:inline-flex items-center gap-2 h-8 px-3 mr-1 rounded-md border border-border bg-background hover:bg-accent text-muted-foreground hover:text-foreground text-[12.5px] transition-colors"
+      aria-label="Buscar"
+    >
+      <Search className="h-3.5 w-3.5" strokeWidth={1.75} />
+      <span>Buscar</span>
+      <kbd className="ml-1 hidden lg:inline-flex h-5 items-center gap-0.5 rounded border border-border bg-muted px-1.5 font-mono text-[10px] text-muted-foreground">
+        {isMac ? "⌘" : "Ctrl"}K
+      </kbd>
+    </button>
   );
 }
