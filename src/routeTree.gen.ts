@@ -29,6 +29,8 @@ import { Route as AppBrokersRouteImport } from './routes/_app/brokers'
 import { Route as AppBanksRouteImport } from './routes/_app/banks'
 import { Route as AppLeadsIndexRouteImport } from './routes/_app/leads.index'
 import { Route as AppSettingsNotificationsRouteImport } from './routes/_app/settings.notifications'
+import { Route as AppSettingsAccountRouteImport } from './routes/_app/settings.account'
+import { Route as AppSettingsAccessLogsRouteImport } from './routes/_app/settings.access-logs'
 import { Route as AppLeadsIdRouteImport } from './routes/_app/leads.$id'
 
 const ResetPasswordRoute = ResetPasswordRouteImport.update({
@@ -131,6 +133,16 @@ const AppSettingsNotificationsRoute =
     path: '/notifications',
     getParentRoute: () => AppSettingsRoute,
   } as any)
+const AppSettingsAccountRoute = AppSettingsAccountRouteImport.update({
+  id: '/account',
+  path: '/account',
+  getParentRoute: () => AppSettingsRoute,
+} as any)
+const AppSettingsAccessLogsRoute = AppSettingsAccessLogsRouteImport.update({
+  id: '/access-logs',
+  path: '/access-logs',
+  getParentRoute: () => AppSettingsRoute,
+} as any)
 const AppLeadsIdRoute = AppLeadsIdRouteImport.update({
   id: '/$id',
   path: '/$id',
@@ -156,6 +168,8 @@ export interface FileRoutesByFullPath {
   '/team': typeof AppTeamRoute
   '/users': typeof AppUsersRoute
   '/leads/$id': typeof AppLeadsIdRoute
+  '/settings/access-logs': typeof AppSettingsAccessLogsRoute
+  '/settings/account': typeof AppSettingsAccountRoute
   '/settings/notifications': typeof AppSettingsNotificationsRoute
   '/leads/': typeof AppLeadsIndexRoute
 }
@@ -177,6 +191,8 @@ export interface FileRoutesByTo {
   '/team': typeof AppTeamRoute
   '/users': typeof AppUsersRoute
   '/leads/$id': typeof AppLeadsIdRoute
+  '/settings/access-logs': typeof AppSettingsAccessLogsRoute
+  '/settings/account': typeof AppSettingsAccountRoute
   '/settings/notifications': typeof AppSettingsNotificationsRoute
   '/leads': typeof AppLeadsIndexRoute
 }
@@ -201,6 +217,8 @@ export interface FileRoutesById {
   '/_app/team': typeof AppTeamRoute
   '/_app/users': typeof AppUsersRoute
   '/_app/leads/$id': typeof AppLeadsIdRoute
+  '/_app/settings/access-logs': typeof AppSettingsAccessLogsRoute
+  '/_app/settings/account': typeof AppSettingsAccountRoute
   '/_app/settings/notifications': typeof AppSettingsNotificationsRoute
   '/_app/leads/': typeof AppLeadsIndexRoute
 }
@@ -225,6 +243,8 @@ export interface FileRouteTypes {
     | '/team'
     | '/users'
     | '/leads/$id'
+    | '/settings/access-logs'
+    | '/settings/account'
     | '/settings/notifications'
     | '/leads/'
   fileRoutesByTo: FileRoutesByTo
@@ -246,6 +266,8 @@ export interface FileRouteTypes {
     | '/team'
     | '/users'
     | '/leads/$id'
+    | '/settings/access-logs'
+    | '/settings/account'
     | '/settings/notifications'
     | '/leads'
   id:
@@ -269,6 +291,8 @@ export interface FileRouteTypes {
     | '/_app/team'
     | '/_app/users'
     | '/_app/leads/$id'
+    | '/_app/settings/access-logs'
+    | '/_app/settings/account'
     | '/_app/settings/notifications'
     | '/_app/leads/'
   fileRoutesById: FileRoutesById
@@ -423,6 +447,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppSettingsNotificationsRouteImport
       parentRoute: typeof AppSettingsRoute
     }
+    '/_app/settings/account': {
+      id: '/_app/settings/account'
+      path: '/account'
+      fullPath: '/settings/account'
+      preLoaderRoute: typeof AppSettingsAccountRouteImport
+      parentRoute: typeof AppSettingsRoute
+    }
+    '/_app/settings/access-logs': {
+      id: '/_app/settings/access-logs'
+      path: '/access-logs'
+      fullPath: '/settings/access-logs'
+      preLoaderRoute: typeof AppSettingsAccessLogsRouteImport
+      parentRoute: typeof AppSettingsRoute
+    }
     '/_app/leads/$id': {
       id: '/_app/leads/$id'
       path: '/$id'
@@ -448,10 +486,14 @@ const AppLeadsRouteWithChildren = AppLeadsRoute._addFileChildren(
 )
 
 interface AppSettingsRouteChildren {
+  AppSettingsAccessLogsRoute: typeof AppSettingsAccessLogsRoute
+  AppSettingsAccountRoute: typeof AppSettingsAccountRoute
   AppSettingsNotificationsRoute: typeof AppSettingsNotificationsRoute
 }
 
 const AppSettingsRouteChildren: AppSettingsRouteChildren = {
+  AppSettingsAccessLogsRoute: AppSettingsAccessLogsRoute,
+  AppSettingsAccountRoute: AppSettingsAccountRoute,
   AppSettingsNotificationsRoute: AppSettingsNotificationsRoute,
 }
 

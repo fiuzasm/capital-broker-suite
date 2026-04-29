@@ -28,8 +28,8 @@ export function AccessLogger() {
       const ua = typeof navigator !== "undefined" ? navigator.userAgent : null;
       await supabase.rpc("log_access_event", {
         _event_type: "login",
-        _ip: ip,
-        _ua: ua,
+        _ip: ip ?? undefined,
+        _ua: ua ?? undefined,
         _metadata: {},
       });
       if (typeof window !== "undefined") window.sessionStorage.setItem(key, "1");

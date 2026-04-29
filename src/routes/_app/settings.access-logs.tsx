@@ -70,7 +70,7 @@ function AccessLogsPage() {
 
   async function reviewRequest(id: string, action: "approve" | "reject") {
     const fn = action === "approve" ? "admin_approve_deletion" : "admin_reject_deletion";
-    const { error } = await supabase.rpc(fn, { _request_id: id, _notes: null });
+    const { error } = await supabase.rpc(fn, { _request_id: id, _notes: undefined });
     if (error) return toast.error("Falha", { description: error.message });
     toast.success(action === "approve" ? "Exclusão aprovada e executada" : "Solicitação rejeitada");
     load();
@@ -98,7 +98,6 @@ function AccessLogsPage() {
       <PageHeader
         title="Auditoria & LGPD"
         description="Logs de acesso, ações sensíveis e solicitações de exclusão de dados (LGPD)."
-        icon={ShieldCheck}
       />
 
       <Tabs defaultValue="logs">

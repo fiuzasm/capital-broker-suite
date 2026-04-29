@@ -109,7 +109,7 @@ function AccountSettings() {
       return;
     }
     setBusy(true);
-    const { error } = await supabase.rpc("request_account_deletion", { _reason: delReason || null });
+    const { error } = await supabase.rpc("request_account_deletion", { _reason: delReason || undefined });
     setBusy(false);
     if (error) {
       toast.error("Não foi possível solicitar", { description: error.message });
