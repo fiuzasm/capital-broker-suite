@@ -212,8 +212,13 @@ function AppLayout() {
           </div>
         </aside>
 
-        <main className="flex-1 overflow-auto scrollbar-refined">
-          <Outlet />
+        <main className="flex-1 overflow-auto scrollbar-refined flex flex-col">
+          <div className="sticky top-0 z-30 h-12 bg-background/85 backdrop-blur border-b border-border flex items-center justify-end px-4 gap-1">
+            <NotificationBell />
+          </div>
+          <div className="flex-1">
+            <Outlet />
+          </div>
         </main>
       </div>
     </TooltipProvider>
