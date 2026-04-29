@@ -131,6 +131,7 @@ function AppLayout() {
               {NAV.filter((i) => {
                 if (i.adminOnly) return role === "admin";
                 if (i.admin) return isAdminOrManager;
+                if (i.brokerOnly) return role === "corretor";
                 return true;
               }).map((item) => {
                 const active = pathname === item.to || pathname.startsWith(item.to + "/");
