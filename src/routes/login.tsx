@@ -142,7 +142,7 @@ function LoginPage() {
         <div className="absolute -bottom-32 -right-20 h-[22rem] w-[22rem] rounded-full bg-gold/8 blur-3xl" aria-hidden />
 
         <div className="relative z-10 flex flex-col justify-between p-12 xl:p-16 text-foreground w-full">
-          <BrandLogo variant="dark" className="h-6 animate-float-up" />
+          <BrandLogo variant="auto" className="h-6 animate-float-up" />
 
           <div className="space-y-6 max-w-lg animate-float-up">
             <h1 className="text-[44px] xl:text-[52px] leading-[1.05] font-semibold tracking-[-0.03em] text-balance text-foreground">
@@ -174,7 +174,7 @@ function LoginPage() {
 
         <div className="w-full max-w-[420px] relative">
           <div className="lg:hidden flex justify-center mb-8">
-            <BrandLogo variant="dark" className="h-6" />
+            <BrandLogo variant="auto" className="h-6" />
           </div>
 
           <Card className="relative p-8 sm:p-10 shadow-lift border-border/60 ribbon-gold animate-float-up overflow-hidden bg-card/95 backdrop-blur">

@@ -6,10 +6,15 @@ import { cn } from "@/lib/utils";
  * O arquivo é preto sobre transparente — em fundos escuros usar variant="light" (inverte).
  */
 export function BrandLogo({
-  variant = "dark",
+  variant = "auto",
   className,
 }: {
-  variant?: "dark" | "light";
+  /**
+   * - "auto" (padrão): preta em tema claro, branca em tema escuro.
+   * - "dark": sempre preta (para fundos claros).
+   * - "light": sempre branca (para fundos escuros).
+   */
+  variant?: "dark" | "light" | "auto";
   className?: string;
 }) {
   return (
@@ -19,7 +24,8 @@ export function BrandLogo({
       draggable={false}
       className={cn(
         "h-8 w-auto select-none object-contain",
-        variant === "light" && "invert brightness-0 [filter:brightness(0)_invert(1)]",
+        variant === "light" && "[filter:brightness(0)_invert(1)]",
+        variant === "auto" && "dark:[filter:brightness(0)_invert(1)]",
         className,
       )}
     />
