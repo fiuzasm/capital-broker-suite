@@ -29,6 +29,30 @@ function LoginPage() {
   const [signupName, setSignupName] = useState("");
   const [signupEmail, setSignupEmail] = useState("");
   const [signupPassword, setSignupPassword] = useState("");
+  const [forgotOpen, setForgotOpen] = useState(false);
+  const [forgotEmail, setForgotEmail] = useState("");
+  const [forgotLoading, setForgotLoading] = useState(false);
+
+  async function handleForgot(e: FormEvent) {
+    e.preventDefault();
+    const email = forgotEmail.trim();
+    if (!email) return toast.error("Informe seu e-mail.");
+    setForgotLoading(true);
+    const { error } = await supabase.auth.resetPasswordForEmail(email, {
+      redirectTo: `${window.location.origin}/reset-password`,
+    });
+    setForgotLoading(false);
+    if (error) {
+      toast.error("Não foi possível enviar", { description: error.message });
+      return;
+    }
+    toast.success("E-mail enviado!", {
+      description: "Se a conta existir, você receberá um link para redefinir a senha em instantes.",
+      duration: 7000,
+    });
+    setForgotOpen(false);
+    setForgotEmail("");
+  }
 
   async function handleLogin(e: FormEvent) {
     e.preventDefault();
