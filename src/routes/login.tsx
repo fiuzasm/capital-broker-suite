@@ -348,9 +348,9 @@ function LoginPage() {
           </Card>
 
           <p className="text-xs text-center text-muted-foreground mt-6 flex items-center justify-center gap-3">
-            <Link to="/" className="inline-flex items-center gap-1 hover:text-primary transition-colors">
+            <a href="https://ferreiracostacapital.com" className="inline-flex items-center gap-1 hover:text-primary transition-colors">
               ← Voltar para o site
-            </Link>
+            </a>
             <span aria-hidden>·</span>
             <Link to="/privacidade" className="hover:text-primary transition-colors">
               Política de Privacidade
