@@ -6,6 +6,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { AdminStepUp, useAdminAuthorization } from "@/components/AdminStepUp";
 import { PageHeader } from "@/components/PageHeader";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -50,6 +51,7 @@ const EVENT_LABELS: Record<string, { label: string; icon: any; color: string }> 
 
 function AccessLogsPage() {
   const { role } = useAuth();
+  const authorization = useAdminAuthorization();
   const [logs, setLogs] = useState<LogRow[]>([]);
   const [requests, setRequests] = useState<DeletionRow[]>([]);
   const [loading, setLoading] = useState(true);
@@ -66,7 +68,7 @@ function AccessLogsPage() {
     setLoading(false);
   }
 
-  useEffect(() => { load(); }, []);
+  useEffect(() => { if (authorization.data === true) void load(); }, [authorization.data]);
 
   async function reviewRequest(id: string, action: "approve" | "reject") {
     const fn = action === "approve" ? "admin_approve_deletion" : "admin_reject_deletion";
@@ -82,6 +84,13 @@ function AccessLogsPage() {
         <Card><CardContent className="p-6 text-sm text-muted-foreground">Acesso restrito a administradores.</CardContent></Card>
       </div>
     );
+  }
+
+  if (authorization.isPending || authorization.isError) {
+    return <p role="status" className="p-6">Aguardando confirmação do acesso administrativo.</p>;
+  }
+  if (!authorization.data) {
+    return <div className="p-6"><AdminStepUp onVerified={() => void authorization.refetch()} /></div>;
   }
 
   const filtered = logs.filter((l) => {

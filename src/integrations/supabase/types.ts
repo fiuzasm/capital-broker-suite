@@ -1040,6 +1040,13 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      admin_can_manage_users: { Args: never; Returns: boolean }
+      is_operational_user: { Args: never; Returns: boolean }
+      list_lead_assignment_brokers: { Args: never; Returns: { id: string; full_name: string; is_owned: boolean }[] }
+      register_lead_document_version: {
+        Args: { _lead_id: string; _doc_name: string; _file_path: string; _original_filename: string; _size_bytes: number; _mime_type?: string }
+        Returns: string
+      }
       admin_approve_deletion: {
         Args: { _notes?: string; _request_id: string }
         Returns: undefined

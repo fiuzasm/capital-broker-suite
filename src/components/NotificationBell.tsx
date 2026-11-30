@@ -30,7 +30,10 @@ export function NotificationBell() {
   const [open, setOpen] = useState(false);
 
   const load = useCallback(async () => {
-    if (!user) return;
+    if (!user) {
+      setItems([]);
+      return;
+    }
     const { data } = await supabase
       .from("notifications")
       .select("*")
@@ -49,7 +52,11 @@ export function NotificationBell() {
       .channel(`notif-${user.id}`)
       .on(
         "postgres_changes",
-        { event: "*", schema: "public", table: "notifications", filter: `user_id=eq.${user.id}` },
+        { event: "INSERT", schema: "public", table: "notifications", filter: `user_id=eq.${user.id}` },
+        () => load(),
+      )
+      .on("postgres_changes",
+        { event: "UPDATE", schema: "public", table: "notifications", filter: `user_id=eq.${user.id}` },
         () => load(),
       )
       .subscribe();
@@ -75,6 +82,7 @@ export function NotificationBell() {
 
   const remove = async (id: string) => {
     await supabase.from("notifications").delete().eq("id", id);
+    await load();
   };
 
   const handleClick = async (n: Notification) => {
@@ -86,7 +94,10 @@ export function NotificationBell() {
   };
 
   return (
-    <Popover open={open} onOpenChange={setOpen}>
+    <Popover open={open} onOpenChange={(next) => {
+      setOpen(next);
+      if (next) void load();
+    }}>
       <PopoverTrigger asChild>
         <Button
           variant="ghost"

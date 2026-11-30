@@ -39,7 +39,7 @@ function TeamPage() {
       if (error) throw error;
       return data as { members: Member[]; broker: { id: string; full_name: string; email: string } };
     },
-    enabled: role === "corretor" || role === "admin" || role === "gerente",
+    enabled: role === "corretor",
   });
 
   if (loading) return <PageContainer><div className="text-center py-20 text-muted-foreground">Carregando...</div></PageContainer>;
@@ -55,7 +55,7 @@ function TeamPage() {
     });
     setSubmitting(false);
     if (error) return toast.error(error.message);
-    toast.success("Funcionário convidado. O acesso ficará pendente até a aprovação do administrador.");
+    toast.success("Vínculo registrado. O acesso depende da aprovação da conta.");
     setEmail("");
     setName("");
     qc.invalidateQueries({ queryKey: ["broker-team"] });
@@ -97,7 +97,7 @@ function TeamPage() {
           </Button>
         </div>
         <p className="text-[11px] text-muted-foreground mt-3">
-          O funcionário recebe um e-mail para definir a senha. O acesso só é liberado após a aprovação do administrador.
+          Para o primeiro acesso, oriente o funcionário a usar a recuperação de senha. O acesso à equipe depende da aprovação da conta.
         </p>
       </Card>
 

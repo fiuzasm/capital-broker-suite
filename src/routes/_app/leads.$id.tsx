@@ -142,22 +142,21 @@ function LeadDetail() {
   const sanitize = (n: string) => n.replace(/[^\w.\-]+/g, "_");
   async function uploadFile(file: File, docName: string) {
     const path = `${id}/${Date.now()}-${sanitize(file.name)}`;
-    const { error: upErr } = await supabase.storage.from("lead-documents").upload(path, file, { cacheControl: "3600", upsert: false });
+    const { error: upErr } = await supabase.storage.from("lead-documents").upload(path, file, { cacheControl: "0", upsert: false });
     if (upErr) { toast.error(upErr.message); return null; }
-    const { data: existing } = await supabase.from("document_versions")
-      .select("version").eq("lead_id", id).eq("doc_name", docName).order("version", { ascending: false }).limit(1);
-    const nextVersion = (existing?.[0]?.version ?? 0) + 1;
-    if (nextVersion > 1) {
-      await supabase.from("document_versions").update({ is_current: false })
-        .eq("lead_id", id).eq("doc_name", docName).eq("is_current", true);
+    const { data: versionId, error: registrationError } = await supabase.rpc("register_lead_document_version", {
+      _lead_id: id,
+      _doc_name: docName,
+      _file_path: path,
+      _original_filename: file.name,
+      _size_bytes: file.size,
+      _mime_type: file.type || undefined,
+    });
+    if (registrationError) {
+      toast.error("Não foi possível confirmar o registro do arquivo");
+      return null;
     }
-    const { data: inserted, error: insErr } = await supabase.from("document_versions").insert({
-      lead_id: id, doc_name: docName, file_path: path, original_filename: file.name,
-      version: nextVersion, size_bytes: file.size, mime_type: file.type || null,
-      is_current: true, uploaded_by: user?.id ?? null,
-    }).select().single();
-    if (insErr) { await supabase.storage.from("lead-documents").remove([path]); toast.error(insErr.message); return null; }
-    return inserted;
+    return versionId;
   }
 
   const handleNewUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -192,10 +191,14 @@ function LeadDetail() {
   };
 
   const handleDownload = async (v: DocVersion) => {
-    const { data, error } = await supabase.storage.from("lead-documents")
-      .createSignedUrl(v.file_path, 60, { download: v.original_filename });
-    if (error || !data) return toast.error("Erro ao gerar link");
-    window.open(data.signedUrl, "_blank");
+    const { data, error } = await supabase.storage.from("lead-documents").download(v.file_path);
+    if (error || !data) return toast.error("Não foi possível baixar o documento");
+    const url = URL.createObjectURL(data);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = v.original_filename;
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1_000);
   };
 
   // Baixa um conjunto de documentos como ZIP organizado por seção (ou da seção informada)
@@ -207,12 +210,8 @@ function LeadDetail() {
       let ok = 0;
       for (const g of items) {
         const v = g.current;
-        const { data, error } = await supabase.storage.from("lead-documents")
-          .createSignedUrl(v.file_path, 120);
-        if (error || !data) continue;
-        const res = await fetch(data.signedUrl);
-        if (!res.ok) continue;
-        const blob = await res.blob();
+        const { data: blob, error } = await supabase.storage.from("lead-documents").download(v.file_path);
+        if (error || !blob) continue;
         const ext = v.original_filename.includes(".") ? v.original_filename.split(".").pop() : "bin";
         const safeName = g.doc_name.replace(/[^\w\-\sÀ-ÿ]+/g, "_").trim();
         if (opts.flat) {
@@ -255,7 +254,8 @@ function LeadDetail() {
   const handleDeleteGroup = async (group: DocGroup) => {
     if (!confirm(`Remover "${group.doc_name}" e TODAS as versões?`)) return;
     const all = [group.current, ...group.history];
-    await supabase.storage.from("lead-documents").remove(all.map((v) => v.file_path));
+    const { error: storageError } = await supabase.storage.from("lead-documents").remove(all.map((v) => v.file_path));
+    if (storageError) return toast.error("Não foi possível remover os arquivos");
     const { error } = await supabase.from("document_versions").delete().in("id", all.map((v) => v.id));
     if (error) return toast.error(error.message);
     toast.success("Documento removido");
@@ -275,18 +275,20 @@ function LeadDetail() {
   }
 
   // Gera defesa comercial via IA
-  async function generateDefense(bankName?: string) {
+  async function generateDefense(bankId?: string) {
     if (!lead) return;
     setGeneratingDefense(true);
     try {
-      const payload = { lead: { ...lead, ltv: analysis?.ltv, internal_score: analysis?.score }, bank: bankName };
+      const payload = { lead_id: lead.id, ...(bankId ? { bank_id: bankId } : {}) };
       const { data, error } = await supabase.functions.invoke("commercial-defense", { body: payload });
       if (error) throw error;
       if ((data as any)?.error) throw new Error((data as any).error);
-      const defense = (data as any).defense;
-      await supabase.from("leads").update({
+      const defense = data?.defense;
+      if (typeof defense !== "string") throw new Error("Defesa indisponível");
+      const { error: saveError } = await supabase.from("leads").update({
         commercial_defense: defense, commercial_defense_generated_at: new Date().toISOString(),
       }).eq("id", id);
+      if (saveError) throw saveError;
       toast.success("Defesa comercial gerada");
       qc.invalidateQueries({ queryKey: ["lead-detail", id] });
     } catch (e: any) {
@@ -590,7 +592,7 @@ function LeadDetail() {
                     </div>
                     <div className="text-right">
                       <div className={cn("text-2xl font-bold", m.score >= 80 ? "text-green-600" : m.score >= 50 ? "text-amber-600" : "text-destructive")}>{m.score}%</div>
-                      <Button size="sm" variant="outline" className="mt-1" onClick={() => generateDefense(m.bank.name)} disabled={generatingDefense}>
+                      <Button size="sm" variant="outline" className="mt-1" onClick={() => generateDefense(m.bank.id)} disabled={generatingDefense}>
                         <Sparkles className="h-3 w-3 mr-1" />Defesa para este
                       </Button>
                     </div>

@@ -75,7 +75,6 @@ function LoginPage() {
         setLoading(false);
         return;
       }
-      // Verifica aprovação (não bloqueia em caso de erro de rede)
       const { data: profile } = await supabase
         .from("profiles")
         .select("approval_status")
@@ -97,12 +96,19 @@ function LoginPage() {
         setLoading(false);
         return;
       }
+      const { data: active, error: accessError } = await supabase.rpc("is_operational_user");
+      if (!profile || accessError || active !== true) {
+        await supabase.auth.signOut();
+        toast.error("Não foi possível confirmar seu acesso. Tente novamente ou fale com um administrador.");
+        setLoading(false);
+        return;
+      }
       toast.success("Bem-vindo de volta!");
       // Hard redirect garante que o guard rode com a sessão já persistida
       window.location.href = "/dashboard";
-    } catch (err) {
-      console.error("[login] erro inesperado", err);
-      toast.error("Erro inesperado", { description: String(err) });
+    } catch {
+      await supabase.auth.signOut();
+      toast.error("Não foi possível entrar. Tente novamente.");
       setLoading(false);
     }
   }

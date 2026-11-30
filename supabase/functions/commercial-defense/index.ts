@@ -1,89 +1,59 @@
-// Gera defesa comercial via Lovable AI Gateway
-const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
-};
+import { z } from "npm:zod@3.25.76";
+import { requestCommercialDefense } from "./gateway.ts";
+import { checkDatabaseError, endpoint, HttpError } from "../_shared/http.ts";
 
-Deno.serve(async (req) => {
-  if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
+const input = z
+  .object({
+    lead_id: z.string().uuid(),
+    bank_id: z.string().uuid().optional(),
+  })
+  .strict();
 
-  try {
-    const { lead, bank } = await req.json();
-    if (!lead) {
-      return new Response(JSON.stringify({ error: "Lead ausente" }), {
-        status: 400,
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
-      });
+Deno.serve(
+  endpoint(input, async (body, { userClient }) => {
+    const { data: lead, error } = await userClient
+      .from("leads")
+      .select("client_type,property_paid_off,property_value,desired_credit,operation_type,origin")
+      .eq("id", body.lead_id)
+      .maybeSingle();
+    checkDatabaseError(error);
+    if (!lead) throw new HttpError(404, "Operação indisponível");
+    if (!["cgi", "home_equity"].includes(lead.operation_type ?? "")) {
+      throw new HttpError(
+        400,
+        "A defesa comercial está disponível para crédito com garantia de imóvel",
+      );
+    }
+    if (/\bfcc[\s_-]*imob\b/i.test(lead.origin ?? "")) {
+      throw new HttpError(403, "A defesa comercial está indisponível para esta origem");
     }
 
+    if (body.bank_id) {
+      const { data: bank, error: bankError } = await userClient
+        .from("banks")
+        .select("id")
+        .eq("id", body.bank_id)
+        .maybeSingle();
+      checkDatabaseError(bankError);
+      if (!bank) throw new HttpError(404, "Instituição indisponível");
+    }
     const apiKey = Deno.env.get("LOVABLE_API_KEY");
-    if (!apiKey) throw new Error("LOVABLE_API_KEY não configurada");
+    if (!apiKey) throw new HttpError(503, "A defesa comercial está temporariamente indisponível");
 
-    const fmt = (v: number | null | undefined) =>
-      v != null
-        ? new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" }).format(Number(v))
-        : "—";
-
-    const ctx = `
-DADOS DA OPERAÇÃO (Crédito com Garantia de Imóvel):
-- Cliente: ${lead.client_name} (${lead.client_type})
-- Cidade: ${lead.city ?? "—"}
-- Estado civil: ${lead.marital_status ?? "—"}
-- Renda mensal: ${fmt(lead.monthly_income)}
-- Tipo de imóvel: ${lead.property_type ?? "—"}
-- Imóvel ${lead.property_paid_off ? "QUITADO" : "ALIENADO"}
-- Valor do imóvel: ${fmt(lead.property_value)}
-- Crédito solicitado: ${fmt(lead.desired_credit)}
-- LTV calculado: ${lead.ltv ?? "—"}%
-- Finalidade do crédito: ${lead.credit_purpose ?? "—"}
-- Tipo de operação: ${lead.operation_type ?? "—"}
-- Score interno: ${lead.internal_score ?? "—"}/100
-${bank ? `- Banco alvo: ${bank}` : ""}
-`.trim();
-
-    const resp = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
-      method: "POST",
-      headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
-      body: JSON.stringify({
-        model: "google/gemini-2.5-flash",
-        messages: [
-          {
-            role: "system",
-            content:
-              "Você é um analista comercial sênior da Ferreira Costa Capital, especializado em CGI (Crédito com Garantia de Imóvel). Escreva uma DEFESA COMERCIAL profissional, persuasiva e objetiva (máx 350 palavras) para apresentar a operação ao banco parceiro. Estruture em: 1) Apresentação do cliente; 2) Capacidade de pagamento; 3) Garantia oferecida; 4) Pontos fortes e mitigantes de risco; 5) Conclusão recomendando aprovação. Use linguagem formal bancária. NUNCA invente dados não fornecidos.",
-          },
-          { role: "user", content: ctx },
-        ],
-      }),
+    const { error: auditError } = await userClient.rpc("log_commercial_defense_request", {
+      _lead_id: body.lead_id,
     });
+    checkDatabaseError(auditError);
 
-    if (resp.status === 429) {
-      return new Response(JSON.stringify({ error: "Limite de requisições atingido. Tente em instantes." }), {
-        status: 429, headers: { ...corsHeaders, "Content-Type": "application/json" },
-      });
+    const response = await requestCommercialDefense(lead, apiKey);
+    if (response.status === 429)
+      throw new HttpError(429, "Limite de requisições atingido. Tente em instantes.");
+    if (!response.ok) throw new HttpError(502, "Não foi possível gerar a defesa");
+    const result = await response.json();
+    const defense = result.choices?.[0]?.message?.content;
+    if (typeof defense !== "string" || !defense.trim() || defense.length > 12_000) {
+      throw new HttpError(502, "Resposta indisponível");
     }
-    if (resp.status === 402) {
-      return new Response(JSON.stringify({ error: "Créditos de IA esgotados no workspace." }), {
-        status: 402, headers: { ...corsHeaders, "Content-Type": "application/json" },
-      });
-    }
-    if (!resp.ok) {
-      const t = await resp.text();
-      console.error("AI error:", resp.status, t);
-      return new Response(JSON.stringify({ error: "Erro ao gerar defesa" }), {
-        status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" },
-      });
-    }
-
-    const json = await resp.json();
-    const text = json.choices?.[0]?.message?.content ?? "";
-    return new Response(JSON.stringify({ defense: text }), {
-      headers: { ...corsHeaders, "Content-Type": "application/json" },
-    });
-  } catch (e) {
-    console.error(e);
-    return new Response(JSON.stringify({ error: "Erro interno" }), {
-      status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" },
-    });
-  }
-});
+    return { defense };
+  }),
+);

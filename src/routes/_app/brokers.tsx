@@ -57,13 +57,14 @@ function BrokersPage() {
       toast.error("Nome e e-mail são obrigatórios");
       return;
     }
-    if (editing.id) {
-      const { id, ...rest } = editing;
-      const { error } = await supabase.from("brokers").update(rest).eq("id", id);
+    const { id, full_name, email, phone, city, status, commission_percent } = editing;
+    const fields = { full_name, email, phone, city, status, commission_percent };
+    if (id) {
+      const { error } = await supabase.from("brokers").update(fields).eq("id", id);
       if (error) return toast.error(error.message);
       toast.success("Corretor atualizado");
     } else {
-      const { error } = await supabase.from("brokers").insert(editing);
+      const { error } = await supabase.from("brokers").insert(fields);
       if (error) return toast.error(error.message);
       toast.success("Corretor criado");
     }
