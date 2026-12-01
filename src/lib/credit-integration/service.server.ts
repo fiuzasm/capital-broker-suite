@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { z } from "zod";
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
@@ -64,7 +65,9 @@ export async function financeRequest(req: Request) {
       const value = await financeRpc("credit_finance_receive", {
         p_issuer: config.issuer,
         p_body: parsed.data,
-        p_hash: verified.hash,
+        // The signature covers wire bytes. The inbox compares the validated event in
+        // schema order, so serializing it again preserves its idempotent identity.
+        p_hash: createHash("sha256").update(JSON.stringify(parsed.data)).digest("hex"),
       });
       return response(value, value?.error === "conflict" ? 409 : 200);
     }
