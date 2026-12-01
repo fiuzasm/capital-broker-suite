@@ -1,0 +1,371 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "oneOf": [
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "schema_version": {
+          "const": "1.0"
+        },
+        "event_id": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^[a-f0-9]{8}-[a-f0-9]{4}-[1-8][a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$"
+        },
+        "activation_id": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^[a-f0-9]{8}-[a-f0-9]{4}-[1-8][a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$"
+        },
+        "source": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "system": {
+              "const": "fcc_imob"
+            },
+            "organization_id": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^[a-f0-9]{8}-[a-f0-9]{4}-[1-8][a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$"
+            },
+            "subscription_id": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^[a-f0-9]{8}-[a-f0-9]{4}-[1-8][a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$"
+            },
+            "responsible_id": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^[a-f0-9]{8}-[a-f0-9]{4}-[1-8][a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$"
+            }
+          },
+          "required": [
+            "system",
+            "organization_id",
+            "subscription_id",
+            "responsible_id"
+          ]
+        },
+        "sharing": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "purpose": {
+              "const": "subscriber_commercial_outreach"
+            },
+            "notice_version": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 48,
+              "pattern": "^[a-z0-9._-]+$"
+            },
+            "evidence_id": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^[a-f0-9]{8}-[a-f0-9]{4}-[1-8][a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$"
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 2147483647
+            }
+          },
+          "required": [
+            "purpose",
+            "notice_version",
+            "evidence_id",
+            "revision"
+          ]
+        },
+        "type": {
+          "const": "subscriber.activated.v1"
+        },
+        "activated_at": {
+          "type": "string",
+          "format": "date-time",
+          "pattern": "Z$"
+        },
+        "subscriber_kind": {
+          "enum": [
+            "individual",
+            "agency"
+          ]
+        },
+        "organization": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "display_name": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 120
+            },
+            "city": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 80
+            },
+            "state": {
+              "type": "string",
+              "pattern": "^[A-Z]{2}$"
+            }
+          },
+          "required": [
+            "display_name"
+          ]
+        },
+        "contact": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "display_name": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 160
+            },
+            "allowed_channels": {
+              "type": "array",
+              "uniqueItems": true,
+              "items": {
+                "enum": [
+                  "email",
+                  "phone",
+                  "whatsapp"
+                ]
+              },
+              "minItems": 1
+            },
+            "email": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 254,
+              "format": "email"
+            },
+            "phone": {
+              "type": "string",
+              "pattern": "^\\+[1-9][0-9]{7,14}$"
+            }
+          },
+          "required": [
+            "display_name",
+            "allowed_channels"
+          ],
+          "allOf": [
+            {
+              "if": {
+                "properties": {
+                  "allowed_channels": {
+                    "contains": {
+                      "enum": [
+                        "email"
+                      ]
+                    }
+                  }
+                }
+              },
+              "then": {
+                "required": [
+                  "email"
+                ]
+              },
+              "else": {
+                "not": {
+                  "required": [
+                    "email"
+                  ]
+                }
+              }
+            },
+            {
+              "if": {
+                "properties": {
+                  "allowed_channels": {
+                    "contains": {
+                      "enum": [
+                        "phone",
+                        "whatsapp"
+                      ]
+                    }
+                  }
+                }
+              },
+              "then": {
+                "required": [
+                  "phone"
+                ]
+              },
+              "else": {
+                "not": {
+                  "required": [
+                    "phone"
+                  ]
+                }
+              }
+            }
+          ]
+        }
+      },
+      "required": [
+        "schema_version",
+        "event_id",
+        "activation_id",
+        "source",
+        "sharing",
+        "type",
+        "activated_at",
+        "subscriber_kind",
+        "contact"
+      ],
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "subscriber_kind": {
+                "const": "agency"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "organization"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "schema_version": {
+          "const": "1.0"
+        },
+        "event_id": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^[a-f0-9]{8}-[a-f0-9]{4}-[1-8][a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$"
+        },
+        "activation_id": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^[a-f0-9]{8}-[a-f0-9]{4}-[1-8][a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$"
+        },
+        "source": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "system": {
+              "const": "fcc_imob"
+            },
+            "organization_id": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^[a-f0-9]{8}-[a-f0-9]{4}-[1-8][a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$"
+            },
+            "subscription_id": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^[a-f0-9]{8}-[a-f0-9]{4}-[1-8][a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$"
+            },
+            "responsible_id": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^[a-f0-9]{8}-[a-f0-9]{4}-[1-8][a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$"
+            }
+          },
+          "required": [
+            "system",
+            "organization_id",
+            "subscription_id",
+            "responsible_id"
+          ]
+        },
+        "sharing": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "purpose": {
+              "const": "subscriber_commercial_outreach"
+            },
+            "notice_version": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 48,
+              "pattern": "^[a-z0-9._-]+$"
+            },
+            "evidence_id": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^[a-f0-9]{8}-[a-f0-9]{4}-[1-8][a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$"
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 2147483647
+            }
+          },
+          "required": [
+            "purpose",
+            "notice_version",
+            "evidence_id",
+            "revision"
+          ]
+        },
+        "type": {
+          "const": "subscriber.contact_policy.changed.v1"
+        },
+        "allowed_channels": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "enum": [
+              "email",
+              "phone",
+              "whatsapp"
+            ]
+          }
+        },
+        "suppressed": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "schema_version",
+        "event_id",
+        "activation_id",
+        "source",
+        "sharing",
+        "type",
+        "allowed_channels",
+        "suppressed"
+      ],
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "suppressed": {
+                "const": true
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "allowed_channels": {
+                "maxItems": 0
+              }
+            }
+          },
+          "else": {
+            "properties": {
+              "allowed_channels": {
+                "minItems": 1
+              }
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -25,6 +25,7 @@ import { Route as AppLeadsRouteImport } from './routes/_app/leads'
 import { Route as AppFunnelRouteImport } from './routes/_app/funnel'
 import { Route as AppDashboardRouteImport } from './routes/_app/dashboard'
 import { Route as AppCommissionsRouteImport } from './routes/_app/commissions'
+import { Route as AppCommercialLeadsRouteImport } from './routes/_app/commercial-leads'
 import { Route as AppBrokersRouteImport } from './routes/_app/brokers'
 import { Route as AppBanksRouteImport } from './routes/_app/banks'
 import { Route as AppLeadsIndexRouteImport } from './routes/_app/leads.index'
@@ -112,6 +113,11 @@ const AppCommissionsRoute = AppCommissionsRouteImport.update({
   path: '/commissions',
   getParentRoute: () => AppRouteRoute,
 } as any)
+const AppCommercialLeadsRoute = AppCommercialLeadsRouteImport.update({
+  id: '/commercial-leads',
+  path: '/commercial-leads',
+  getParentRoute: () => AppRouteRoute,
+} as any)
 const AppBrokersRoute = AppBrokersRouteImport.update({
   id: '/brokers',
   path: '/brokers',
@@ -156,6 +162,7 @@ export interface FileRoutesByFullPath {
   '/reset-password': typeof ResetPasswordRoute
   '/banks': typeof AppBanksRoute
   '/brokers': typeof AppBrokersRoute
+  '/commercial-leads': typeof AppCommercialLeadsRoute
   '/commissions': typeof AppCommissionsRoute
   '/dashboard': typeof AppDashboardRoute
   '/funnel': typeof AppFunnelRoute
@@ -180,6 +187,7 @@ export interface FileRoutesByTo {
   '/reset-password': typeof ResetPasswordRoute
   '/banks': typeof AppBanksRoute
   '/brokers': typeof AppBrokersRoute
+  '/commercial-leads': typeof AppCommercialLeadsRoute
   '/commissions': typeof AppCommissionsRoute
   '/dashboard': typeof AppDashboardRoute
   '/funnel': typeof AppFunnelRoute
@@ -205,6 +213,7 @@ export interface FileRoutesById {
   '/reset-password': typeof ResetPasswordRoute
   '/_app/banks': typeof AppBanksRoute
   '/_app/brokers': typeof AppBrokersRoute
+  '/_app/commercial-leads': typeof AppCommercialLeadsRoute
   '/_app/commissions': typeof AppCommissionsRoute
   '/_app/dashboard': typeof AppDashboardRoute
   '/_app/funnel': typeof AppFunnelRoute
@@ -231,6 +240,7 @@ export interface FileRouteTypes {
     | '/reset-password'
     | '/banks'
     | '/brokers'
+    | '/commercial-leads'
     | '/commissions'
     | '/dashboard'
     | '/funnel'
@@ -255,6 +265,7 @@ export interface FileRouteTypes {
     | '/reset-password'
     | '/banks'
     | '/brokers'
+    | '/commercial-leads'
     | '/commissions'
     | '/dashboard'
     | '/funnel'
@@ -279,6 +290,7 @@ export interface FileRouteTypes {
     | '/reset-password'
     | '/_app/banks'
     | '/_app/brokers'
+    | '/_app/commercial-leads'
     | '/_app/commissions'
     | '/_app/dashboard'
     | '/_app/funnel'
@@ -419,6 +431,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppCommissionsRouteImport
       parentRoute: typeof AppRouteRoute
     }
+    '/_app/commercial-leads': {
+      id: '/_app/commercial-leads'
+      path: '/commercial-leads'
+      fullPath: '/commercial-leads'
+      preLoaderRoute: typeof AppCommercialLeadsRouteImport
+      parentRoute: typeof AppRouteRoute
+    }
     '/_app/brokers': {
       id: '/_app/brokers'
       path: '/brokers'
@@ -504,6 +523,7 @@ const AppSettingsRouteWithChildren = AppSettingsRoute._addFileChildren(
 interface AppRouteRouteChildren {
   AppBanksRoute: typeof AppBanksRoute
   AppBrokersRoute: typeof AppBrokersRoute
+  AppCommercialLeadsRoute: typeof AppCommercialLeadsRoute
   AppCommissionsRoute: typeof AppCommissionsRoute
   AppDashboardRoute: typeof AppDashboardRoute
   AppFunnelRoute: typeof AppFunnelRoute
@@ -520,6 +540,7 @@ interface AppRouteRouteChildren {
 const AppRouteRouteChildren: AppRouteRouteChildren = {
   AppBanksRoute: AppBanksRoute,
   AppBrokersRoute: AppBrokersRoute,
+  AppCommercialLeadsRoute: AppCommercialLeadsRoute,
   AppCommissionsRoute: AppCommissionsRoute,
   AppDashboardRoute: AppDashboardRoute,
   AppFunnelRoute: AppFunnelRoute,

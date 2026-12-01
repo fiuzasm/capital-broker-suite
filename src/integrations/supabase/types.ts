@@ -1040,6 +1040,23 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      can_operate_commercial_leads: { Args: never; Returns: boolean };
+      list_commercial_leads: {
+        Args: {
+          _query?: string;
+          _origin?: string;
+          _kind?: string;
+          _status?: string;
+          _before?: string;
+          _before_id?: string;
+        };
+        Returns: Json;
+      };
+      commercial_lead_detail: { Args: { _id: string }; Returns: Json };
+      update_commercial_lead: {
+        Args: { _id: string; _status: string; _claim?: boolean };
+        Returns: undefined;
+      };
       admin_can_manage_users: { Args: never; Returns: boolean }
       is_operational_user: { Args: never; Returns: boolean }
       list_lead_assignment_brokers: { Args: never; Returns: { id: string; full_name: string; is_owned: boolean }[] }

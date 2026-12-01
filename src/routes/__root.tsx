@@ -15,7 +15,7 @@ function NotFoundComponent() {
     <div className="flex min-h-screen items-center justify-center bg-background px-4">
       <div className="max-w-md text-center">
         <div className="mx-auto mb-4 inline-flex h-14 w-14 items-center justify-center rounded-full gradient-gold shadow-gold">
-          <span className="text-2xl font-bold text-gold-foreground">FC</span>
+          <span className="text-2xl font-bold text-gold-foreground">Ferreira Costa Capital</span>
         </div>
         <h1 className="text-7xl font-bold text-primary">404</h1>
         <h2 className="mt-2 text-xl font-semibold">Página não encontrada</h2>
@@ -37,7 +37,7 @@ export const Route = createRootRoute({
       { name: "viewport", content: "width=device-width, initial-scale=1, viewport-fit=cover" },
       { name: "theme-color", content: "#F5B301" },
       { name: "apple-mobile-web-app-capable", content: "yes" },
-      { name: "apple-mobile-web-app-title", content: "FC Capital" },
+      { name: "apple-mobile-web-app-title", content: "Ferreira Costa Capital" },
       { name: "mobile-web-app-capable", content: "yes" },
       { title: "Ferreira Costa Capital — CRM de Crédito com Garantia de Imóvel" },
       { name: "description", content: "Plataforma premium de gestão de corretores, leads e propostas de crédito com garantia de imóvel." },

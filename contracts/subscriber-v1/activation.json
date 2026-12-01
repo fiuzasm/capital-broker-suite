@@ -1,0 +1,30 @@
+{
+  "schema_version": "1.0",
+  "event_id": "60000000-0000-4000-8000-000000000009",
+  "activation_id": "60000000-0000-4000-8000-000000000008",
+  "source": {
+    "system": "fcc_imob",
+    "organization_id": "60000000-0000-4000-8000-000000000001",
+    "subscription_id": "60000000-0000-4000-8000-000000000002",
+    "responsible_id": "60000000-0000-4000-8000-000000000003"
+  },
+  "sharing": {
+    "purpose": "subscriber_commercial_outreach",
+    "notice_version": "draft-v1",
+    "evidence_id": "60000000-0000-4000-8000-000000000007",
+    "revision": 1
+  },
+  "type": "subscriber.activated.v1",
+  "activated_at": "2026-11-30T12:00:00Z",
+  "subscriber_kind": "agency",
+  "organization": {
+    "display_name": "Imobiliária Sintética"
+  },
+  "contact": {
+    "display_name": "Contato Sintético",
+    "email": "subscriber@example.test",
+    "allowed_channels": [
+      "email"
+    ]
+  }
+}

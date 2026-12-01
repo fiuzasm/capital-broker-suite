@@ -49,7 +49,7 @@ jobs:
           node scripts/check-lint-baseline.mjs "$RUNNER_TEMP/base-eslint.json" "$RUNNER_TEMP/head-eslint.json"
           ./node_modules/.bin/tsc --noEmit
           node --test tests/*.unit.mjs
-          deno check --no-lock supabase/functions/{admin-users,broker-team,commercial-defense}/index.ts
+          deno check --no-lock supabase/functions/{admin-users,broker-team,commercial-defense,subscriber-integration}/index.ts
           node node_modules/vite/bin/vite.js build
 
   database:

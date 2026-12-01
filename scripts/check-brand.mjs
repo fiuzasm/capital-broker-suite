@@ -4,7 +4,18 @@ const [base, head = "HEAD"] = process.argv.slice(2);
 if (!base) throw new Error("Informe o commit-base.");
 const diff = execFileSync(
   "git",
-  ["diff", "--no-ext-diff", "--unified=0", base, head, "--", "src", "public", "supabase/functions"],
+  [
+    "diff",
+    "--no-ext-diff",
+    "--unified=0",
+    base,
+    head,
+    "--",
+    "src",
+    "public",
+    "supabase/functions",
+    "supabase/migrations",
+  ],
   { encoding: "utf8" },
 );
 let file = "";
@@ -22,7 +33,10 @@ for (const entry of diff.split("\n")) {
   }
   if (!entry.startsWith("+") || !line) continue;
   const text = entry.slice(1).replace(/\bFCC Imob\b/g, "");
-  if (/\bFCC\b/.test(text) && !/^\s*(?:\/\/|\*|import\b|export\s+type\b)/.test(text)) {
+  if (
+    /\b(?:FCC|FC)\b|\bF\.C\.C?\./.test(text) &&
+    !/^\s*(?:\/\/|\*|import\b|export\s+type\b)/.test(text)
+  ) {
     console.error(
       `${file}:${line}: use o nome completo Ferreira Costa Capital em conteúdo de interface.`,
     );
