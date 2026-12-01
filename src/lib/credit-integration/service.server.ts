@@ -220,7 +220,7 @@ export async function financeOperation(req: Request) {
     const code = error instanceof Error ? error.message : "";
     return response(
       { error: "operation" },
-      code === "42501" ? 403 : /^(22023|23505|23514|23P01|40001)$/.test(code) ? 409 : 503,
+      code === "42501" ? 403 : /^(22023|23505|23514|23P01|PT409)$/.test(code) ? 409 : 503,
     );
   }
 }

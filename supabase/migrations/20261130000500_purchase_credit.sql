@@ -241,7 +241,7 @@ declare v public.credit_opportunities; old_status text; kind text;
 begin
   if not public.credit_finance_operator(p_actor) then raise insufficient_privilege; end if;
   select * into strict v from public.credit_opportunities where id=p_id for update;
-  if v.revision<>p_revision or v.status='withdrawn' then raise exception 'Atualize a oportunidade' using errcode='40001'; end if;
+  if v.revision<>p_revision or v.status='withdrawn' then raise exception 'Atualize a oportunidade' using errcode='PT409'; end if;
   old_status := v.status;
   if p_status <> old_status and not (
     (old_status='received' and p_status in ('in_service','not_interested','closed')) or
