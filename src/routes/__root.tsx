@@ -6,6 +6,12 @@ import { ThemeProvider } from "@/hooks/useTheme";
 
 import appCss from "../styles.css?url";
 
+const publicOrigin = import.meta.env.VITE_PUBLIC_ORIGIN;
+const socialImage =
+  (typeof publicOrigin === "string" && /^https:\/\/[a-z0-9.-]+(?::[0-9]+)?$/i.test(publicOrigin)
+    ? publicOrigin
+    : "") + "/images/ferreira-costa-capital-social.png";
+
 const queryClient = new QueryClient({
   defaultOptions: { queries: { staleTime: 30_000, refetchOnWindowFocus: false } },
 });
@@ -45,8 +51,10 @@ export const Route = createRootRoute({
       { name: "twitter:title", content: "Ferreira Costa Capital — CRM de Crédito com Garantia de Imóvel" },
       { property: "og:description", content: "Plataforma premium de gestão de corretores, leads e propostas de crédito com garantia de imóvel." },
       { name: "twitter:description", content: "Plataforma premium de gestão de corretores, leads e propostas de crédito com garantia de imóvel." },
-      { property: "og:image", content: "https://pub-bb2e103a32db4e198524a2e9ed8f35b4.r2.dev/7ec188ca-2b71-4b31-936d-4816f92ae277/id-preview-d86e7242--dde3632a-0dab-4623-8a4b-4fc39f892c66.lovable.app-1777396002100.png" },
-      { name: "twitter:image", content: "https://pub-bb2e103a32db4e198524a2e9ed8f35b4.r2.dev/7ec188ca-2b71-4b31-936d-4816f92ae277/id-preview-d86e7242--dde3632a-0dab-4623-8a4b-4fc39f892c66.lovable.app-1777396002100.png" },
+      { property: "og:image", content: socialImage },
+      { property: "og:image:alt", content: "Ferreira Costa Capital" },
+      { name: "twitter:image", content: socialImage },
+      { name: "twitter:image:alt", content: "Ferreira Costa Capital" },
       { name: "twitter:card", content: "summary_large_image" },
       { property: "og:type", content: "website" },
     ],

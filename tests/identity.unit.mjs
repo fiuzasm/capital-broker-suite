@@ -57,6 +57,9 @@ test("install metadata keeps the full name and printable PNG sizes", () => {
   const assets = new URL("../public", import.meta.url);
   const manifest = JSON.parse(readFileSync(new URL(assets + "/manifest.webmanifest"), "utf8"));
   assert.equal(manifest.short_name, "Ferreira Costa Capital");
+  const social = readFileSync(new URL(assets + "/images/ferreira-costa-capital-social.png"));
+  assert.equal(social.readUInt32BE(16), 1200);
+  assert.equal(social.readUInt32BE(20), 630);
   for (const icon of manifest.icons) {
     assert.equal(icon.type, "image/png");
     const bytes = readFileSync(new URL(assets + icon.src));
