@@ -11,9 +11,11 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as PrivacidadeRouteImport } from './routes/privacidade'
+import { Route as PortalExternoRouteImport } from './routes/portal-externo'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as AppRouteRouteImport } from './routes/_app/route'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as PortalExternoActionRouteImport } from './routes/portal-externo.$action'
 import { Route as AppUsersRouteImport } from './routes/_app/users'
 import { Route as AppTeamRouteImport } from './routes/_app/team'
 import { Route as AppSupportRouteImport } from './routes/_app/support'
@@ -44,6 +46,11 @@ const PrivacidadeRoute = PrivacidadeRouteImport.update({
   path: '/privacidade',
   getParentRoute: () => rootRouteImport,
 } as any)
+const PortalExternoRoute = PortalExternoRouteImport.update({
+  id: '/portal-externo',
+  path: '/portal-externo',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const LoginRoute = LoginRouteImport.update({
   id: '/login',
   path: '/login',
@@ -57,6 +64,11 @@ const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => rootRouteImport,
+} as any)
+const PortalExternoActionRoute = PortalExternoActionRouteImport.update({
+  id: '/$action',
+  path: '/$action',
+  getParentRoute: () => PortalExternoRoute,
 } as any)
 const AppUsersRoute = AppUsersRouteImport.update({
   id: '/users',
@@ -158,6 +170,7 @@ const AppLeadsIdRoute = AppLeadsIdRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/login': typeof LoginRoute
+  '/portal-externo': typeof PortalExternoRouteWithChildren
   '/privacidade': typeof PrivacidadeRoute
   '/reset-password': typeof ResetPasswordRoute
   '/banks': typeof AppBanksRoute
@@ -174,6 +187,7 @@ export interface FileRoutesByFullPath {
   '/support': typeof AppSupportRoute
   '/team': typeof AppTeamRoute
   '/users': typeof AppUsersRoute
+  '/portal-externo/$action': typeof PortalExternoActionRoute
   '/leads/$id': typeof AppLeadsIdRoute
   '/settings/access-logs': typeof AppSettingsAccessLogsRoute
   '/settings/account': typeof AppSettingsAccountRoute
@@ -183,6 +197,7 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/login': typeof LoginRoute
+  '/portal-externo': typeof PortalExternoRouteWithChildren
   '/privacidade': typeof PrivacidadeRoute
   '/reset-password': typeof ResetPasswordRoute
   '/banks': typeof AppBanksRoute
@@ -198,6 +213,7 @@ export interface FileRoutesByTo {
   '/support': typeof AppSupportRoute
   '/team': typeof AppTeamRoute
   '/users': typeof AppUsersRoute
+  '/portal-externo/$action': typeof PortalExternoActionRoute
   '/leads/$id': typeof AppLeadsIdRoute
   '/settings/access-logs': typeof AppSettingsAccessLogsRoute
   '/settings/account': typeof AppSettingsAccountRoute
@@ -209,6 +225,7 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/_app': typeof AppRouteRouteWithChildren
   '/login': typeof LoginRoute
+  '/portal-externo': typeof PortalExternoRouteWithChildren
   '/privacidade': typeof PrivacidadeRoute
   '/reset-password': typeof ResetPasswordRoute
   '/_app/banks': typeof AppBanksRoute
@@ -225,6 +242,7 @@ export interface FileRoutesById {
   '/_app/support': typeof AppSupportRoute
   '/_app/team': typeof AppTeamRoute
   '/_app/users': typeof AppUsersRoute
+  '/portal-externo/$action': typeof PortalExternoActionRoute
   '/_app/leads/$id': typeof AppLeadsIdRoute
   '/_app/settings/access-logs': typeof AppSettingsAccessLogsRoute
   '/_app/settings/account': typeof AppSettingsAccountRoute
@@ -236,6 +254,7 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/login'
+    | '/portal-externo'
     | '/privacidade'
     | '/reset-password'
     | '/banks'
@@ -252,6 +271,7 @@ export interface FileRouteTypes {
     | '/support'
     | '/team'
     | '/users'
+    | '/portal-externo/$action'
     | '/leads/$id'
     | '/settings/access-logs'
     | '/settings/account'
@@ -261,6 +281,7 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/login'
+    | '/portal-externo'
     | '/privacidade'
     | '/reset-password'
     | '/banks'
@@ -276,6 +297,7 @@ export interface FileRouteTypes {
     | '/support'
     | '/team'
     | '/users'
+    | '/portal-externo/$action'
     | '/leads/$id'
     | '/settings/access-logs'
     | '/settings/account'
@@ -286,6 +308,7 @@ export interface FileRouteTypes {
     | '/'
     | '/_app'
     | '/login'
+    | '/portal-externo'
     | '/privacidade'
     | '/reset-password'
     | '/_app/banks'
@@ -302,6 +325,7 @@ export interface FileRouteTypes {
     | '/_app/support'
     | '/_app/team'
     | '/_app/users'
+    | '/portal-externo/$action'
     | '/_app/leads/$id'
     | '/_app/settings/access-logs'
     | '/_app/settings/account'
@@ -313,6 +337,7 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AppRouteRoute: typeof AppRouteRouteWithChildren
   LoginRoute: typeof LoginRoute
+  PortalExternoRoute: typeof PortalExternoRouteWithChildren
   PrivacidadeRoute: typeof PrivacidadeRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
 }
@@ -331,6 +356,13 @@ declare module '@tanstack/react-router' {
       path: '/privacidade'
       fullPath: '/privacidade'
       preLoaderRoute: typeof PrivacidadeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/portal-externo': {
+      id: '/portal-externo'
+      path: '/portal-externo'
+      fullPath: '/portal-externo'
+      preLoaderRoute: typeof PortalExternoRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/login': {
@@ -353,6 +385,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
+    }
+    '/portal-externo/$action': {
+      id: '/portal-externo/$action'
+      path: '/$action'
+      fullPath: '/portal-externo/$action'
+      preLoaderRoute: typeof PortalExternoActionRouteImport
+      parentRoute: typeof PortalExternoRoute
     }
     '/_app/users': {
       id: '/_app/users'
@@ -558,10 +597,23 @@ const AppRouteRouteWithChildren = AppRouteRoute._addFileChildren(
   AppRouteRouteChildren,
 )
 
+interface PortalExternoRouteChildren {
+  PortalExternoActionRoute: typeof PortalExternoActionRoute
+}
+
+const PortalExternoRouteChildren: PortalExternoRouteChildren = {
+  PortalExternoActionRoute: PortalExternoActionRoute,
+}
+
+const PortalExternoRouteWithChildren = PortalExternoRoute._addFileChildren(
+  PortalExternoRouteChildren,
+)
+
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AppRouteRoute: AppRouteRouteWithChildren,
   LoginRoute: LoginRoute,
+  PortalExternoRoute: PortalExternoRouteWithChildren,
   PrivacidadeRoute: PrivacidadeRoute,
   ResetPasswordRoute: ResetPasswordRoute,
 }
