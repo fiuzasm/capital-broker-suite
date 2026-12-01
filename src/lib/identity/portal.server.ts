@@ -301,10 +301,10 @@ async function linkLegacy(cfg: Config, form: URLSearchParams, sessionHash: strin
 }
 
 async function browserRequest(cfg: Config, req: Request, action?: string) {
-  if (!enabled("IDENTITY_SESSIONS_ENABLED")) return view(cfg, { status: "unavailable" });
   if (req.method === "GET" && action === "credito") {
     const finance = financeConfig();
     if (
+      !enabled("IDENTITY_SESSIONS_ENABLED") ||
       !financeFlag("PORTAL") ||
       !finance ||
       finance.issuer !== cfg.issuer ||
@@ -324,6 +324,7 @@ async function browserRequest(cfg: Config, req: Request, action?: string) {
       headers: { ...privateHeaders, "x-content-type-options": "nosniff" },
     });
   }
+  if (!enabled("IDENTITY_SESSIONS_ENABLED")) return view(cfg, { status: "unavailable" });
   if (req.method === "GET") {
     if (action === "iniciar" && enabled("IDENTITY_EXCHANGE_ENABLED"))
       return fragmentBridge(["pedido"], PORTAL, cfg.issuer);
@@ -418,7 +419,7 @@ export async function portalRequest(req: Request, action?: string) {
     if (action === "eventos" && req.method === "POST") return await receiveEvent(cfg, req);
     return await browserRequest(cfg, req, action);
   } catch {
-    return action === "eventos"
+    return action === "eventos" || action === "credito"
       ? new Response(null, { status: 503, headers: privateHeaders })
       : view(cfg, { status: "unavailable" });
   }
