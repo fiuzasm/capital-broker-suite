@@ -24,7 +24,7 @@ function SimulacaoPage() {
   return (
     <PageContainer>
       <PageHeader
-        title="Simulação de Crédito"
+        title="Simulação de Home Equity"
         description="Calcule parcelas e consulte bancos compatíveis"
       />
       <SimulatorForm
