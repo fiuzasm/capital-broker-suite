@@ -52,3 +52,15 @@ test("portal labels use the full brand and the ingress body is bounded", async (
   });
   await assert.rejects(readSmallBody(request, "application/json", 9), /body_too_large/);
 });
+
+test("install metadata keeps the full name and printable PNG sizes", () => {
+  const assets = new URL("../public", import.meta.url);
+  const manifest = JSON.parse(readFileSync(new URL(assets + "/manifest.webmanifest"), "utf8"));
+  assert.equal(manifest.short_name, "Ferreira Costa Capital");
+  for (const icon of manifest.icons) {
+    assert.equal(icon.type, "image/png");
+    const bytes = readFileSync(new URL(assets + icon.src));
+    assert.equal(bytes.subarray(1, 4).toString("ascii"), "PNG");
+    assert.equal(`${bytes.readUInt32BE(16)}x${bytes.readUInt32BE(20)}`, icon.sizes);
+  }
+});
