@@ -30,6 +30,7 @@ export interface SimulationResult {
   params: SimulationParams;
   netValue: number;
   annualRate: string;
+  /** Indicador histórico mantido para compatibilidade com simulações legadas. */
   cet: string;
   rows: AmortizationRow[];
 }

@@ -39,6 +39,12 @@ type NavItem = { to: string; label: string; icon: typeof LayoutDashboard; admin?
 const NAV: NavItem[] = [
   { to: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
   { to: "/commercial-leads", label: "Leads comerciais", icon: BriefcaseBusiness, commercial: true },
+  {
+    to: "/credit-opportunities",
+    label: "Oportunidades de crédito",
+    icon: BriefcaseBusiness,
+    admin: true,
+  },
   { to: "/leads", label: "Leads", icon: Users },
   { to: "/funnel", label: "Funil Kanban", icon: KanbanSquare },
   { to: "/pending", label: "Central de Pendências", icon: AlertTriangle },

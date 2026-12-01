@@ -19,6 +19,9 @@ import {
   type Claims,
 } from "./contract";
 import { fragmentBridge, opaque, privateHeaders, redirectTo } from "./browser";
+import { allowedPilot, financeFlag } from "@/lib/credit-integration/contract";
+import { financeConfig } from "@/lib/credit-integration/protocol";
+import { financeRpc } from "@/lib/credit-integration/service.server";
 import { portalPage, type PortalView } from "./view.server";
 
 const hash = (value: string) => createHash("sha256").update(value).digest("hex");
@@ -299,6 +302,28 @@ async function linkLegacy(cfg: Config, form: URLSearchParams, sessionHash: strin
 
 async function browserRequest(cfg: Config, req: Request, action?: string) {
   if (!enabled("IDENTITY_SESSIONS_ENABLED")) return view(cfg, { status: "unavailable" });
+  if (req.method === "GET" && action === "credito") {
+    const finance = financeConfig();
+    if (
+      !financeFlag("PORTAL") ||
+      !finance ||
+      finance.issuer !== cfg.issuer ||
+      finance.audience !== cfg.audience
+    )
+      return new Response(null, { status: 404, headers: privateHeaders });
+    const session = await validated(cfg, req);
+    if (session.status !== "active" || !allowedPilot(session.claims.org))
+      return new Response(null, { status: 403, headers: privateHeaders });
+    const data = await financeRpc("credit_finance_portal", {
+      p_issuer: cfg.issuer,
+      p_org: session.claims.org,
+      p_broker: session.claims.sub,
+      p_manage: session.claims.role === "org_admin" || session.claims.role === "manager",
+    });
+    return Response.json(data, {
+      headers: { ...privateHeaders, "x-content-type-options": "nosniff" },
+    });
+  }
   if (req.method === "GET") {
     if (action === "iniciar" && enabled("IDENTITY_EXCHANGE_ENABLED"))
       return fragmentBridge(["pedido"], PORTAL, cfg.issuer);

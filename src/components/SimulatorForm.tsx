@@ -281,7 +281,7 @@ function FullSimulator({ defaults }: { defaults?: Props["defaults"] }) {
             <span className="text-muted-foreground text-xs">{rateInput}% a.m. + IPCA</span>
             <span className="text-muted-foreground text-xs">• {calcType === "price" ? "Price" : "SAC"}</span>
             <span className="text-muted-foreground text-xs">• {months} meses</span>
-            <span className="text-muted-foreground text-xs">• CET: {result.cet}% a.m.</span>
+            <span className="text-muted-foreground text-xs">• CET indisponível</span>
           </div>
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 mb-4">
             <Stat label="Valor Empréstimo" value={formatBRL(parsedLoan)} />

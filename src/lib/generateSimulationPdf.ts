@@ -122,7 +122,7 @@ export async function generateSimulationPdf(result: SimulationResult) {
     val();
     pageDoc.text("Pós-fixado com IPCA", col1, ry);
     pageDoc.text(`${result.annualRate}% a.a.`, col2, ry);
-    pageDoc.text(`${result.cet}% a.m.`, col3, ry);
+    pageDoc.text("Indisponível", col3, ry);
 
     return y + boxH + 4;
   }
