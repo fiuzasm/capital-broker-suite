@@ -12,15 +12,6 @@ sed -i -E 's/^enable_confirmations = false/enable_confirmations = true/; s#^site
 sed -i -E '/^\[auth\.mfa\.totp\]/,/^\[/{ s/^(enroll_enabled|verify_enabled) = false/\1 = true/; }' supabase/config.toml
 printf '\n[functions.subscriber-integration]\nverify_jwt = false\n' >> supabase/config.toml
 mkdir supabase/migrations
-for migration in "$repo_dir"/supabase/migrations/*.sql; do
-  filename=${migration##*/}
-  case "$filename" in
-    20260428180445_*|20260428181246_*|20260428181525_*|20260428181817_*|20260428182303_*|20260428182620_*|20260428182928_*)
-      # Historical data-only amendments reference specific people and pre-existing account IDs.
-      printf 'SELECT 1; -- historical data-only migration omitted in synthetic environments\n' > "supabase/migrations/$filename"
-      ;;
-    *) cp "$migration" "supabase/migrations/$filename" ;;
-  esac
-done
+cp "$repo_dir"/supabase/migrations/*.sql supabase/migrations/
 cp -R "$repo_dir/supabase/functions" supabase/
 printf '%s\n' "$stack_dir"
