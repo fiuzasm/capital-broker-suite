@@ -770,7 +770,7 @@ export function NewLeadDialog({ open, onOpenChange }: Props) {
               </div>
             </div>
             <p className="text-center text-[11px] text-muted-foreground mt-6">
-              No momento operamos exclusivamente com <strong className="text-foreground">Home Equity</strong>.
+              Este cadastro atende operações de <strong className="text-foreground">Home Equity</strong>.
             </p>
           </div>
         )}

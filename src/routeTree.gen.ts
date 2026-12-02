@@ -26,15 +26,19 @@ import { Route as AppPendingRouteImport } from './routes/_app/pending'
 import { Route as AppLeadsRouteImport } from './routes/_app/leads'
 import { Route as AppFunnelRouteImport } from './routes/_app/funnel'
 import { Route as AppDashboardRouteImport } from './routes/_app/dashboard'
+import { Route as AppCreditOpportunitiesRouteImport } from './routes/_app/credit-opportunities'
 import { Route as AppCommissionsRouteImport } from './routes/_app/commissions'
 import { Route as AppCommercialLeadsRouteImport } from './routes/_app/commercial-leads'
 import { Route as AppBrokersRouteImport } from './routes/_app/brokers'
 import { Route as AppBanksRouteImport } from './routes/_app/banks'
 import { Route as AppLeadsIndexRouteImport } from './routes/_app/leads.index'
+import { Route as ApiCreditOperationSplatRouteImport } from './routes/api.credit-operation.$'
 import { Route as AppSettingsNotificationsRouteImport } from './routes/_app/settings.notifications'
 import { Route as AppSettingsAccountRouteImport } from './routes/_app/settings.account'
 import { Route as AppSettingsAccessLogsRouteImport } from './routes/_app/settings.access-logs'
 import { Route as AppLeadsIdRouteImport } from './routes/_app/leads.$id'
+import { Route as IntegrationsFccImobV1FinancingRequestsRouteImport } from './routes/integrations.fcc-imob.v1.financing-requests'
+import { Route as IntegrationsFccImobV1SplatRouteImport } from './routes/integrations.fcc-imob.v1.$'
 
 const ResetPasswordRoute = ResetPasswordRouteImport.update({
   id: '/reset-password',
@@ -120,6 +124,11 @@ const AppDashboardRoute = AppDashboardRouteImport.update({
   path: '/dashboard',
   getParentRoute: () => AppRouteRoute,
 } as any)
+const AppCreditOpportunitiesRoute = AppCreditOpportunitiesRouteImport.update({
+  id: '/credit-opportunities',
+  path: '/credit-opportunities',
+  getParentRoute: () => AppRouteRoute,
+} as any)
 const AppCommissionsRoute = AppCommissionsRouteImport.update({
   id: '/commissions',
   path: '/commissions',
@@ -145,6 +154,11 @@ const AppLeadsIndexRoute = AppLeadsIndexRouteImport.update({
   path: '/',
   getParentRoute: () => AppLeadsRoute,
 } as any)
+const ApiCreditOperationSplatRoute = ApiCreditOperationSplatRouteImport.update({
+  id: '/api/credit-operation/$',
+  path: '/api/credit-operation/$',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AppSettingsNotificationsRoute =
   AppSettingsNotificationsRouteImport.update({
     id: '/notifications',
@@ -166,6 +180,18 @@ const AppLeadsIdRoute = AppLeadsIdRouteImport.update({
   path: '/$id',
   getParentRoute: () => AppLeadsRoute,
 } as any)
+const IntegrationsFccImobV1FinancingRequestsRoute =
+  IntegrationsFccImobV1FinancingRequestsRouteImport.update({
+    id: '/integrations/fcc-imob/v1/financing-requests',
+    path: '/integrations/fcc-imob/v1/financing-requests',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const IntegrationsFccImobV1SplatRoute =
+  IntegrationsFccImobV1SplatRouteImport.update({
+    id: '/integrations/fcc-imob/v1/$',
+    path: '/integrations/fcc-imob/v1/$',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -177,6 +203,7 @@ export interface FileRoutesByFullPath {
   '/brokers': typeof AppBrokersRoute
   '/commercial-leads': typeof AppCommercialLeadsRoute
   '/commissions': typeof AppCommissionsRoute
+  '/credit-opportunities': typeof AppCreditOpportunitiesRoute
   '/dashboard': typeof AppDashboardRoute
   '/funnel': typeof AppFunnelRoute
   '/leads': typeof AppLeadsRouteWithChildren
@@ -192,7 +219,10 @@ export interface FileRoutesByFullPath {
   '/settings/access-logs': typeof AppSettingsAccessLogsRoute
   '/settings/account': typeof AppSettingsAccountRoute
   '/settings/notifications': typeof AppSettingsNotificationsRoute
+  '/api/credit-operation/$': typeof ApiCreditOperationSplatRoute
   '/leads/': typeof AppLeadsIndexRoute
+  '/integrations/fcc-imob/v1/$': typeof IntegrationsFccImobV1SplatRoute
+  '/integrations/fcc-imob/v1/financing-requests': typeof IntegrationsFccImobV1FinancingRequestsRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -204,6 +234,7 @@ export interface FileRoutesByTo {
   '/brokers': typeof AppBrokersRoute
   '/commercial-leads': typeof AppCommercialLeadsRoute
   '/commissions': typeof AppCommissionsRoute
+  '/credit-opportunities': typeof AppCreditOpportunitiesRoute
   '/dashboard': typeof AppDashboardRoute
   '/funnel': typeof AppFunnelRoute
   '/pending': typeof AppPendingRoute
@@ -218,7 +249,10 @@ export interface FileRoutesByTo {
   '/settings/access-logs': typeof AppSettingsAccessLogsRoute
   '/settings/account': typeof AppSettingsAccountRoute
   '/settings/notifications': typeof AppSettingsNotificationsRoute
+  '/api/credit-operation/$': typeof ApiCreditOperationSplatRoute
   '/leads': typeof AppLeadsIndexRoute
+  '/integrations/fcc-imob/v1/$': typeof IntegrationsFccImobV1SplatRoute
+  '/integrations/fcc-imob/v1/financing-requests': typeof IntegrationsFccImobV1FinancingRequestsRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -232,6 +266,7 @@ export interface FileRoutesById {
   '/_app/brokers': typeof AppBrokersRoute
   '/_app/commercial-leads': typeof AppCommercialLeadsRoute
   '/_app/commissions': typeof AppCommissionsRoute
+  '/_app/credit-opportunities': typeof AppCreditOpportunitiesRoute
   '/_app/dashboard': typeof AppDashboardRoute
   '/_app/funnel': typeof AppFunnelRoute
   '/_app/leads': typeof AppLeadsRouteWithChildren
@@ -247,7 +282,10 @@ export interface FileRoutesById {
   '/_app/settings/access-logs': typeof AppSettingsAccessLogsRoute
   '/_app/settings/account': typeof AppSettingsAccountRoute
   '/_app/settings/notifications': typeof AppSettingsNotificationsRoute
+  '/api/credit-operation/$': typeof ApiCreditOperationSplatRoute
   '/_app/leads/': typeof AppLeadsIndexRoute
+  '/integrations/fcc-imob/v1/$': typeof IntegrationsFccImobV1SplatRoute
+  '/integrations/fcc-imob/v1/financing-requests': typeof IntegrationsFccImobV1FinancingRequestsRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -261,6 +299,7 @@ export interface FileRouteTypes {
     | '/brokers'
     | '/commercial-leads'
     | '/commissions'
+    | '/credit-opportunities'
     | '/dashboard'
     | '/funnel'
     | '/leads'
@@ -276,7 +315,10 @@ export interface FileRouteTypes {
     | '/settings/access-logs'
     | '/settings/account'
     | '/settings/notifications'
+    | '/api/credit-operation/$'
     | '/leads/'
+    | '/integrations/fcc-imob/v1/$'
+    | '/integrations/fcc-imob/v1/financing-requests'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -288,6 +330,7 @@ export interface FileRouteTypes {
     | '/brokers'
     | '/commercial-leads'
     | '/commissions'
+    | '/credit-opportunities'
     | '/dashboard'
     | '/funnel'
     | '/pending'
@@ -302,7 +345,10 @@ export interface FileRouteTypes {
     | '/settings/access-logs'
     | '/settings/account'
     | '/settings/notifications'
+    | '/api/credit-operation/$'
     | '/leads'
+    | '/integrations/fcc-imob/v1/$'
+    | '/integrations/fcc-imob/v1/financing-requests'
   id:
     | '__root__'
     | '/'
@@ -315,6 +361,7 @@ export interface FileRouteTypes {
     | '/_app/brokers'
     | '/_app/commercial-leads'
     | '/_app/commissions'
+    | '/_app/credit-opportunities'
     | '/_app/dashboard'
     | '/_app/funnel'
     | '/_app/leads'
@@ -330,7 +377,10 @@ export interface FileRouteTypes {
     | '/_app/settings/access-logs'
     | '/_app/settings/account'
     | '/_app/settings/notifications'
+    | '/api/credit-operation/$'
     | '/_app/leads/'
+    | '/integrations/fcc-imob/v1/$'
+    | '/integrations/fcc-imob/v1/financing-requests'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -340,6 +390,9 @@ export interface RootRouteChildren {
   PortalExternoRoute: typeof PortalExternoRouteWithChildren
   PrivacidadeRoute: typeof PrivacidadeRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
+  ApiCreditOperationSplatRoute: typeof ApiCreditOperationSplatRoute
+  IntegrationsFccImobV1SplatRoute: typeof IntegrationsFccImobV1SplatRoute
+  IntegrationsFccImobV1FinancingRequestsRoute: typeof IntegrationsFccImobV1FinancingRequestsRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -463,6 +516,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppDashboardRouteImport
       parentRoute: typeof AppRouteRoute
     }
+    '/_app/credit-opportunities': {
+      id: '/_app/credit-opportunities'
+      path: '/credit-opportunities'
+      fullPath: '/credit-opportunities'
+      preLoaderRoute: typeof AppCreditOpportunitiesRouteImport
+      parentRoute: typeof AppRouteRoute
+    }
     '/_app/commissions': {
       id: '/_app/commissions'
       path: '/commissions'
@@ -498,6 +558,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppLeadsIndexRouteImport
       parentRoute: typeof AppLeadsRoute
     }
+    '/api/credit-operation/$': {
+      id: '/api/credit-operation/$'
+      path: '/api/credit-operation/$'
+      fullPath: '/api/credit-operation/$'
+      preLoaderRoute: typeof ApiCreditOperationSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/_app/settings/notifications': {
       id: '/_app/settings/notifications'
       path: '/notifications'
@@ -525,6 +592,20 @@ declare module '@tanstack/react-router' {
       fullPath: '/leads/$id'
       preLoaderRoute: typeof AppLeadsIdRouteImport
       parentRoute: typeof AppLeadsRoute
+    }
+    '/integrations/fcc-imob/v1/financing-requests': {
+      id: '/integrations/fcc-imob/v1/financing-requests'
+      path: '/integrations/fcc-imob/v1/financing-requests'
+      fullPath: '/integrations/fcc-imob/v1/financing-requests'
+      preLoaderRoute: typeof IntegrationsFccImobV1FinancingRequestsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/integrations/fcc-imob/v1/$': {
+      id: '/integrations/fcc-imob/v1/$'
+      path: '/integrations/fcc-imob/v1/$'
+      fullPath: '/integrations/fcc-imob/v1/$'
+      preLoaderRoute: typeof IntegrationsFccImobV1SplatRouteImport
+      parentRoute: typeof rootRouteImport
     }
   }
 }
@@ -564,6 +645,7 @@ interface AppRouteRouteChildren {
   AppBrokersRoute: typeof AppBrokersRoute
   AppCommercialLeadsRoute: typeof AppCommercialLeadsRoute
   AppCommissionsRoute: typeof AppCommissionsRoute
+  AppCreditOpportunitiesRoute: typeof AppCreditOpportunitiesRoute
   AppDashboardRoute: typeof AppDashboardRoute
   AppFunnelRoute: typeof AppFunnelRoute
   AppLeadsRoute: typeof AppLeadsRouteWithChildren
@@ -581,6 +663,7 @@ const AppRouteRouteChildren: AppRouteRouteChildren = {
   AppBrokersRoute: AppBrokersRoute,
   AppCommercialLeadsRoute: AppCommercialLeadsRoute,
   AppCommissionsRoute: AppCommissionsRoute,
+  AppCreditOpportunitiesRoute: AppCreditOpportunitiesRoute,
   AppDashboardRoute: AppDashboardRoute,
   AppFunnelRoute: AppFunnelRoute,
   AppLeadsRoute: AppLeadsRouteWithChildren,
@@ -616,6 +699,10 @@ const rootRouteChildren: RootRouteChildren = {
   PortalExternoRoute: PortalExternoRouteWithChildren,
   PrivacidadeRoute: PrivacidadeRoute,
   ResetPasswordRoute: ResetPasswordRoute,
+  ApiCreditOperationSplatRoute: ApiCreditOperationSplatRoute,
+  IntegrationsFccImobV1SplatRoute: IntegrationsFccImobV1SplatRoute,
+  IntegrationsFccImobV1FinancingRequestsRoute:
+    IntegrationsFccImobV1FinancingRequestsRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

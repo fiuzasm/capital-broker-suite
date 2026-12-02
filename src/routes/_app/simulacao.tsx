@@ -24,8 +24,8 @@ function SimulacaoPage() {
   return (
     <PageContainer>
       <PageHeader
-        title="Simulação de Crédito"
-        description="Calcule parcelas, CET e veja bancos compatíveis em tempo real"
+        title="Simulação de Home Equity"
+        description="Calcule parcelas e consulte bancos compatíveis"
       />
       <SimulatorForm
         brokerInfo={broker ? { fullName: broker.full_name, email: broker.email, phone: broker.phone ?? undefined } : undefined}

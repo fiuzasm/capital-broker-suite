@@ -6,6 +6,7 @@ on:
       - main
       - feat/fcc-imob-integration-phase-1-foundation
       - feat/fcc-imob-integration-phase-2-subscriber-leads
+      - feat/fcc-imob-integration-phase-3-identity
   workflow_dispatch:
 
 permissions:

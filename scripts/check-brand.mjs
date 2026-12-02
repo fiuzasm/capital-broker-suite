@@ -34,7 +34,7 @@ for (const entry of diff.split("\n")) {
   if (!entry.startsWith("+") || !line) continue;
   const text = entry.slice(1).replace(/\bFCC Imob\b/g, "");
   if (
-    /\b(?:FCC|FC)\b|\bF\.C\.C?\./.test(text) &&
+    /\b(?:FCC|FC)\b|\bF\.\s*C\.(?:\s*C\.)?/.test(text) &&
     !/^\s*(?:\/\/|\*|import\b|export\s+type\b)/.test(text)
   ) {
     console.error(
