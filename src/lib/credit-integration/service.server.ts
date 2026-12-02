@@ -8,6 +8,7 @@ import {
   CREDIT_STATES,
   financeFlag,
   opportunity,
+  ORIGINS,
   parameter,
   PRODUCT,
   withdrawal,
@@ -164,11 +165,31 @@ export async function financeOperation(req: Request) {
           search: z.string().max(160),
           status: z.enum(CREDIT_STATES).nullable(),
           id: uuid.nullable(),
+          page: z.number().int().min(1).max(10000).optional(),
+          origin: z.enum(ORIGINS).nullable().optional(),
+          product: z.literal(PRODUCT).nullable().optional(),
+          organization: z.string().max(160).optional(),
+          broker: uuid.nullable().optional(),
         })
         .strict()
         .safeParse(raw);
       if (!filters.success) return response({ error: "payload" }, 400);
-      const { search, status, id } = filters.data;
+      const { search, status, id, page, origin, product, organization, broker } = filters.data;
+      if (page !== undefined) {
+        if (id) return response({ error: "payload" }, 400);
+        return response(
+          await financeRpc("credit_finance_queue_page", {
+            p_actor: actor,
+            p_search: search,
+            p_status: status,
+            p_origin: origin ?? null,
+            p_product: product ?? null,
+            p_organization: organization ?? null,
+            p_broker: broker ?? null,
+            p_page: page,
+          }),
+        );
+      }
       return response(
         await financeRpc("credit_finance_queue", {
           p_actor: actor,

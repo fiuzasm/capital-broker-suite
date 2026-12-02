@@ -2,6 +2,16 @@ import { renderToStaticMarkup } from "react-dom/server";
 import appCss from "../../styles.css?url";
 import { PORTAL, type Claims } from "./contract";
 import { privateHeaders } from "./browser";
+import { statusLabels } from "@/lib/credit-integration/labels";
+import { fmtDate } from "@/lib/format";
+
+type PortalEvent = { revision: number; status: keyof typeof statusLabels; updated_at: string };
+export type PortalCredit =
+  | { status: "unavailable" | "temporary-error" }
+  | {
+      status: "ready";
+      rows: (PortalEvent & { id: string; assigned: boolean; history: PortalEvent[] })[];
+    };
 
 type Notice =
   | "unavailable"
@@ -13,7 +23,7 @@ type Notice =
 export type PortalView =
   | { status: Notice | "link" }
   | { status: "confirm"; claims: Claims }
-  | { status: "active"; claims: Claims; linked: boolean; canLink: boolean };
+  | { status: "active"; claims: Claims; linked: boolean; canLink: boolean; credit: PortalCredit };
 
 const notices: Record<Notice, string> = {
   unavailable: "O acesso integrado está indisponível. Volte à FCC Imob e tente novamente.",
@@ -28,8 +38,74 @@ const notices: Record<Notice, string> = {
 };
 
 const action =
-  "inline-flex min-h-10 items-center justify-center rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground";
+  "inline-flex min-h-11 items-center justify-center rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground outline-offset-4";
 const input = "mt-1 block w-full rounded-md border border-input bg-background px-3 py-2";
+
+function PortalCreditPanel({ credit }: { credit: PortalCredit }) {
+  return (
+    <section
+      className="min-w-0 space-y-4 rounded-xl border bg-card p-5 sm:p-7"
+      aria-labelledby="portal-credit-title"
+    >
+      <h2 id="portal-credit-title" className="font-serif text-2xl font-semibold">
+        Acompanhamento de crédito
+      </h2>
+      {credit.status === "unavailable" && (
+        <p className="text-sm text-muted-foreground" role="status">
+          A consulta de crédito está indisponível para esta organização.
+        </p>
+      )}
+      {credit.status === "temporary-error" && (
+        <div role="alert" className="space-y-2 text-sm">
+          <p>Não foi possível consultar as oportunidades agora.</p>
+          <a className="inline-flex min-h-11 items-center underline" href={PORTAL}>
+            Tentar novamente
+          </a>
+        </div>
+      )}
+      {credit.status === "ready" &&
+        (credit.rows.length === 0 ? (
+          <p className="text-sm text-muted-foreground">
+            Nenhuma oportunidade de crédito disponível.
+          </p>
+        ) : (
+          <ul className="divide-y">
+            {credit.rows.map((row) => (
+              <li key={row.id} className="grid gap-2 py-4 first:pt-0 last:pb-0">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <p className="font-medium">{statusLabels[row.status]}</p>
+                  <span className="rounded-full bg-muted px-2 py-1 text-xs">
+                    Revisão {row.revision}
+                  </span>
+                </div>
+                <p className="break-all text-sm text-muted-foreground">Referência {row.id}</p>
+                <p className="text-sm text-muted-foreground">
+                  Atualizada em {fmtDate(row.updated_at)} ·{" "}
+                  {row.assigned
+                    ? "Com responsável no atendimento"
+                    : "Sem responsável no atendimento"}
+                </p>
+                {row.history.length > 0 && (
+                  <details>
+                    <summary className="flex min-h-11 cursor-pointer items-center text-sm font-medium text-primary underline">
+                      Histórico de atendimento
+                    </summary>
+                    <ol className="space-y-2 border-l pl-4 text-sm">
+                      {row.history.map((event) => (
+                        <li key={event.revision}>
+                          {statusLabels[event.status]} · {fmtDate(event.updated_at)}
+                        </li>
+                      ))}
+                    </ol>
+                  </details>
+                )}
+              </li>
+            ))}
+          </ul>
+        ))}
+    </section>
+  );
+}
 
 function PortalContent({ state }: { state: PortalView }) {
   if (state.status === "confirm") {
@@ -62,7 +138,7 @@ function PortalContent({ state }: { state: PortalView }) {
     return (
       <>
         <h2 className="text-xl font-semibold">Seu acesso integrado</h2>
-        <dl className="space-y-3 rounded-md border p-4 text-sm">
+        <dl className="space-y-3 rounded-md border p-4 text-sm break-words">
           <div>
             <dt className="font-medium">Nome</dt>
             <dd>{state.claims.name}</dd>
@@ -161,13 +237,26 @@ export function portalPage(issuer: string | undefined, state: PortalView) {
         <link rel="stylesheet" href={appCss} />
       </head>
       <body className="min-h-screen bg-background text-foreground">
-        <main className="mx-auto max-w-xl space-y-5 px-5 py-12 sm:py-20">
-          <h1 className="font-serif text-3xl font-semibold text-primary">Ferreira Costa Capital</h1>
-          <div className="space-y-4 rounded-xl border bg-card p-5 shadow-sm sm:p-7">
-            <PortalContent state={state} />
+        <main
+          className={`mx-auto space-y-5 px-4 py-8 sm:px-6 sm:py-14 ${state.status === "active" ? "max-w-6xl" : "max-w-xl"}`}
+        >
+          <header className="border-b pb-5">
+            <p className="text-sm font-medium text-primary">Ferreira Costa Capital</p>
+            <h1 className="mt-2 font-serif text-3xl font-semibold sm:text-4xl">Portal externo</h1>
+          </header>
+          <div
+            className={`grid items-start gap-4 ${state.status === "active" ? "lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]" : ""}`}
+          >
+            <div className="min-w-0 space-y-4 rounded-xl border bg-card p-5 sm:p-7">
+              <PortalContent state={state} />
+            </div>
+            {state.status === "active" && <PortalCreditPanel credit={state.credit} />}
           </div>
           {issuer && (
-            <a className="text-sm text-primary underline" href={issuer + "/"}>
+            <a
+              className="inline-flex min-h-11 items-center text-sm text-primary underline"
+              href={issuer + "/"}
+            >
               Voltar à FCC Imob
             </a>
           )}

@@ -1,4 +1,5 @@
 import { createHash, timingSafeEqual } from "node:crypto";
+import { z } from "zod";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import {
@@ -19,10 +20,15 @@ import {
   type Claims,
 } from "./contract";
 import { fragmentBridge, opaque, privateHeaders, redirectTo } from "./browser";
-import { allowedPilot, financeFlag } from "@/lib/credit-integration/contract";
+import {
+  allowedPilot,
+  CREDIT_STATES,
+  financeFlag,
+  receipt,
+} from "@/lib/credit-integration/contract";
 import { financeConfig } from "@/lib/credit-integration/protocol";
 import { financeRpc } from "@/lib/credit-integration/service.server";
-import { portalPage, type PortalView } from "./view.server";
+import { portalPage, type PortalCredit, type PortalView } from "./view.server";
 
 const hash = (value: string) => createHash("sha256").update(value).digest("hex");
 const flowCookie = "capital_portal_flow";
@@ -300,26 +306,65 @@ async function linkLegacy(cfg: Config, form: URLSearchParams, sessionHash: strin
   }
 }
 
+function portalCreditEnabled(cfg: Config) {
+  const finance = financeConfig();
+  return (
+    financeFlag("PORTAL") && finance?.issuer === cfg.issuer && finance.audience === cfg.audience
+  );
+}
+
+function portalCreditScope(cfg: Config, claims: Claims) {
+  return {
+    p_issuer: cfg.issuer,
+    p_org: claims.org,
+    p_broker: claims.sub,
+    p_manage: claims.role === "org_admin" || claims.role === "manager",
+  };
+}
+
+const portalHistory = z.array(
+  z.object({
+    receipt,
+    history: z.array(
+      z.object({
+        revision: z.number().int().positive(),
+        status: z.enum(CREDIT_STATES),
+        updated_at: z.string().datetime(),
+      }),
+    ),
+  }),
+);
+
+async function portalCreditView(cfg: Config, claims: Claims): Promise<PortalCredit> {
+  if (!portalCreditEnabled(cfg) || !allowedPilot(claims.org)) return { status: "unavailable" };
+  try {
+    const records = portalHistory.parse(
+      await financeRpc("credit_finance_portal_history", portalCreditScope(cfg, claims)),
+    );
+    return {
+      status: "ready",
+      rows: records.map(({ receipt: { id, status, updated_at, revision, assigned }, history }) => ({
+        id,
+        status,
+        updated_at,
+        revision,
+        assigned,
+        history,
+      })),
+    };
+  } catch {
+    return { status: "temporary-error" };
+  }
+}
+
 async function browserRequest(cfg: Config, req: Request, action?: string) {
   if (req.method === "GET" && action === "credito") {
-    const finance = financeConfig();
-    if (
-      !enabled("IDENTITY_SESSIONS_ENABLED") ||
-      !financeFlag("PORTAL") ||
-      !finance ||
-      finance.issuer !== cfg.issuer ||
-      finance.audience !== cfg.audience
-    )
+    if (!enabled("IDENTITY_SESSIONS_ENABLED") || !portalCreditEnabled(cfg))
       return new Response(null, { status: 404, headers: privateHeaders });
     const session = await validated(cfg, req);
     if (session.status !== "active" || !allowedPilot(session.claims.org))
       return new Response(null, { status: 403, headers: privateHeaders });
-    const data = await financeRpc("credit_finance_portal", {
-      p_issuer: cfg.issuer,
-      p_org: session.claims.org,
-      p_broker: session.claims.sub,
-      p_manage: session.claims.role === "org_admin" || session.claims.role === "manager",
-    });
+    const data = await financeRpc("credit_finance_portal", portalCreditScope(cfg, session.claims));
     return Response.json(data, {
       headers: { ...privateHeaders, "x-content-type-options": "nosniff" },
     });
@@ -367,7 +412,14 @@ async function browserRequest(cfg: Config, req: Request, action?: string) {
       }
       return view(cfg, { status: "link" });
     }
-    return view(cfg, { status: "active", claims: session.claims, linked: session.linked, canLink });
+    const credit = await portalCreditView(cfg, session.claims);
+    return view(cfg, {
+      status: "active",
+      claims: session.claims,
+      linked: session.linked,
+      canLink,
+      credit,
+    });
   }
   return new Response(null, { status: 404, headers: privateHeaders });
 }
