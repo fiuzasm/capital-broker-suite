@@ -304,11 +304,15 @@ export function NewLeadDialog({ open, onOpenChange }: Props) {
   const { data: brokers = [] } = useQuery({
     queryKey: ["brokers-select"],
     queryFn: async () => {
-      const { data } = await supabase.from("brokers").select("id, full_name, user_id").eq("status", "ativo");
-      return data ?? [];
+      const { data, error } = await supabase.rpc("list_lead_assignment_brokers");
+      if (error) throw error;
+      return data;
     },
     enabled: open,
   });
+
+  const defaultBrokerId = brokers.find((broker) => broker.is_owned)?.id ??
+    (brokers.length === 1 ? brokers[0].id : "");
 
   const ltv = useMemo(() => {
     const pv = parseCurrency(form.property_value);
@@ -435,7 +439,7 @@ export function NewLeadDialog({ open, onOpenChange }: Props) {
   const restoreDraft = () => {
     const d = loadDraft(user?.id);
     if (!d) return;
-    const validIds = brokers.map((b: any) => b.id as string);
+    const validIds = brokers.map((broker) => broker.id);
     const { form: clean, fixes } = sanitizeDraft(d.form, { validBrokerIds: validIds });
     setForm(clean);
     const safeStep = Math.min(Math.max(1, Number(d.step) || 1), STEPS.length);
@@ -477,12 +481,8 @@ export function NewLeadDialog({ open, onOpenChange }: Props) {
 
   const create = useMutation({
     mutationFn: async () => {
-      let broker_id: string | null = isAdminOrManager ? (form.broker_id || null) : null;
-      if (!isAdminOrManager) {
-        const { data: b } = await supabase.from("brokers").select("id").eq("user_id", user!.id).limit(1).maybeSingle();
-        broker_id = b?.id ?? null;
-        if (!broker_id) throw new Error("Você não está vinculado a um corretor.");
-      }
+      const broker_id = form.broker_id || (isAdminOrManager ? null : defaultBrokerId);
+      if (!isAdminOrManager && !broker_id) throw new Error("Selecione uma equipe autorizada.");
       const isMarried = form.marital_status === "casado" || form.marital_status === "uniao_estavel";
       const spouseTax = digitsOnly(form.spouse_tax_id).slice(0, 11);
       const spouseTaxValid = spouseTax.length === 11 && validateTaxId(form.spouse_tax_id).isValid;
@@ -584,23 +584,17 @@ export function NewLeadDialog({ open, onOpenChange }: Props) {
     const path = `${leadId}/${Date.now()}-${sanitize(file.name)}`;
     const { error: upErr } = await supabase.storage
       .from("lead-documents")
-      .upload(path, file, { cacheControl: "3600", upsert: false });
+      .upload(path, file, { cacheControl: "0", upsert: false });
     if (upErr) throw upErr;
-    const { error: insErr } = await supabase.from("document_versions").insert({
-      lead_id: leadId,
-      doc_name: docName,
-      file_path: path,
-      original_filename: file.name,
-      version: 1,
-      size_bytes: file.size,
-      mime_type: file.type || null,
-      is_current: true,
-      uploaded_by: user?.id ?? null,
+    const { error: registrationError } = await supabase.rpc("register_lead_document_version", {
+      _lead_id: leadId,
+      _doc_name: docName,
+      _file_path: path,
+      _original_filename: file.name,
+      _size_bytes: file.size,
+      _mime_type: file.type || undefined,
     });
-    if (insErr) {
-      await supabase.storage.from("lead-documents").remove([path]);
-      throw insErr;
-    }
+    if (registrationError) throw registrationError;
   }
 
   const finishAndGo = async (skipUpload = false) => {
@@ -1235,19 +1229,21 @@ export function NewLeadDialog({ open, onOpenChange }: Props) {
 
           {step === 3 && (
             <div className="space-y-5 animate-in fade-in-50 duration-200">
-              {isAdminOrManager ? (
-                <Field label="Atribuir ao corretor" icon={UserCheck} hint="Opcional — pode atribuir depois">
-                  <Select value={form.broker_id} onValueChange={(v) => setForm({ ...form, broker_id: v })}>
+              {isAdminOrManager || brokers.length > 1 ? (
+                <Field label={isAdminOrManager ? "Atribuir ao corretor" : "Equipe"} icon={UserCheck} hint={isAdminOrManager ? "Opcional — pode atribuir depois" : undefined}>
+                  <Select value={form.broker_id || (isAdminOrManager ? "" : defaultBrokerId)} onValueChange={(v) => setForm({ ...form, broker_id: v })}>
                     <SelectTrigger><SelectValue placeholder="Selecione um corretor..." /></SelectTrigger>
                     <SelectContent>
-                      {brokers.map((b: any) => <SelectItem key={b.id} value={b.id}>{b.full_name}</SelectItem>)}
+                      {brokers.map((b) => <SelectItem key={b.id} value={b.id}>{b.full_name}</SelectItem>)}
                     </SelectContent>
                   </Select>
                 </Field>
               ) : (
                 <div className="rounded-lg border border-gold/30 bg-gold/5 p-3 text-sm flex items-start gap-2">
                   <UserCheck className="h-4 w-4 text-gold-foreground mt-0.5 shrink-0" strokeWidth={1.75} />
-                  <p className="text-muted-foreground">Este lead será atribuído automaticamente a você.</p>
+                  <p className="text-muted-foreground">{defaultBrokerId
+                    ? `O lead será atribuído a ${brokers.find((broker) => broker.id === defaultBrokerId)?.full_name}.`
+                    : "Nenhuma equipe disponível para atribuição."}</p>
                 </div>
               )}
 

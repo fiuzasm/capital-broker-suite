@@ -8,9 +8,12 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Shield, Trash2, Mail, Calendar, Check, X, Clock } from "lucide-react";
 import { toast } from "sonner";
 import { useAuth } from "@/hooks/useAuth";
+import { AdminStepUp, useAdminAuthorization } from "@/components/AdminStepUp";
 import { fmtDate } from "@/lib/format";
 
 export const Route = createFileRoute("/_app/users")({ component: UsersPage });
+
+type UserList = { users: UserRow[]; nextPage: number | null };
 
 type UserRow = {
   id: string;
@@ -20,7 +23,7 @@ type UserRow = {
   created_at: string;
   last_sign_in_at: string | null;
   roles: string[];
-  approval_status: "pending" | "approved" | "rejected";
+  approval_status: "pending" | "approved" | "rejected" | null;
   approved_at: string | null;
 };
 
@@ -39,21 +42,35 @@ const ROLE_STYLE: Record<string, string> = {
 function UsersPage() {
   const qc = useQueryClient();
   const { role, user: me, loading } = useAuth();
+  const authorization = useAdminAuthorization();
 
   const { data, isLoading, error } = useQuery({
-    queryKey: ["admin-users"],
+    queryKey: ["admin-users", me?.id],
     queryFn: async () => {
-      const { data, error } = await supabase.functions.invoke("admin-users", {
-        body: { action: "list" },
-      });
-      if (error) throw error;
-      return data as { users: UserRow[] };
+      const users: UserRow[] = [];
+      let page: number | null = 1;
+      while (page !== null) {
+        const response: { data: UserList | null; error: Error | null } = await supabase.functions.invoke<UserList>("admin-users", {
+          body: { action: "list", page },
+        });
+        if (response.error || !response.data) throw response.error ?? new Error("Lista indisponível");
+        users.push(...response.data.users);
+        page = response.data.nextPage && response.data.nextPage > page ? response.data.nextPage : null;
+      }
+      return { users };
     },
-    enabled: role === "admin",
+    enabled: authorization.data === true,
   });
 
   if (loading) return <PageContainer><div className="text-center py-20 text-muted-foreground">Carregando...</div></PageContainer>;
   if (role !== "admin") return <Navigate to="/dashboard" />;
+
+  if (authorization.isPending || authorization.isError) {
+    return <PageContainer><p role="status">Aguardando confirmação do acesso administrativo.</p></PageContainer>;
+  }
+  if (!authorization.data) {
+    return <PageContainer><AdminStepUp onVerified={() => void authorization.refetch()} /></PageContainer>;
+  }
 
   const users = data?.users ?? [];
 

@@ -28,16 +28,8 @@ export const Route = createFileRoute("/_app")({
     if (typeof window === "undefined") return;
     const { data: { session } } = await supabase.auth.getSession();
     if (!session) throw redirect({ to: "/login" });
-    const { data: profile, error } = await supabase
-      .from("profiles")
-      .select("approval_status")
-      .eq("id", session.user.id)
-      .maybeSingle();
-    // Em caso de erro de rede, não deslogar — apenas seguir
-    if (!error && profile && profile.approval_status !== "approved") {
-      await supabase.auth.signOut();
-      throw redirect({ to: "/login" });
-    }
+    const { data: active, error } = await supabase.rpc("is_operational_user");
+    if (error || active !== true) throw redirect({ to: "/login" });
   },
   component: AppLayout,
 });
@@ -78,10 +70,10 @@ function AppLayout() {
   }, [collapsed]);
 
   useEffect(() => {
-    if (!loading && !user) navigate({ to: "/login" });
-  }, [loading, user, navigate]);
+    if (!loading && (!user || !role)) navigate({ to: "/login" });
+  }, [loading, user, role, navigate]);
 
-  if (loading || !user) {
+  if (loading || !user || !role) {
     return <div className="min-h-screen flex items-center justify-center text-muted-foreground">Carregando...</div>;
   }
 

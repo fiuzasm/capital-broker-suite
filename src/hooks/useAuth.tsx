@@ -1,4 +1,5 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import type { Session, User } from "@supabase/supabase-js";
 
@@ -15,65 +16,60 @@ interface AuthContextValue {
 const AuthContext = createContext<AuthContextValue | undefined>(undefined);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
+  const queryClient = useQueryClient();
   const [session, setSession] = useState<Session | null>(null);
   const [user, setUser] = useState<User | null>(null);
   const [role, setRole] = useState<AppRole | null>(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    let resolved = false;
-    const finish = () => {
-      if (!resolved) {
-        resolved = true;
-        setLoading(false);
-      }
-    };
-
-    const { data: sub } = supabase.auth.onAuthStateChange((_event, sess) => {
-      setSession(sess);
-      setUser(sess?.user ?? null);
-      if (sess?.user) {
-        setTimeout(() => fetchRole(sess.user.id), 0);
-      } else {
+    let revision = 0;
+    let lastUserId: string | undefined;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const { data: sub } = supabase.auth.onAuthStateChange((_event, currentSession) => {
+      const request = ++revision;
+      clearTimeout(timer);
+      const userId = currentSession?.user.id;
+      if (lastUserId !== userId) {
+        queryClient.clear();
         setRole(null);
+        setLoading(!!userId);
+        lastUserId = userId;
       }
-      finish();
+      setSession(currentSession);
+      setUser(currentSession?.user ?? null);
+      if (!currentSession) {
+        setRole(null);
+        setLoading(false);
+        return;
+      }
+      timer = setTimeout(async () => {
+        try {
+          const [access, currentRole] = await Promise.all([
+            supabase.rpc("is_operational_user"),
+            supabase.from("user_roles").select("role").eq("user_id", currentSession.user.id)
+              .order("role", { ascending: true }).limit(1).maybeSingle(),
+          ]);
+          if (request !== revision) return;
+          setRole(!access.error && access.data === true && !currentRole.error ? currentRole.data?.role ?? null : null);
+        } catch {
+          if (request === revision) setRole(null);
+        } finally {
+          if (request === revision) setLoading(false);
+        }
+      }, 0);
     });
-
-    supabase.auth.getSession().then(({ data: { session: sess } }) => {
-      setSession(sess);
-      setUser(sess?.user ?? null);
-      if (sess?.user) fetchRole(sess.user.id);
-      finish();
-    }).catch(finish);
-
-    // Fallback de segurança — nunca deixar a UI presa em "Carregando..."
-    const fallback = setTimeout(finish, 2000);
-
     return () => {
+      revision++;
+      clearTimeout(timer);
       sub.subscription.unsubscribe();
-      clearTimeout(fallback);
     };
-  }, []);
-
-  async function fetchRole(uid: string) {
-    const { data } = await supabase
-      .from("user_roles")
-      .select("role")
-      .eq("user_id", uid)
-      .order("role", { ascending: true })
-      .limit(1)
-      .maybeSingle();
-    setRole((data?.role as AppRole) ?? "corretor");
-  }
+  }, [queryClient]);
 
   async function signOut() {
     try {
       await supabase.rpc("log_access_event", {
         _event_type: "logout",
-        _ip: undefined,
-        _ua: typeof navigator !== "undefined" ? navigator.userAgent : undefined,
-        _metadata: {},
       });
     } catch { /* não bloqueia o logout */ }
     await supabase.auth.signOut();

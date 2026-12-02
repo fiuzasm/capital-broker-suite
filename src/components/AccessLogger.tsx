@@ -16,23 +16,11 @@ export function AccessLogger() {
     (async () => {
       const { data: { session } } = await supabase.auth.getSession();
       if (!session || cancelled) return;
-      const key = `fc.loglogin.${session.user.id}.${session.access_token.slice(0, 10)}`;
+      const key = `fc.loglogin.${session.user.id}`;
       if (typeof window !== "undefined" && window.sessionStorage.getItem(key)) return;
 
-      let ip: string | null = null;
-      try {
-        const r = await fetch("https://api.ipify.org?format=json");
-        if (r.ok) ip = (await r.json()).ip ?? null;
-      } catch { /* opcional */ }
-
-      const ua = typeof navigator !== "undefined" ? navigator.userAgent : null;
-      await supabase.rpc("log_access_event", {
-        _event_type: "login",
-        _ip: ip ?? undefined,
-        _ua: ua ?? undefined,
-        _metadata: {},
-      });
-      if (typeof window !== "undefined") window.sessionStorage.setItem(key, "1");
+      const { error } = await supabase.rpc("log_access_event", { _event_type: "login" });
+      if (!error) window.sessionStorage.setItem(key, "1");
     })();
 
     return () => { cancelled = true; };

@@ -66,6 +66,10 @@ export const requireSupabaseAuth = createMiddleware({ type: 'function' }).server
       throw new Response('Unauthorized: No user ID found in token', { status: 401 });
     }
 
+    const { data: active, error: accessError } = await supabase.rpc('is_operational_user');
+    if (accessError) throw new Response('Authorization unavailable', { status: 503 });
+    if (active !== true) throw new Response('Forbidden', { status: 403 });
+
     return next({
       context: {
         supabase,
