@@ -2,7 +2,10 @@ name: Capital checks
 
 on:
   pull_request:
-    branches: [main]
+    branches:
+      - main
+      - feat/fcc-imob-integration-phase-1-foundation
+      - feat/fcc-imob-integration-phase-2-subscriber-leads
   workflow_dispatch:
 
 permissions:
@@ -18,6 +21,7 @@ jobs:
       VITE_SUPABASE_PUBLISHABLE_KEY: synthetic-build-key
       SUPABASE_URL: http://127.0.0.1:65421
       SUPABASE_PUBLISHABLE_KEY: synthetic-build-key
+      CAPITAL_CHECK_BASE: ${{ github.event.pull_request.base.sha }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -36,7 +40,7 @@ jobs:
         run: |
           mkdir -p "$RUNNER_TEMP/capital-source" "$RUNNER_TEMP/capital-base"
           git archive HEAD -- . ':!.env' | tar -x -C "$RUNNER_TEMP/capital-source"
-          stage_base=$(git merge-base HEAD origin/main)
+          stage_base=${CAPITAL_CHECK_BASE:-$(git merge-base HEAD origin/main)}
           node scripts/check-brand.mjs "$stage_base" HEAD
           git archive "$stage_base" -- . ':!.env' | tar -x -C "$RUNNER_TEMP/capital-base"
       - name: Install, lint, typecheck, build and test
@@ -49,7 +53,7 @@ jobs:
           node scripts/check-lint-baseline.mjs "$RUNNER_TEMP/base-eslint.json" "$RUNNER_TEMP/head-eslint.json"
           ./node_modules/.bin/tsc --noEmit
           node --test tests/*.unit.mjs
-          deno check --no-lock supabase/functions/{admin-users,broker-team,commercial-defense}/index.ts
+          deno check --no-lock supabase/functions/{admin-users,broker-team,commercial-defense,subscriber-integration}/index.ts
           node node_modules/vite/bin/vite.js build
 
   database:

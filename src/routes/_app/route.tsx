@@ -1,11 +1,12 @@
 import { Outlet, createFileRoute, Link, useRouterState, useNavigate, redirect } from "@tanstack/react-router";
+import { useQuery } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import {
   LayoutDashboard, Users, UserCog, KanbanSquare,
   BookOpen, DollarSign, BarChart3, Settings, LogOut, ShieldCheck,
-  AlertTriangle, Building2, Calculator, Users2,
+  AlertTriangle, Building2, Calculator, Users2, BriefcaseBusiness,
   PanelLeftClose, PanelLeftOpen,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -34,9 +35,10 @@ export const Route = createFileRoute("/_app")({
   component: AppLayout,
 });
 
-type NavItem = { to: string; label: string; icon: typeof LayoutDashboard; admin?: boolean; adminOnly?: boolean; brokerOnly?: boolean };
+type NavItem = { to: string; label: string; icon: typeof LayoutDashboard; admin?: boolean; adminOnly?: boolean; brokerOnly?: boolean; commercial?: boolean };
 const NAV: NavItem[] = [
   { to: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
+  { to: "/commercial-leads", label: "Leads comerciais", icon: BriefcaseBusiness, commercial: true },
   { to: "/leads", label: "Leads", icon: Users },
   { to: "/funnel", label: "Funil Kanban", icon: KanbanSquare },
   { to: "/pending", label: "Central de Pendências", icon: AlertTriangle },
@@ -56,6 +58,14 @@ const NAV: NavItem[] = [
 function AppLayout() {
   const { user, role, loading, signOut } = useAuth();
   const navigate = useNavigate();
+  const commercialAccess = useQuery({
+    queryKey: ["commercial-access", user?.id],
+    enabled: role === "admin" || role === "gerente",
+    queryFn: async () => {
+      const { data, error } = await supabase.rpc("can_operate_commercial_leads");
+      return !error && data === true;
+    },
+  });
   const pathname = useRouterState({ select: (s) => s.location.pathname });
 
   const [collapsed, setCollapsed] = useState<boolean>(() => {
@@ -106,9 +116,7 @@ function AppLayout() {
           <div className={cn("pt-7 pb-6 transition-all", collapsed ? "px-3" : "px-6")}>
             <Link to="/dashboard" className="flex flex-col gap-2.5 group">
               {collapsed ? (
-                <div className="h-9 w-9 mx-auto rounded-lg bg-foreground text-background flex items-center justify-center font-bold text-[13px] tracking-tight group-hover:opacity-85 transition-opacity">
-                  FC
-                </div>
+                <BrandLogo variant="auto" className="mx-auto h-8 max-w-11" />
               ) : (
                 <>
                   <BrandLogo variant="auto" className="h-7 group-hover:opacity-80 transition-opacity origin-left" />
@@ -129,6 +137,7 @@ function AppLayout() {
             )}
             <div className="space-y-px">
               {NAV.filter((i) => {
+                if (i.commercial) return isAdminOrManager && commercialAccess.data === true;
                 if (i.adminOnly) return role === "admin";
                 if (i.admin) return isAdminOrManager;
                 if (i.brokerOnly) return role === "corretor";

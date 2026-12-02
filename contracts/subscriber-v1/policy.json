@@ -1,0 +1,20 @@
+{
+  "schema_version": "1.0",
+  "event_id": "60000000-0000-4000-8000-000000000010",
+  "activation_id": "60000000-0000-4000-8000-000000000008",
+  "source": {
+    "system": "fcc_imob",
+    "organization_id": "60000000-0000-4000-8000-000000000001",
+    "subscription_id": "60000000-0000-4000-8000-000000000002",
+    "responsible_id": "60000000-0000-4000-8000-000000000003"
+  },
+  "sharing": {
+    "purpose": "subscriber_commercial_outreach",
+    "notice_version": "draft-v1",
+    "evidence_id": "60000000-0000-4000-8000-000000000011",
+    "revision": 2
+  },
+  "type": "subscriber.contact_policy.changed.v1",
+  "allowed_channels": [],
+  "suppressed": true
+}
