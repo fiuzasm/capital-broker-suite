@@ -1,4 +1,4 @@
-import { z } from "npm:zod@3.25.76";
+import { z } from "npm:zod@4.6.7";
 import { requestCommercialDefense } from "./gateway.ts";
 import { checkDatabaseError, endpoint, HttpError } from "../_shared/http.ts";
 
