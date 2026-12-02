@@ -1,4 +1,4 @@
-project_id = "asmfymmcbwcczkmdvcfr"
+project_id = "capital-broker-suite"
 
 [functions.subscriber-integration]
 verify_jwt = false
