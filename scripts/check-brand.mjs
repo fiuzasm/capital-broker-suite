@@ -32,13 +32,9 @@ for (const entry of diff.split("\n")) {
     continue;
   }
   if (!entry.startsWith("+") || !line) continue;
-  const text = entry.slice(1).replace(/\bFCC Imob\b/g, "");
-  // Preserve the issued contract number format in the historical generator.
-  const historicalContractNumber =
-    file === "supabase/migrations/20260821123000_create_contract_generator.sql" &&
-    text.trim() === "RETURN 'FCC-CTR-' || v_year || '-' || LPAD(v_next::TEXT, 6, '0');";
+  // The legacy contract sequence is an issued identifier.
+  const text = entry.slice(1).replace(/\b(?:FCC Imob|FCC-CTR)\b/g, "");
   if (
-    !historicalContractNumber &&
     /\b(?:FCC|FC)\b|\bF\.\s*C\.(?:\s*C\.)?/.test(text) &&
     !/^\s*(?:\/\/|\*|import\b|export\s+type\b)/.test(text)
   ) {

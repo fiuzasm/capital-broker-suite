@@ -14,6 +14,7 @@ import { Route as AppRouteRouteImport } from './routes/_app/route'
 import { Route as AcessoCorretorRouteImport } from './routes/acesso-corretor'
 import { Route as AcessoInternoRouteImport } from './routes/acesso-interno'
 import { Route as AnunciosRouteImport } from './routes/anuncios'
+import { Route as ClienteRouteImport } from './routes/cliente'
 import { Route as CreditoRouteImport } from './routes/credito'
 import { Route as FinaciamentoRouteImport } from './routes/finaciamento'
 import { Route as FinanciamentoRouteImport } from './routes/financiamento'
@@ -48,7 +49,12 @@ import { Route as AppTeamRouteImport } from './routes/_app/team'
 import { Route as AppUsersRouteImport } from './routes/_app/users'
 import { Route as ApiContractsRouteImport } from './routes/api.contracts'
 import { Route as ApiFipeRouteImport } from './routes/api.fipe'
+import { Route as ClienteIndexRouteImport } from './routes/cliente.index'
+import { Route as ClienteContaRouteImport } from './routes/cliente.conta'
+import { Route as ClienteLoginRouteImport } from './routes/cliente.login'
+import { Route as ClienteNotificacoesRouteImport } from './routes/cliente.notificacoes'
 import { Route as PortalExternoActionRouteImport } from './routes/portal-externo.$action'
+import { Route as AppAdminAcessosClientesRouteImport } from './routes/_app/admin.acessos-clientes'
 import { Route as AppAdminContratosRouteImport } from './routes/_app/admin.contratos'
 import { Route as AppLeadsIndexRouteImport } from './routes/_app/leads.index'
 import { Route as AppLeadsIdRouteImport } from './routes/_app/leads.$id'
@@ -93,6 +99,11 @@ const AcessoInternoRoute = AcessoInternoRouteImport.update({
 const AnunciosRoute = AnunciosRouteImport.update({
   id: '/anuncios',
   path: '/anuncios',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ClienteRoute = ClienteRouteImport.update({
+  id: '/cliente',
+  path: '/cliente',
   getParentRoute: () => rootRouteImport,
 } as any)
 const CreditoRoute = CreditoRouteImport.update({
@@ -266,10 +277,35 @@ const ApiFipeRoute = ApiFipeRouteImport.update({
   path: '/api/fipe',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ClienteIndexRoute = ClienteIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => ClienteRoute,
+} as any)
+const ClienteContaRoute = ClienteContaRouteImport.update({
+  id: '/conta',
+  path: '/conta',
+  getParentRoute: () => ClienteRoute,
+} as any)
+const ClienteLoginRoute = ClienteLoginRouteImport.update({
+  id: '/login',
+  path: '/login',
+  getParentRoute: () => ClienteRoute,
+} as any)
+const ClienteNotificacoesRoute = ClienteNotificacoesRouteImport.update({
+  id: '/notificacoes',
+  path: '/notificacoes',
+  getParentRoute: () => ClienteRoute,
+} as any)
 const PortalExternoActionRoute = PortalExternoActionRouteImport.update({
   id: '/$action',
   path: '/$action',
   getParentRoute: () => PortalExternoRoute,
+} as any)
+const AppAdminAcessosClientesRoute = AppAdminAcessosClientesRouteImport.update({
+  id: '/admin/acessos-clientes',
+  path: '/admin/acessos-clientes',
+  getParentRoute: () => AppRouteRoute,
 } as any)
 const AppAdminContratosRoute = AppAdminContratosRouteImport.update({
   id: '/admin/contratos',
@@ -386,6 +422,7 @@ export interface FileRoutesByFullPath {
   '/acesso-corretor': typeof AcessoCorretorRoute
   '/acesso-interno': typeof AcessoInternoRoute
   '/anuncios': typeof AnunciosRoute
+  '/cliente': typeof ClienteRouteWithChildren
   '/credito': typeof CreditoRoute
   '/finaciamento': typeof FinaciamentoRoute
   '/financiamento': typeof FinanciamentoRoute
@@ -420,7 +457,12 @@ export interface FileRoutesByFullPath {
   '/users': typeof AppUsersRoute
   '/api/contracts': typeof ApiContractsRoute
   '/api/fipe': typeof ApiFipeRoute
+  '/cliente/conta': typeof ClienteContaRoute
+  '/cliente/login': typeof ClienteLoginRoute
+  '/cliente/notificacoes': typeof ClienteNotificacoesRoute
   '/portal-externo/$action': typeof PortalExternoActionRoute
+  '/cliente/': typeof ClienteIndexRoute
+  '/admin/acessos-clientes': typeof AppAdminAcessosClientesRoute
   '/admin/contratos': typeof AppAdminContratosRoute
   '/leads/$id': typeof AppLeadsIdRoute
   '/portal/comissoes': typeof AppPortalComissoesRoute
@@ -481,7 +523,12 @@ export interface FileRoutesByTo {
   '/users': typeof AppUsersRoute
   '/api/contracts': typeof ApiContractsRoute
   '/api/fipe': typeof ApiFipeRoute
+  '/cliente/conta': typeof ClienteContaRoute
+  '/cliente/login': typeof ClienteLoginRoute
+  '/cliente/notificacoes': typeof ClienteNotificacoesRoute
   '/portal-externo/$action': typeof PortalExternoActionRoute
+  '/cliente': typeof ClienteIndexRoute
+  '/admin/acessos-clientes': typeof AppAdminAcessosClientesRoute
   '/admin/contratos': typeof AppAdminContratosRoute
   '/leads/$id': typeof AppLeadsIdRoute
   '/portal/comissoes': typeof AppPortalComissoesRoute
@@ -511,6 +558,7 @@ export interface FileRoutesById {
   '/acesso-corretor': typeof AcessoCorretorRoute
   '/acesso-interno': typeof AcessoInternoRoute
   '/anuncios': typeof AnunciosRoute
+  '/cliente': typeof ClienteRouteWithChildren
   '/credito': typeof CreditoRoute
   '/finaciamento': typeof FinaciamentoRoute
   '/financiamento': typeof FinanciamentoRoute
@@ -545,7 +593,12 @@ export interface FileRoutesById {
   '/_app/users': typeof AppUsersRoute
   '/api/contracts': typeof ApiContractsRoute
   '/api/fipe': typeof ApiFipeRoute
+  '/cliente/conta': typeof ClienteContaRoute
+  '/cliente/login': typeof ClienteLoginRoute
+  '/cliente/notificacoes': typeof ClienteNotificacoesRoute
   '/portal-externo/$action': typeof PortalExternoActionRoute
+  '/cliente/': typeof ClienteIndexRoute
+  '/_app/admin/acessos-clientes': typeof AppAdminAcessosClientesRoute
   '/_app/admin/contratos': typeof AppAdminContratosRoute
   '/_app/leads/$id': typeof AppLeadsIdRoute
   '/_app/portal/comissoes': typeof AppPortalComissoesRoute
@@ -575,6 +628,7 @@ export interface FileRouteTypes {
     | '/acesso-corretor'
     | '/acesso-interno'
     | '/anuncios'
+    | '/cliente'
     | '/credito'
     | '/finaciamento'
     | '/financiamento'
@@ -609,7 +663,12 @@ export interface FileRouteTypes {
     | '/users'
     | '/api/contracts'
     | '/api/fipe'
+    | '/cliente/conta'
+    | '/cliente/login'
+    | '/cliente/notificacoes'
     | '/portal-externo/$action'
+    | '/cliente/'
+    | '/admin/acessos-clientes'
     | '/admin/contratos'
     | '/leads/$id'
     | '/portal/comissoes'
@@ -670,7 +729,12 @@ export interface FileRouteTypes {
     | '/users'
     | '/api/contracts'
     | '/api/fipe'
+    | '/cliente/conta'
+    | '/cliente/login'
+    | '/cliente/notificacoes'
     | '/portal-externo/$action'
+    | '/cliente'
+    | '/admin/acessos-clientes'
     | '/admin/contratos'
     | '/leads/$id'
     | '/portal/comissoes'
@@ -699,6 +763,7 @@ export interface FileRouteTypes {
     | '/acesso-corretor'
     | '/acesso-interno'
     | '/anuncios'
+    | '/cliente'
     | '/credito'
     | '/finaciamento'
     | '/financiamento'
@@ -733,7 +798,12 @@ export interface FileRouteTypes {
     | '/_app/users'
     | '/api/contracts'
     | '/api/fipe'
+    | '/cliente/conta'
+    | '/cliente/login'
+    | '/cliente/notificacoes'
     | '/portal-externo/$action'
+    | '/cliente/'
+    | '/_app/admin/acessos-clientes'
     | '/_app/admin/contratos'
     | '/_app/leads/$id'
     | '/_app/portal/comissoes'
@@ -763,6 +833,7 @@ export interface RootRouteChildren {
   AcessoCorretorRoute: typeof AcessoCorretorRoute
   AcessoInternoRoute: typeof AcessoInternoRoute
   AnunciosRoute: typeof AnunciosRoute
+  ClienteRoute: typeof ClienteRouteWithChildren
   CreditoRoute: typeof CreditoRoute
   FinaciamentoRoute: typeof FinaciamentoRoute
   FinanciamentoRoute: typeof FinanciamentoRoute
@@ -823,6 +894,13 @@ declare module '@tanstack/react-router' {
       path: '/anuncios'
       fullPath: '/anuncios'
       preLoaderRoute: typeof AnunciosRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/cliente': {
+      id: '/cliente'
+      path: '/cliente'
+      fullPath: '/cliente'
+      preLoaderRoute: typeof ClienteRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/credito': {
@@ -1063,12 +1141,47 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiFipeRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/cliente/': {
+      id: '/cliente/'
+      path: '/'
+      fullPath: '/cliente/'
+      preLoaderRoute: typeof ClienteIndexRouteImport
+      parentRoute: typeof ClienteRoute
+    }
+    '/cliente/conta': {
+      id: '/cliente/conta'
+      path: '/conta'
+      fullPath: '/cliente/conta'
+      preLoaderRoute: typeof ClienteContaRouteImport
+      parentRoute: typeof ClienteRoute
+    }
+    '/cliente/login': {
+      id: '/cliente/login'
+      path: '/login'
+      fullPath: '/cliente/login'
+      preLoaderRoute: typeof ClienteLoginRouteImport
+      parentRoute: typeof ClienteRoute
+    }
+    '/cliente/notificacoes': {
+      id: '/cliente/notificacoes'
+      path: '/notificacoes'
+      fullPath: '/cliente/notificacoes'
+      preLoaderRoute: typeof ClienteNotificacoesRouteImport
+      parentRoute: typeof ClienteRoute
+    }
     '/portal-externo/$action': {
       id: '/portal-externo/$action'
       path: '/$action'
       fullPath: '/portal-externo/$action'
       preLoaderRoute: typeof PortalExternoActionRouteImport
       parentRoute: typeof PortalExternoRoute
+    }
+    '/_app/admin/acessos-clientes': {
+      id: '/_app/admin/acessos-clientes'
+      path: '/admin/acessos-clientes'
+      fullPath: '/admin/acessos-clientes'
+      preLoaderRoute: typeof AppAdminAcessosClientesRouteImport
+      parentRoute: typeof AppRouteRoute
     }
     '/_app/admin/contratos': {
       id: '/_app/admin/contratos'
@@ -1268,6 +1381,7 @@ interface AppRouteRouteChildren {
   AppTasksRoute: typeof AppTasksRoute
   AppTeamRoute: typeof AppTeamRoute
   AppUsersRoute: typeof AppUsersRoute
+  AppAdminAcessosClientesRoute: typeof AppAdminAcessosClientesRoute
   AppAdminContratosRoute: typeof AppAdminContratosRoute
   AppPortalComissoesRoute: typeof AppPortalComissoesRoute
   AppPortalEquipeRoute: typeof AppPortalEquipeRoute
@@ -1298,6 +1412,7 @@ const AppRouteRouteChildren: AppRouteRouteChildren = {
   AppTasksRoute: AppTasksRoute,
   AppTeamRoute: AppTeamRoute,
   AppUsersRoute: AppUsersRoute,
+  AppAdminAcessosClientesRoute: AppAdminAcessosClientesRoute,
   AppAdminContratosRoute: AppAdminContratosRoute,
   AppPortalComissoesRoute: AppPortalComissoesRoute,
   AppPortalEquipeRoute: AppPortalEquipeRoute,
@@ -1313,6 +1428,23 @@ const AppRouteRouteChildren: AppRouteRouteChildren = {
 const AppRouteRouteWithChildren = AppRouteRoute._addFileChildren(
   AppRouteRouteChildren,
 )
+
+interface ClienteRouteChildren {
+  ClienteContaRoute: typeof ClienteContaRoute
+  ClienteLoginRoute: typeof ClienteLoginRoute
+  ClienteNotificacoesRoute: typeof ClienteNotificacoesRoute
+  ClienteIndexRoute: typeof ClienteIndexRoute
+}
+
+const ClienteRouteChildren: ClienteRouteChildren = {
+  ClienteContaRoute: ClienteContaRoute,
+  ClienteLoginRoute: ClienteLoginRoute,
+  ClienteNotificacoesRoute: ClienteNotificacoesRoute,
+  ClienteIndexRoute: ClienteIndexRoute,
+}
+
+const ClienteRouteWithChildren =
+  ClienteRoute._addFileChildren(ClienteRouteChildren)
 
 interface PortalExternoRouteChildren {
   PortalExternoActionRoute: typeof PortalExternoActionRoute
@@ -1332,6 +1464,7 @@ const rootRouteChildren: RootRouteChildren = {
   AcessoCorretorRoute: AcessoCorretorRoute,
   AcessoInternoRoute: AcessoInternoRoute,
   AnunciosRoute: AnunciosRoute,
+  ClienteRoute: ClienteRouteWithChildren,
   CreditoRoute: CreditoRoute,
   FinaciamentoRoute: FinaciamentoRoute,
   FinanciamentoRoute: FinanciamentoRoute,

@@ -20,7 +20,8 @@ export function AcquisitionShell({ children }: { children: ReactNode }) {
           <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
             <Link to="/formas-de-credito">Soluções de crédito</Link>
             <Link to="/seja-parceiro">Seja parceiro</Link>
-            <Link to="/login">Acessar plataforma</Link>
+            <Link to="/cliente">Portal do cliente</Link>
+            <Link to="/login">Acessar plataforma Ferreira Costa Capital</Link>
           </div>
         </nav>
       </header>
