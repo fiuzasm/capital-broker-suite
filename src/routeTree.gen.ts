@@ -39,6 +39,7 @@ import { Route as AppCreditOpportunitiesRouteImport } from './routes/_app/credit
 import { Route as AppDashboardRouteImport } from './routes/_app/dashboard'
 import { Route as AppFunnelRouteImport } from './routes/_app/funnel'
 import { Route as AppLeadsRouteImport } from './routes/_app/leads'
+import { Route as AppParceriasRouteImport } from './routes/_app/parcerias'
 import { Route as AppPendingRouteImport } from './routes/_app/pending'
 import { Route as AppReportsRouteImport } from './routes/_app/reports'
 import { Route as AppSettingsRouteImport } from './routes/_app/settings'
@@ -78,6 +79,8 @@ import { Route as AppPortalClientesIndexRouteImport } from './routes/_app/portal
 import { Route as AppPortalClientesIdRouteImport } from './routes/_app/portal.clientes.$id'
 import { Route as IntegrationsFccImobV1SplatRouteImport } from './routes/integrations.fcc-imob.v1.$'
 import { Route as IntegrationsFccImobV1FinancingRequestsRouteImport } from './routes/integrations.fcc-imob.v1.financing-requests'
+import { Route as IntegrationsFccImobV1PartnerProjectionRouteImport } from './routes/integrations.fcc-imob.v1.partner-projection'
+import { Route as IntegrationsFccImobV1PartnerReferralsRouteImport } from './routes/integrations.fcc-imob.v1.partner-referrals'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -227,6 +230,11 @@ const AppFunnelRoute = AppFunnelRouteImport.update({
 const AppLeadsRoute = AppLeadsRouteImport.update({
   id: '/leads',
   path: '/leads',
+  getParentRoute: () => AppRouteRoute,
+} as any)
+const AppParceriasRoute = AppParceriasRouteImport.update({
+  id: '/parcerias',
+  path: '/parcerias',
   getParentRoute: () => AppRouteRoute,
 } as any)
 const AppPendingRoute = AppPendingRouteImport.update({
@@ -429,6 +437,18 @@ const IntegrationsFccImobV1FinancingRequestsRoute =
     path: '/integrations/fcc-imob/v1/financing-requests',
     getParentRoute: () => rootRouteImport,
   } as any)
+const IntegrationsFccImobV1PartnerProjectionRoute =
+  IntegrationsFccImobV1PartnerProjectionRouteImport.update({
+    id: '/integrations/fcc-imob/v1/partner-projection',
+    path: '/integrations/fcc-imob/v1/partner-projection',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const IntegrationsFccImobV1PartnerReferralsRoute =
+  IntegrationsFccImobV1PartnerReferralsRouteImport.update({
+    id: '/integrations/fcc-imob/v1/partner-referrals',
+    path: '/integrations/fcc-imob/v1/partner-referrals',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -460,6 +480,7 @@ export interface FileRoutesByFullPath {
   '/dashboard': typeof AppDashboardRoute
   '/funnel': typeof AppFunnelRoute
   '/leads': typeof AppLeadsRouteWithChildren
+  '/parcerias': typeof AppParceriasRoute
   '/pending': typeof AppPendingRoute
   '/reports': typeof AppReportsRoute
   '/settings': typeof AppSettingsRouteWithChildren
@@ -498,6 +519,8 @@ export interface FileRoutesByFullPath {
   '/portal/clientes/$id': typeof AppPortalClientesIdRoute
   '/integrations/fcc-imob/v1/$': typeof IntegrationsFccImobV1SplatRoute
   '/integrations/fcc-imob/v1/financing-requests': typeof IntegrationsFccImobV1FinancingRequestsRoute
+  '/integrations/fcc-imob/v1/partner-projection': typeof IntegrationsFccImobV1PartnerProjectionRoute
+  '/integrations/fcc-imob/v1/partner-referrals': typeof IntegrationsFccImobV1PartnerReferralsRoute
   '/portal/clientes/': typeof AppPortalClientesIndexRoute
 }
 export interface FileRoutesByTo {
@@ -528,6 +551,7 @@ export interface FileRoutesByTo {
   '/credit-opportunities': typeof AppCreditOpportunitiesRoute
   '/dashboard': typeof AppDashboardRoute
   '/funnel': typeof AppFunnelRoute
+  '/parcerias': typeof AppParceriasRoute
   '/pending': typeof AppPendingRoute
   '/reports': typeof AppReportsRoute
   '/settings': typeof AppSettingsRouteWithChildren
@@ -566,6 +590,8 @@ export interface FileRoutesByTo {
   '/portal/clientes/$id': typeof AppPortalClientesIdRoute
   '/integrations/fcc-imob/v1/$': typeof IntegrationsFccImobV1SplatRoute
   '/integrations/fcc-imob/v1/financing-requests': typeof IntegrationsFccImobV1FinancingRequestsRoute
+  '/integrations/fcc-imob/v1/partner-projection': typeof IntegrationsFccImobV1PartnerProjectionRoute
+  '/integrations/fcc-imob/v1/partner-referrals': typeof IntegrationsFccImobV1PartnerReferralsRoute
   '/portal/clientes': typeof AppPortalClientesIndexRoute
 }
 export interface FileRoutesById {
@@ -600,6 +626,7 @@ export interface FileRoutesById {
   '/_app/dashboard': typeof AppDashboardRoute
   '/_app/funnel': typeof AppFunnelRoute
   '/_app/leads': typeof AppLeadsRouteWithChildren
+  '/_app/parcerias': typeof AppParceriasRoute
   '/_app/pending': typeof AppPendingRoute
   '/_app/reports': typeof AppReportsRoute
   '/_app/settings': typeof AppSettingsRouteWithChildren
@@ -638,6 +665,8 @@ export interface FileRoutesById {
   '/_app/portal/clientes/$id': typeof AppPortalClientesIdRoute
   '/integrations/fcc-imob/v1/$': typeof IntegrationsFccImobV1SplatRoute
   '/integrations/fcc-imob/v1/financing-requests': typeof IntegrationsFccImobV1FinancingRequestsRoute
+  '/integrations/fcc-imob/v1/partner-projection': typeof IntegrationsFccImobV1PartnerProjectionRoute
+  '/integrations/fcc-imob/v1/partner-referrals': typeof IntegrationsFccImobV1PartnerReferralsRoute
   '/_app/portal/clientes/': typeof AppPortalClientesIndexRoute
 }
 export interface FileRouteTypes {
@@ -672,6 +701,7 @@ export interface FileRouteTypes {
     | '/dashboard'
     | '/funnel'
     | '/leads'
+    | '/parcerias'
     | '/pending'
     | '/reports'
     | '/settings'
@@ -710,6 +740,8 @@ export interface FileRouteTypes {
     | '/portal/clientes/$id'
     | '/integrations/fcc-imob/v1/$'
     | '/integrations/fcc-imob/v1/financing-requests'
+    | '/integrations/fcc-imob/v1/partner-projection'
+    | '/integrations/fcc-imob/v1/partner-referrals'
     | '/portal/clientes/'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -740,6 +772,7 @@ export interface FileRouteTypes {
     | '/credit-opportunities'
     | '/dashboard'
     | '/funnel'
+    | '/parcerias'
     | '/pending'
     | '/reports'
     | '/settings'
@@ -778,6 +811,8 @@ export interface FileRouteTypes {
     | '/portal/clientes/$id'
     | '/integrations/fcc-imob/v1/$'
     | '/integrations/fcc-imob/v1/financing-requests'
+    | '/integrations/fcc-imob/v1/partner-projection'
+    | '/integrations/fcc-imob/v1/partner-referrals'
     | '/portal/clientes'
   id:
     | '__root__'
@@ -811,6 +846,7 @@ export interface FileRouteTypes {
     | '/_app/dashboard'
     | '/_app/funnel'
     | '/_app/leads'
+    | '/_app/parcerias'
     | '/_app/pending'
     | '/_app/reports'
     | '/_app/settings'
@@ -849,6 +885,8 @@ export interface FileRouteTypes {
     | '/_app/portal/clientes/$id'
     | '/integrations/fcc-imob/v1/$'
     | '/integrations/fcc-imob/v1/financing-requests'
+    | '/integrations/fcc-imob/v1/partner-projection'
+    | '/integrations/fcc-imob/v1/partner-referrals'
     | '/_app/portal/clientes/'
   fileRoutesById: FileRoutesById
 }
@@ -883,6 +921,8 @@ export interface RootRouteChildren {
   ApiLeadsPublicRoute: typeof ApiLeadsPublicRoute
   IntegrationsFccImobV1SplatRoute: typeof IntegrationsFccImobV1SplatRoute
   IntegrationsFccImobV1FinancingRequestsRoute: typeof IntegrationsFccImobV1FinancingRequestsRoute
+  IntegrationsFccImobV1PartnerProjectionRoute: typeof IntegrationsFccImobV1PartnerProjectionRoute
+  IntegrationsFccImobV1PartnerReferralsRoute: typeof IntegrationsFccImobV1PartnerReferralsRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -1095,6 +1135,13 @@ declare module '@tanstack/react-router' {
       path: '/leads'
       fullPath: '/leads'
       preLoaderRoute: typeof AppLeadsRouteImport
+      parentRoute: typeof AppRouteRoute
+    }
+    '/_app/parcerias': {
+      id: '/_app/parcerias'
+      path: '/parcerias'
+      fullPath: '/parcerias'
+      preLoaderRoute: typeof AppParceriasRouteImport
       parentRoute: typeof AppRouteRoute
     }
     '/_app/pending': {
@@ -1370,6 +1417,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IntegrationsFccImobV1FinancingRequestsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/integrations/fcc-imob/v1/partner-projection': {
+      id: '/integrations/fcc-imob/v1/partner-projection'
+      path: '/integrations/fcc-imob/v1/partner-projection'
+      fullPath: '/integrations/fcc-imob/v1/partner-projection'
+      preLoaderRoute: typeof IntegrationsFccImobV1PartnerProjectionRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/integrations/fcc-imob/v1/partner-referrals': {
+      id: '/integrations/fcc-imob/v1/partner-referrals'
+      path: '/integrations/fcc-imob/v1/partner-referrals'
+      fullPath: '/integrations/fcc-imob/v1/partner-referrals'
+      preLoaderRoute: typeof IntegrationsFccImobV1PartnerReferralsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -1413,6 +1474,7 @@ interface AppRouteRouteChildren {
   AppDashboardRoute: typeof AppDashboardRoute
   AppFunnelRoute: typeof AppFunnelRoute
   AppLeadsRoute: typeof AppLeadsRouteWithChildren
+  AppParceriasRoute: typeof AppParceriasRoute
   AppPendingRoute: typeof AppPendingRoute
   AppReportsRoute: typeof AppReportsRoute
   AppSettingsRoute: typeof AppSettingsRouteWithChildren
@@ -1445,6 +1507,7 @@ const AppRouteRouteChildren: AppRouteRouteChildren = {
   AppDashboardRoute: AppDashboardRoute,
   AppFunnelRoute: AppFunnelRoute,
   AppLeadsRoute: AppLeadsRouteWithChildren,
+  AppParceriasRoute: AppParceriasRoute,
   AppPendingRoute: AppPendingRoute,
   AppReportsRoute: AppReportsRoute,
   AppSettingsRoute: AppSettingsRouteWithChildren,
@@ -1532,6 +1595,10 @@ const rootRouteChildren: RootRouteChildren = {
   IntegrationsFccImobV1SplatRoute: IntegrationsFccImobV1SplatRoute,
   IntegrationsFccImobV1FinancingRequestsRoute:
     IntegrationsFccImobV1FinancingRequestsRoute,
+  IntegrationsFccImobV1PartnerProjectionRoute:
+    IntegrationsFccImobV1PartnerProjectionRoute,
+  IntegrationsFccImobV1PartnerReferralsRoute:
+    IntegrationsFccImobV1PartnerReferralsRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

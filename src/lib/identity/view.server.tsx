@@ -1,3 +1,4 @@
+import { PartnerPortal, type PartnerPortalView } from "@/lib/partner-operations/portal-view";
 import { renderToStaticMarkup } from "react-dom/server";
 import appCss from "../../styles.css?url";
 import { PORTAL, type Claims } from "./contract";
@@ -14,16 +15,18 @@ export type PortalCredit =
     };
 
 type Notice =
-  | "unavailable"
-  | "expired"
-  | "revoked"
-  | "signed-out"
-  | "link-unavailable"
-  | "link-conflict";
+  "unavailable" | "expired" | "revoked" | "signed-out" | "link-unavailable" | "link-conflict";
 export type PortalView =
   | { status: Notice | "link" }
   | { status: "confirm"; claims: Claims }
-  | { status: "active"; claims: Claims; linked: boolean; canLink: boolean; credit: PortalCredit };
+  | {
+      status: "active";
+      claims: Claims;
+      linked: boolean;
+      canLink: boolean;
+      credit: PortalCredit;
+      partner?: PartnerPortalView;
+    };
 
 const notices: Record<Notice, string> = {
   unavailable: "O acesso integrado está indisponível. Volte à FCC Imob e tente novamente.",
@@ -251,6 +254,7 @@ export function portalPage(issuer: string | undefined, state: PortalView) {
               <PortalContent state={state} />
             </div>
             {state.status === "active" && <PortalCreditPanel credit={state.credit} />}
+            {state.status === "active" && state.partner && <PartnerPortal data={state.partner} />}
           </div>
           {issuer && (
             <a

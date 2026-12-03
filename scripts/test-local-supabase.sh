@@ -19,3 +19,4 @@ public_key=$(supabase status -o env | sed -n 's/^ANON_KEY="\([^"]*\)"$/\1/p')
 test -n "$public_key"
 cd "$repo_dir"
 CAPITAL_TEST_ANON_KEY="$public_key" node --test tests/supabase.integration.mjs
+docker exec -i "supabase_db_$project_id" psql -X -U postgres -d postgres -v ON_ERROR_STOP=1 < "$repo_dir/tests/phase6-partners.sql"

@@ -1,4 +1,5 @@
-import { createFileRoute, redirect } from "@tanstack/react-router";
+import { partnerRpc } from "@/lib/partner-operations/operator";
+import { createFileRoute, redirect, Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState, type FormEvent } from "react";
 import { PageContainer, PageHeader } from "@/components/PageHeader";
@@ -64,6 +65,10 @@ export const Route = createFileRoute("/_app/commercial-leads")({
 });
 
 function CommercialLeads() {
+  const partnerships = useQuery({
+    queryKey: ["partner-capabilities"],
+    queryFn: () => partnerRpc<{ funnel?: boolean }>("partner_capabilities"),
+  });
   const [query, setQuery] = useState("");
   const [origin, setOrigin] = useState("");
   const [kind, setKind] = useState("");
@@ -93,6 +98,14 @@ function CommercialLeads() {
   };
   return (
     <PageContainer>
+      {partnerships.data?.funnel && (
+        <Link
+          className="inline-flex min-h-11 items-center text-sm font-semibold underline"
+          to="/parcerias"
+        >
+          Acompanhar parcerias comerciais
+        </Link>
+      )}
       <PageHeader title="Leads comerciais" />
       <div className="mb-4 flex flex-wrap gap-2">
         <Input

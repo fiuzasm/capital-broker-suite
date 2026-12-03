@@ -1,4 +1,11 @@
-import { createHash, timingSafeEqual } from "node:crypto";
+import {
+  canRefer,
+  readPartner,
+  readPartnerReceipt,
+  receiveReferral,
+} from "@/lib/partner-operations/projection.server";
+import { referral } from "@/lib/partner-operations/contract";
+import { createHash, randomUUID, timingSafeEqual } from "node:crypto";
 import { z } from "zod";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
@@ -370,6 +377,24 @@ async function browserRequest(cfg: Config, req: Request, action?: string) {
     });
   }
   if (!enabled("IDENTITY_SESSIONS_ENABLED")) return view(cfg, { status: "unavailable" });
+  if (req.method === "GET" && action === "comprovante") {
+    const id = z.string().uuid().safeParse(new URL(req.url).searchParams.get("id"));
+    const session = await validated(cfg, req);
+    if (!id.success || session.status !== "active")
+      return new Response(null, { status: 404, headers: privateHeaders });
+    const { org, sub } = session.claims;
+    const doc = await readPartnerReceipt(org, sub, id.data);
+    if (!doc || typeof doc.file !== "string")
+      return new Response(null, { status: 404, headers: privateHeaders });
+    return new Response(new Uint8Array(Buffer.from(doc.file, "base64")), {
+      headers: {
+        ...privateHeaders,
+        "content-type": "application/pdf",
+        "content-disposition": 'attachment; filename="comprovante-de-repasse.pdf"',
+        "x-content-type-options": "nosniff",
+      },
+    });
+  }
   if (req.method === "GET") {
     if (action === "iniciar" && enabled("IDENTITY_EXCHANGE_ENABLED"))
       return fragmentBridge(["pedido"], PORTAL, cfg.issuer);
@@ -386,6 +411,27 @@ async function browserRequest(cfg: Config, req: Request, action?: string) {
     if (action === "callback" && enabled("IDENTITY_EXCHANGE_ENABLED"))
       return callback(cfg, req, form);
     if (action === "confirmar" && form.get("accept") === "yes") return confirmation(cfg, req, true);
+    if (action === "indicar") {
+      const session = await validated(cfg, req);
+      if (session.status !== "active" || !recent(session.claims))
+        return view(cfg, { status: "expired" });
+      const event = z.string().uuid().safeParse(form.get("event"));
+      const value = referral.safeParse({
+        origin: "partner_portal",
+        product: form.get("product"),
+        case_reference: form.get("case_reference"),
+        requested_amount: form.get("requested_amount")?.replace(",", "."),
+      });
+      if (event.success && value.success) {
+        try {
+          if (await receiveReferral(session.claims.org, session.claims.sub, event.data, value.data))
+            return redirectTo(PORTAL + "?indicacao=recebida");
+        } catch {
+          /* Return to the same authenticated portal. */
+        }
+      }
+      return redirectTo(PORTAL + "?indicacao=tentar");
+    }
     if (action === "sair") {
       const token = cookiesFrom(req, sessionCookie);
       if (token)
@@ -412,13 +458,38 @@ async function browserRequest(cfg: Config, req: Request, action?: string) {
       }
       return view(cfg, { status: "link" });
     }
-    const credit = await portalCreditView(cfg, session.claims);
+    const query = new URL(req.url).searchParams;
+    const cursor = (name: string) => {
+      const parsed = z.string().datetime({ offset: true }).safeParse(query.get(name));
+      return parsed.success ? parsed.data : undefined;
+    };
+    const { org, sub } = session.claims;
+    const [credit, operations, statement, canSubmit, receipts] = await Promise.all([
+      portalCreditView(cfg, session.claims),
+      readPartner(org, sub, false, cursor("indicacoesAntes")).catch(() => null),
+      readPartner(org, sub, true, cursor("extratoAntes")).catch(() => null),
+      canRefer(org, sub).catch(() => false),
+      readPartnerReceipt(org, sub).catch(() => null),
+    ]);
+    const referralResult = query.get("indicacao");
     return view(cfg, {
       status: "active",
       claims: session.claims,
       linked: session.linked,
       canLink,
       credit,
+      partner: {
+        operations,
+        statement,
+        receipts: z.array(z.string().uuid()).max(100).safeParse(receipts).data ?? [],
+        referralEvent: canSubmit && recent(session.claims) ? randomUUID() : undefined,
+        referralStatus:
+          referralResult === "recebida"
+            ? "received"
+            : referralResult === "tentar"
+              ? "retry"
+              : undefined,
+      },
     });
   }
   return new Response(null, { status: 404, headers: privateHeaders });
@@ -471,7 +542,7 @@ export async function portalRequest(req: Request, action?: string) {
     if (action === "eventos" && req.method === "POST") return await receiveEvent(cfg, req);
     return await browserRequest(cfg, req, action);
   } catch {
-    return action === "eventos" || action === "credito"
+    return action === "eventos" || action === "credito" || action === "comprovante"
       ? new Response(null, { status: 503, headers: privateHeaders })
       : view(cfg, { status: "unavailable" });
   }
