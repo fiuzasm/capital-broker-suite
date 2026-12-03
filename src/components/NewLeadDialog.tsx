@@ -1,4 +1,8 @@
-import { leadOperation, leadProducts, operationFields } from "@/lib/legacy-credit/lead-operation-fields";
+import {
+  leadOperation,
+  leadProducts,
+  operationFields,
+} from "@/lib/legacy-credit/lead-operation-fields";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
@@ -168,7 +172,12 @@ function clearDraft(uid?: string) {
 }
 function isFormDirty(f: typeof initialForm) {
   return (
-    f.operation !== "cgi" || Object.values(f.operationFields).some(Boolean) || f.client_name.trim() !== "" || f.phone !== "" || f.email !== "" || f.city !== "" ||
+    f.operation !== "cgi" ||
+    Object.values(f.operationFields).some(Boolean) ||
+    f.client_name.trim() !== "" ||
+    f.phone !== "" ||
+    f.email !== "" ||
+    f.city !== "" ||
     !isCurrencyEmpty(f.property_value) || !isCurrencyEmpty(f.desired_credit) || !isCurrencyEmpty(f.monthly_income) ||
     f.broker_id !== "" || f.client_type !== "PF" || f.tax_id !== "" ||
     f.marital_status !== "" || f.professional_situation !== "" || f.occupation !== "" ||
@@ -207,11 +216,13 @@ function sanitizeDraft(
     if (typeof f[k] !== "string") { (f as any)[k] = ""; fixes.push(`Campo ${k} restaurado`); }
   }
   f.operation = leadOperation(f.operation) ?? "cgi";
-  f.operationFields = Object.fromEntries(operationFields[f.operation].flatMap(({ section, key }) => {
-    const name = section + "." + key;
-    const value = f.operationFields?.[name];
-    return typeof value === "string" ? [[name, value]] : [];
-  }));
+  f.operationFields = Object.fromEntries(
+    operationFields[f.operation].flatMap(({ section, key }) => {
+      const name = section + "." + key;
+      const value = f.operationFields?.[name];
+      return typeof value === "string" ? [[name, value]] : [];
+    }),
+  );
   if (typeof f.property_paid_off !== "boolean") f.property_paid_off = true;
 
   if (f.client_type !== "PF" && f.client_type !== "PJ") {
@@ -504,9 +515,13 @@ export function NewLeadDialog({ open, onOpenChange }: Props) {
         if (numeric !== null && (!Number.isSafeInteger(numeric) || numeric < 0)) {
           throw new Error(`Confira o campo ${field.label}.`);
         }
-        const section = operationData[field.section] ??= {};
-        section[field.key] = field.type === "money" ? parseCurrency(value)
-          : field.type === "yesno" ? value === "yes" : numeric ?? value;
+        const section = (operationData[field.section] ??= {});
+        section[field.key] =
+          field.type === "money"
+            ? parseCurrency(value)
+            : field.type === "yesno"
+              ? value === "yes"
+              : (numeric ?? value);
       }
       const home = form.operation === "cgi";
       const payload = {
@@ -523,21 +538,29 @@ export function NewLeadDialog({ open, onOpenChange }: Props) {
         spouse_tax_id: isMarried && spouseTaxValid ? spouseTax : null,
         spouse_phone: isMarried && form.spouse_phone ? form.spouse_phone : null,
         spouse_email: isMarried && form.spouse_email ? form.spouse_email : null,
-        property_type: home ? (form.property_type || null) : null,
+        property_type: home ? form.property_type || null : null,
         property_paid_off: home ? form.property_paid_off : null,
-        property_remaining_balance: home && !form.property_paid_off ? parseCurrency(form.property_remaining_balance) : null,
+        property_remaining_balance:
+          home && !form.property_paid_off ? parseCurrency(form.property_remaining_balance) : null,
         operation_type: form.operation,
         operation_data: operationData,
         credit_purpose: form.credit_purpose || null,
-        property_cep: home ? (form.property_cep ? form.property_cep.replace(/\D/g, "") : null) : null,
+        property_cep: home
+          ? form.property_cep
+            ? form.property_cep.replace(/\D/g, "")
+            : null
+          : null,
         property_street: home ? form.property_street || null : null,
-        property_number: home ? (form.property_number || null) : null,
-        property_complement: home ? (form.property_complement || null) : null,
+        property_number: home ? form.property_number || null : null,
+        property_complement: home ? form.property_complement || null : null,
         property_neighborhood: home ? form.property_neighborhood || null : null,
         property_city: home ? form.property_city || null : null,
         property_state: home ? form.property_state || null : null,
-        property_value: home ? parseCurrency(form.property_value)
-          : form.operation === "real_estate_financing" ? parseCurrency(form.operationFields["financing.asset_value"] ?? "") : null,
+        property_value: home
+          ? parseCurrency(form.property_value)
+          : form.operation === "real_estate_financing"
+            ? parseCurrency(form.operationFields["financing.asset_value"] ?? "")
+            : null,
         desired_credit: parseCurrency(form.desired_credit),
         monthly_income: parseCurrency(form.monthly_income),
         broker_id,
@@ -756,16 +779,23 @@ export function NewLeadDialog({ open, onOpenChange }: Props) {
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 max-w-2xl mx-auto">
               {Object.entries(leadProducts).map(([key, label]) => (
-                <Button key={key} type="button" variant="outline" className="h-auto min-h-10 whitespace-normal"
+                <Button
+                  key={key}
+                  type="button"
+                  variant="outline"
+                  className="h-auto min-h-10 whitespace-normal"
                   onClick={() => {
                     const operation = leadOperation(key);
                     if (!operation) return;
                     setForm((previous) => ({
-                      ...previous, operation,
-                      operationFields: previous.operation === operation ? previous.operationFields : {},
+                      ...previous,
+                      operation,
+                      operationFields:
+                        previous.operation === operation ? previous.operationFields : {},
                     }));
                     setProductSelected(true);
-                  }}>
+                  }}
+                >
                   {label}
                 </Button>
               ))}
@@ -992,7 +1022,9 @@ export function NewLeadDialog({ open, onOpenChange }: Props) {
               <div className="rounded-lg border border-gold/30 bg-gold/5 px-3 py-2 flex items-center justify-between">
                 <div className="flex items-center gap-2">
                   <Sparkles className="h-3.5 w-3.5 text-gold" />
-                  <span className="text-xs"><strong>Produto:</strong> {leadProducts[form.operation]}</span>
+                      <span className="text-xs">
+                        <strong>Produto:</strong> {leadProducts[form.operation]}
+                      </span>
                 </div>
                 <button
                   type="button"
@@ -1003,37 +1035,68 @@ export function NewLeadDialog({ open, onOpenChange }: Props) {
                 </button>
               </div>
 
-              {form.operation !== "cgi" ? (
-                <div className="grid gap-4 sm:grid-cols-2">
-                  <Label className="grid gap-2">
-                    Crédito solicitado
-                    <Input inputMode="numeric" value={form.desired_credit}
-                      onChange={(event) => setForm({ ...form, desired_credit: formatCurrency(event.target.value) })} />
-                  </Label>
-                  {operationFields[form.operation].map((field) => {
-                    const name = field.section + "." + field.key;
-                    const value = form.operationFields[name] ?? "";
-                    const update = (next: string) => setForm((current) => ({
-                      ...current, operationFields: { ...current.operationFields, [name]: next },
-                    }));
-                    const options = field.type === "yesno" ? { yes: "Sim", no: "Não" } : field.options;
-                    return <Label key={name} className="grid gap-2">
-                      {field.label}
-                      {options ? (
-                        <select className="min-h-10 rounded-md border bg-background px-3" value={value}
-                          onChange={(event) => update(event.target.value)}>
-                          <option value="">Selecione</option>
-                          {Object.entries(options).map(([option, label]) => <option key={option} value={option}>{label}</option>)}
-                        </select>
-                      ) : (
-                        <Input value={value} maxLength={120}
-                          inputMode={field.type === "money" || field.type === "integer" ? "numeric" : "text"}
-                          onChange={(event) => update(field.type === "money" ? formatCurrency(event.target.value) : event.target.value)} />
-                      )}
-                    </Label>;
-                  })}
-                </div>
-              ) : <>
+                  {form.operation !== "cgi" ? (
+                    <div className="grid gap-4 sm:grid-cols-2">
+                      <Label className="grid gap-2">
+                        Crédito solicitado
+                        <Input
+                          inputMode="numeric"
+                          value={form.desired_credit}
+                          onChange={(event) =>
+                            setForm({ ...form, desired_credit: formatCurrency(event.target.value) })
+                          }
+                        />
+                      </Label>
+                      {operationFields[form.operation].map((field) => {
+                        const name = field.section + "." + field.key;
+                        const value = form.operationFields[name] ?? "";
+                        const update = (next: string) =>
+                          setForm((current) => ({
+                            ...current,
+                            operationFields: { ...current.operationFields, [name]: next },
+                          }));
+                        const options =
+                          field.type === "yesno" ? { yes: "Sim", no: "Não" } : field.options;
+                        return (
+                          <Label key={name} className="grid gap-2">
+                            {field.label}
+                            {options ? (
+                              <select
+                                className="min-h-10 rounded-md border bg-background px-3"
+                                value={value}
+                                onChange={(event) => update(event.target.value)}
+                              >
+                                <option value="">Selecione</option>
+                                {Object.entries(options).map(([option, label]) => (
+                                  <option key={option} value={option}>
+                                    {label}
+                                  </option>
+                                ))}
+                              </select>
+                            ) : (
+                              <Input
+                                value={value}
+                                maxLength={120}
+                                inputMode={
+                                  field.type === "money" || field.type === "integer"
+                                    ? "numeric"
+                                    : "text"
+                                }
+                                onChange={(event) =>
+                                  update(
+                                    field.type === "money"
+                                      ? formatCurrency(event.target.value)
+                                      : event.target.value,
+                                  )
+                                }
+                              />
+                            )}
+                          </Label>
+                        );
+                      })}
+                    </div>
+                  ) : (
+                    <>
               {/* Situação profissional */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <Field label="Situação profissional" icon={Briefcase}>
@@ -1253,7 +1316,8 @@ export function NewLeadDialog({ open, onOpenChange }: Props) {
                   )}
                 </div>
               )}
-              </>}
+                    </>
+                  )}
             </div>
           )}
 

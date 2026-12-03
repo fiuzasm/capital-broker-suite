@@ -71,6 +71,37 @@ export const operationFields: Record<LeadOperation, Field[]> = {
   ],
   aval: [{ section: "guarantee", key: "profile", label: "Perfil do avalista" }],
   receivables: [
+    {
+      section: "receivables",
+      key: "monthly_sales_count",
+      label: "Quantidade mensal de vendas",
+      type: "integer",
+    },
+    {
+      section: "receivables",
+      key: "collateral_percent",
+      label: "Percentual informado em garantia",
+    },
+    { section: "receivables", key: "delinquency_history", label: "Histórico de inadimplência" },
+    { section: "receivables", key: "payer_concentration", label: "Concentração de pagadores" },
+    {
+      section: "receivables",
+      key: "assigned_or_blocked",
+      label: "Recebíveis cedidos ou bloqueados",
+      type: "yesno",
+    },
+    {
+      section: "receivables",
+      key: "active_advance",
+      label: "Antecipação em andamento",
+      type: "yesno",
+    },
+    {
+      section: "receivables",
+      key: "currently_advanced_amount",
+      label: "Valor antecipado atualmente",
+      type: "money",
+    },
     { section: "receivables", key: "types", label: "Tipos de recebíveis" },
     {
       section: "receivables",

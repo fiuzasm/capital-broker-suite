@@ -1,4 +1,4 @@
-import { leadOperation, leadProducts, operationFields } from "@/lib/legacy-credit/lead-operation-fields";
+import { LeadOperationDetails } from "@/components/LeadOperationDetails";
 import { AdminStepUp } from "@/components/AdminStepUp";
 import { partnerRpc } from "@/lib/partner-operations/operator";
 import { createFileRoute, Link } from "@tanstack/react-router";
@@ -411,7 +411,7 @@ function LeadDetail() {
             </Card>
             <ExtendedFields lead={lead} onSaved={() => qc.invalidateQueries({ queryKey: ["lead-detail", id] })} lossReasons={lossReasons as any[]} />
           </div>
-          <ProductDetails operation={lead.operation_type} data={lead.operation_data} />
+          <LeadOperationDetails lead={lead} onSaved={() => qc.invalidateQueries({ queryKey: ["lead-detail", id] })} />
           {lead.internal_notes && (
             <Card className="p-5 border-border/60 shadow-card">
               <h3 className="font-semibold mb-2">Notas internas</h3>
@@ -883,7 +883,13 @@ function ExtendedFields({ lead, onSaved, lossReasons }: { lead: any; onSaved: ()
           <Select value={opType} onValueChange={setOpType}>
             <SelectTrigger><SelectValue placeholder="—" /></SelectTrigger>
             <SelectContent>
-              <SelectItem value="home_equity">Home Equity (CGI)</SelectItem>
+              <SelectItem value="cgi">Home Equity (CGI)</SelectItem>
+              <SelectItem value="home_equity">Home Equity (registro anterior)</SelectItem>
+              <SelectItem value="real_estate_financing">Financiamento Imobiliário</SelectItem>
+              <SelectItem value="auto_equity">Auto Equity</SelectItem>
+              <SelectItem value="vehicle_financing">Financiamento de Automóvel</SelectItem>
+              <SelectItem value="aval">Crédito com Aval</SelectItem>
+              <SelectItem value="receivables">Crédito com Garantia de Recebíveis</SelectItem>
               <SelectItem value="refinanciamento">Refinanciamento</SelectItem>
               <SelectItem value="portabilidade">Portabilidade</SelectItem>
             </SelectContent>
@@ -923,27 +929,6 @@ function Field({ icon: Icon, label, value }: { icon: any; label: string; value?:
     </div>
   );
 }
-function ProductDetails({ operation, data }: { operation: string | null; data: unknown }) {
-  const product = leadOperation(operation);
-  if (!product || product === "cgi" || !data || typeof data !== "object") return null;
-  const details = data as Record<string, Record<string, unknown> | undefined>;
-  const fields = operationFields[product].flatMap((field) => {
-    const value = details[field.section]?.[field.key];
-    if (typeof value === "boolean") return [{ label: field.label, value: value ? "Sim" : "Não" }];
-    if (typeof value !== "number" && typeof value !== "string") return [];
-    const formatted = field.type === "money" ? fmtBRL(Number(value))
-      : field.options?.[String(value)] ?? String(value);
-    return [{ label: field.label, value: formatted }];
-  });
-  if (!fields.length) return null;
-  return <Card className="p-5 border-border/60 shadow-card">
-    <h3 className="mb-3 font-semibold">{leadProducts[product]}</h3>
-    <dl className="grid gap-3 text-sm sm:grid-cols-2">
-      {fields.map(({ label, value }) => <Row key={label} label={label} value={value} />)}
-    </dl>
-  </Card>;
-}
-
 function Row({ label, value, highlight }: { label: string; value: React.ReactNode; highlight?: boolean }) {
   return (
     <div className="flex items-center justify-between">

@@ -456,7 +456,7 @@ export type Database = {
           max_releasable: number | null
           monthly_income: number | null
           occupation: string | null
-          operation_data: Json
+          operation_data: Json;
           operation_type: string | null
           origin: string | null
           paid_at: string | null
@@ -464,7 +464,7 @@ export type Database = {
           pre_analysis_status: string | null
           product_id: string | null
           professional_situation: string | null
-          public_has_property: string | null
+          public_has_property: string | null;
           property_cep: string | null
           property_city: string | null
           property_complement: string | null
@@ -510,7 +510,7 @@ export type Database = {
           max_releasable?: number | null
           monthly_income?: number | null
           occupation?: string | null
-          operation_data?: Json
+          operation_data?: Json;
           operation_type?: string | null
           origin?: string | null
           paid_at?: string | null
@@ -563,7 +563,7 @@ export type Database = {
           max_releasable?: number | null
           monthly_income?: number | null
           occupation?: string | null
-          operation_data?: Json
+          operation_data?: Json;
           operation_type?: string | null
           origin?: string | null
           paid_at?: string | null
