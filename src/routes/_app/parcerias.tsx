@@ -1,4 +1,6 @@
-import { createFileRoute, redirect } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { useQuery } from "@tanstack/react-query";
+import { useAuth } from "@/hooks/useAuth";
 import { PageContainer, PageHeader } from "@/components/PageHeader";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { PartnerFunnel } from "@/components/partner-operations/Funnel";
@@ -13,21 +15,32 @@ export type CommercialCapabilities = {
   mfa?: boolean;
 };
 
-export const Route = createFileRoute("/_app/parcerias")({
-  beforeLoad: async () => {
-    if (typeof window === "undefined") return { commercial: {} as CommercialCapabilities };
-    const commercial = await partnerRpc<CommercialCapabilities>("partner_capabilities").catch(
-      () => null,
-    );
-    if (!commercial?.funnel) throw redirect({ to: "/dashboard", replace: true });
-    return { commercial };
-  },
-  component: Partnerships,
-});
+export const Route = createFileRoute("/_app/parcerias")({ component: Partnerships });
 
 function Partnerships() {
-  const { commercial } = Route.useRouteContext();
-  if (!commercial.funnel) return null;
+  const { user, loading } = useAuth();
+  const capabilities = useQuery({
+    queryKey: ["partner-capabilities", user?.id],
+    enabled: !!user && !loading,
+    queryFn: () => partnerRpc<CommercialCapabilities>("partner_capabilities"),
+  });
+  if (loading || capabilities.isPending)
+    return (
+      <PageContainer>
+        <p role="status">Carregando permissões…</p>
+      </PageContainer>
+    );
+  const commercial = capabilities.data;
+  if (!commercial?.funnel)
+    return (
+      <PageContainer>
+        <PageHeader title="Parcerias comerciais" />
+        <p role="status">Acesso indisponível para este perfil.</p>
+        <Link to="/dashboard" className="mt-3 inline-block underline">
+          Voltar ao painel
+        </Link>
+      </PageContainer>
+    );
   return (
     <PageContainer className="p-3 sm:p-8 md:p-10">
       <PageHeader
