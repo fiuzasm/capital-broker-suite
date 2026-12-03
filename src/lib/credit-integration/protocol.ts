@@ -90,7 +90,7 @@ export function verifyRequest(config: Config, req: Request, bytes: Uint8Array) {
     : null;
 }
 
-export async function readFinanceBody(req: Request) {
+export async function readFinanceBody(req: Pick<Request, "body">, limit = MAX_ENVELOPE) {
   const reader = req.body?.getReader();
   if (!reader) return new Uint8Array();
   const chunks: Uint8Array[] = [];
@@ -100,7 +100,7 @@ export async function readFinanceBody(req: Request) {
       const { done, value } = await reader.read();
       if (done) break;
       length += value.byteLength;
-      if (length > MAX_ENVELOPE) {
+      if (length > limit) {
         await reader.cancel();
         return null;
       }
