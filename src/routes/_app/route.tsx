@@ -47,7 +47,12 @@ const NAV: NavItem[] = [
   },
   { to: "/leads", label: "Leads", icon: Users },
   { to: "/funnel", label: "Funil Kanban", icon: KanbanSquare },
-  { to: "/admin/acessos-clientes", label: "Acessos de clientes", icon: ShieldCheck, adminOnly: true },
+  {
+    to: "/admin/acessos-clientes",
+    label: "Acessos de clientes",
+    icon: ShieldCheck,
+    adminOnly: true,
+  },
   { to: "/admin/contratos", label: "Contratos e documentos", icon: FileText, adminOnly: true },
   { to: "/tasks", label: "Tarefas e prazos", icon: AlertTriangle, admin: true },
   { to: "/broker-prospects", label: "Prospecção de corretores", icon: UserCog, admin: true },
