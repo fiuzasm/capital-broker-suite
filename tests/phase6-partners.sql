@@ -163,6 +163,30 @@ begin
   if (select count(*) from capital_private.partner_commission_entries where commission_id=commission and action='payment')<>1
     then raise exception 'duplicate payment'; end if;
 
+  perform set_config('request.jwt.claims',jsonb_build_object('sub',manager,'aal','aal1')::text,true);
+  begin
+    perform public.partner_payment_receipt_attach(commission,'255044462d312e370a');
+    raise exception 'receipt attached without MFA';
+  exception when insufficient_privilege then null; end;
+  perform set_config('request.jwt.claims',jsonb_build_object('sub',manager,'aal','aal2')::text,true);
+  if public.partner_payment_receipt_attach(commission,'255044462d312e370a') is not true or
+     public.partner_payment_receipt_attach(commission,'255044462d312e370a') is not false
+    then raise exception 'receipt replay'; end if;
+  begin
+    perform public.partner_payment_receipt_attach(commission,'255044462d312e360a');
+    raise exception 'existing receipt replaced';
+  exception when sqlstate 'PT409' then null; end;
+  if not (public.partner_payment_receipt_read('local',organization,subject,commission) ? 'file') or
+     public.partner_payment_receipt_read('local',other_org,subject,commission) is not null or
+     public.partner_payment_receipt_read('local',organization,gen_random_uuid(),commission) is not null
+    then raise exception 'receipt disclosure'; end if;
+  if (select count(*) from capital_private.partner_payment_receipt_reads where commission_id=commission)<>1
+    then raise exception 'receipt download missing audit'; end if;
+  begin
+    perform public.partner_reconcile_legacy(opportunity,'33333333-0000-4000-8000-000000000001','Reconciliação sintética');
+    raise exception 'overlapping ledger accepted';
+  exception when sqlstate 'PT409' then null; end;
+
   v_projection := public.partner_external_projection('local',organization,subject,true);
   if v_projection#>>'{items,0,state}' is distinct from 'paid' or v_projection::text ~ '(retained|deduction|Comprovante)' or
      public.partner_external_projection('local',other_org,subject,true) is not null or
@@ -189,6 +213,10 @@ begin
     'evidence','Revogação sintética de extrato','beneficiary',beneficiary,'subject',subject,'active',false));
   if public.partner_external_projection('local',organization,subject,true)->'items' <> '[]'::jsonb then
     raise exception 'revoked statement access'; end if;
+
+  if public.partner_payment_receipt_read('local',organization,subject,commission) is not null then
+    raise exception 'revoked receipt access';
+  end if;
 
   v_projection := public.partner_dashboard(now()-interval '1 day',clock_timestamp()+interval '1 day',organization);
   if (v_projection->>'eligible')::int<>1 or (v_projection->>'approved')::int<>1

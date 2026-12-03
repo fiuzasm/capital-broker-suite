@@ -6,6 +6,7 @@ import { partnerCommissionStatus, partnerOpportunityStatus, partnerProducts } fr
 export type PartnerPortalView = {
   operations: PartnerProjection | null;
   statement: PartnerProjection | null;
+  receipts?: string[];
   referralEvent?: string;
   referralStatus?: "received" | "retry";
 };
@@ -126,6 +127,11 @@ export function PartnerPortal({ data }: { data: PartnerPortalView }) {
                     {partnerProducts[row.product]} · {partnerCommissionStatus[row.state]}
                   </span>
                   <span>{money.format(Number(row.amount))}</span>
+                  {data.receipts?.includes(row.id) && (
+                    <a className="w-fit underline" href={`${PORTAL}/comprovante?id=${row.id}`}>
+                      Baixar comprovante
+                    </a>
+                  )}
                   {row.statement.length > 0 && (
                     <details>
                       <summary className="min-h-11 cursor-pointer underline">

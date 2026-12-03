@@ -32,6 +32,17 @@ export async function readPartner(org: string, sub: string, statement: boolean, 
   return data == null ? null : projection.parse(data);
 }
 
+export async function readPartnerReceipt(org: string, sub: string, commission?: string) {
+  if (!partnerPilot(org) || !partnerFlag("STATEMENTS")) return null;
+  const data = await financeRpc("partner_payment_receipt_read", {
+    p_environment: environment(),
+    p_org: org,
+    p_subject: sub,
+    p_commission: commission ?? null,
+  });
+  return data;
+}
+
 export async function receiveReferral(
   org: string,
   sub: string,

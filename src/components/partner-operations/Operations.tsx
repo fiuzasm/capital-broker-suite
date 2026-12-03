@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type FormEvent } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -8,7 +8,7 @@ import {
   partnerOpportunityStatus,
   partnerProducts,
 } from "@/lib/partner-operations/labels";
-import { partnerRpc } from "@/lib/partner-operations/operator";
+import { partnerError, partnerRpc } from "@/lib/partner-operations/operator";
 import { ActionForm, choices, evidence, evidenceKey, type Command, type Field } from "./ActionForm";
 
 type Item = {
@@ -205,6 +205,11 @@ function operationCommands(data: Operations) {
     };
   if (!data.finance) return commands;
   const finance = data.finance;
+  commands.reconcile_legacy = {
+    label: "Vincular registro legado",
+    sensitive: true,
+    fields: [idOption("legacy_lead", "Identificador do atendimento legado"), evidence],
+  };
   commands.clear_legacy = {
     label: "Registrar conferência com as comissões legadas",
     sensitive: true,
@@ -390,7 +395,13 @@ export function PartnerOperations({ mfa }: { mfa: boolean }) {
             mfa={mfa}
             commands={operationCommands(info)}
             onSubmit={async (action, data) => {
-              if (
+              if (action === "reconcile_legacy") {
+                await partnerRpc("partner_reconcile_legacy", {
+                  p_opportunity: item.id,
+                  p_legacy: data.legacy_lead,
+                  p_evidence: data.evidence,
+                });
+              } else if (
                 ["assign", "resolve_claim", "economic", "entitlement", "clear_legacy"].includes(
                   action,
                 )
@@ -425,6 +436,9 @@ export function PartnerOperations({ mfa }: { mfa: boolean }) {
                   </li>
                 ))}
               </ul>
+              {mfa && commission.entries?.some((entry) => entry.action === "payment") && (
+                <AttachReceipt commission={commission.id} />
+              )}
             </details>
           ))}
         </section>
@@ -470,5 +484,53 @@ export function PartnerOperations({ mfa }: { mfa: boolean }) {
         </section>
       )}
     </div>
+  );
+}
+
+function AttachReceipt({ commission }: { commission: string }) {
+  const [busy, setBusy] = useState(false);
+  const [result, setResult] = useState("");
+  async function attach(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const document = new FormData(form).get("document");
+    if (
+      !(document instanceof File) ||
+      document.type !== "application/pdf" ||
+      document.size > 524288 ||
+      document.size < 8
+    ) {
+      setResult("Selecione um PDF de até 512 KB.");
+      return;
+    }
+    if (
+      !window.confirm("Disponibilizar o comprovante aos usuários autorizados deste beneficiário?")
+    )
+      return;
+    setBusy(true);
+    setResult("");
+    try {
+      const bytes = new Uint8Array(await document.arrayBuffer());
+      const hex = Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0")).join("");
+      await partnerRpc("partner_payment_receipt_attach", { p_commission: commission, p_file: hex });
+      form.reset();
+      setResult("Comprovante registrado.");
+    } catch (error) {
+      setResult(partnerError(error));
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <form method="post" className="mt-4 space-y-2" onSubmit={(event) => void attach(event)}>
+      <label className="grid gap-2">
+        Comprovante do pagamento (PDF, até 512 KB)
+        <Input name="document" type="file" accept="application/pdf" required />
+      </label>
+      <Button variant="outline" disabled={busy}>
+        Disponibilizar comprovante
+      </Button>
+      {result && <p role="status">{result}</p>}
+    </form>
   );
 }
