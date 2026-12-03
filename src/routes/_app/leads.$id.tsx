@@ -1,3 +1,5 @@
+import { AdminStepUp } from "@/components/AdminStepUp";
+import { partnerRpc } from "@/lib/partner-operations/operator";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useMemo, useRef, useState } from "react";
@@ -72,6 +74,7 @@ function LeadDetail() {
   const newFileInputRef = useRef<HTMLInputElement>(null);
   const replaceInputRef = useRef<HTMLInputElement>(null);
   const [uploading, setUploading] = useState(false);
+  const [needsArchiveMfa, setNeedsArchiveMfa] = useState(false);
   const [replacingDocName, setReplacingDocName] = useState<string | null>(null);
   const [expanded, setExpanded] = useState<Set<string>>(new Set());
   const [generatingDefense, setGeneratingDefense] = useState(false);
@@ -90,7 +93,10 @@ function LeadDetail() {
     queryKey: ["lead-doc-versions", id],
     queryFn: async (): Promise<DocGroup[]> => {
       const { data } = await supabase.from("document_versions").select("*")
-        .eq("lead_id", id).order("doc_name").order("version", { ascending: false });
+        .eq("lead_id", id)
+        .is("archived_at", null)
+        .order("doc_name")
+        .order("version", { ascending: false });
       const map = new Map<string, DocVersion[]>();
       (data ?? []).forEach((v) => {
         const arr = map.get(v.doc_name) ?? [];
@@ -272,8 +278,20 @@ function LeadDetail() {
   };
 
   const handleDeleteGroup = async (group: DocGroup) => {
-    if (!confirm(`Remover "${group.doc_name}" e TODAS as versões?`)) return;
     const all = [group.current, ...group.history];
+    if (all.some((version) => version.file_path.startsWith("leads/"))) {
+      if (!confirm(`Arquivar "${group.doc_name}" e preservar os arquivos históricos?`)) return;
+      try {
+        await partnerRpc("archive_legacy_lead_document", { p_lead: id, p_name: group.doc_name });
+        toast.success("Documento arquivado");
+        await qc.invalidateQueries({ queryKey: ["lead-doc-versions", id] });
+      } catch (error) {
+        if (error instanceof Error && error.message === "42501") setNeedsArchiveMfa(true);
+        else toast.error("Não foi possível arquivar o documento.");
+      }
+      return;
+    }
+    if (!confirm(`Remover "${group.doc_name}" e TODAS as versões?`)) return;
     const { error: storageError } = await supabase.storage.from("lead-documents").remove(all.map((v) => v.file_path));
     if (storageError) return toast.error("Não foi possível remover os arquivos");
     const { error } = await supabase.from("document_versions").delete().in("id", all.map((v) => v.id));
@@ -447,6 +465,17 @@ function LeadDetail() {
 
         {/* === CHECKLIST + DOCUMENTOS === */}
         <TabsContent value="checklist" className="space-y-4">
+          {needsArchiveMfa && (
+            <div className="space-y-2">
+              <p role="status">Confirme a autenticação multifator para arquivar o documento.</p>
+              <AdminStepUp
+                onVerified={() => {
+                  setNeedsArchiveMfa(false);
+                  toast.success("Autenticação confirmada. Selecione o documento para arquivar.");
+                }}
+              />
+            </div>
+          )}
           <Card className="p-5 border-border/60 shadow-card">
             <div className="flex items-center justify-between mb-4 gap-2 flex-wrap">
               <h3 className="font-semibold">Checklist Inteligente ({checklist.length} docs exigidos · {groups.length} enviados)</h3>

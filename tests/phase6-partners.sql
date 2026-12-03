@@ -223,4 +223,34 @@ begin
     or (v_projection->>'requested_credit')::numeric<>500000 then raise exception 'dashboard totals'; end if;
 end $$;
 
+-- A version created before the current Storage path constraint represents a historical Nextcloud file.
+alter table public.document_versions disable trigger check_document_version_path;
+insert into public.document_versions(id,lead_id,doc_name,version,file_path,original_filename,mime_type)
+values ('53000000-0000-4000-8000-000000000001','33333333-0000-4000-8000-000000000001',
+  'Histórico sintético',1,'leads/Sintetico-A/Cliente-00000001/Documento/v1-sintetico.pdf','sintetico.pdf','application/pdf');
+alter table public.document_versions enable trigger check_document_version_path;
+do $$
+declare v_lead uuid := '33333333-0000-4000-8000-000000000001';
+begin
+  perform set_config('request.jwt.claims','{"sub":"11111111-0000-4000-8000-000000000004","aal":"aal2"}',true);
+  begin
+    perform public.archive_legacy_lead_document(v_lead,'Histórico sintético');
+    raise exception 'other team archived a document';
+  exception when insufficient_privilege then null; end;
+  perform set_config('request.jwt.claims','{"sub":"11111111-0000-4000-8000-000000000003","aal":"aal1"}',true);
+  begin
+    perform public.archive_legacy_lead_document(v_lead,'Histórico sintético');
+    raise exception 'document archived without MFA';
+  exception when insufficient_privilege then null; end;
+  perform set_config('request.jwt.claims','{"sub":"11111111-0000-4000-8000-000000000003","aal":"aal2"}',true);
+  if public.archive_legacy_lead_document(v_lead,'Histórico sintético')<>1 or
+     public.archive_legacy_lead_document(v_lead,'Histórico sintético')<>0 then
+    raise exception 'document archive replay';
+  end if;
+  if not exists(select from public.document_versions where lead_id=v_lead and doc_name='Histórico sintético'
+      and archived_at is not null and file_path like 'leads/%') or
+     (select count(*) from capital_private.legacy_document_archive_audit where lead_id=v_lead)<>1 then
+    raise exception 'archive changed the historical path or lost audit';
+  end if;
+end $$;
 rollback;
