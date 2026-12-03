@@ -1,4 +1,6 @@
-import { createHash, timingSafeEqual } from "node:crypto";
+import { canRefer, readPartner, receiveReferral } from "@/lib/partner-operations/projection.server";
+import { referral } from "@/lib/partner-operations/contract";
+import { createHash, randomUUID, timingSafeEqual } from "node:crypto";
 import { z } from "zod";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
@@ -386,6 +388,27 @@ async function browserRequest(cfg: Config, req: Request, action?: string) {
     if (action === "callback" && enabled("IDENTITY_EXCHANGE_ENABLED"))
       return callback(cfg, req, form);
     if (action === "confirmar" && form.get("accept") === "yes") return confirmation(cfg, req, true);
+    if (action === "indicar") {
+      const session = await validated(cfg, req);
+      if (session.status !== "active" || !recent(session.claims))
+        return view(cfg, { status: "expired" });
+      const event = z.string().uuid().safeParse(form.get("event"));
+      const value = referral.safeParse({
+        origin: "partner_portal",
+        product: form.get("product"),
+        case_reference: form.get("case_reference"),
+        requested_amount: form.get("requested_amount")?.replace(",", "."),
+      });
+      if (event.success && value.success) {
+        try {
+          if (await receiveReferral(session.claims.org, session.claims.sub, event.data, value.data))
+            return redirectTo(PORTAL + "?indicacao=recebida");
+        } catch {
+          /* Return to the same authenticated portal. */
+        }
+      }
+      return redirectTo(PORTAL + "?indicacao=tentar");
+    }
     if (action === "sair") {
       const token = cookiesFrom(req, sessionCookie);
       if (token)
@@ -412,13 +435,36 @@ async function browserRequest(cfg: Config, req: Request, action?: string) {
       }
       return view(cfg, { status: "link" });
     }
-    const credit = await portalCreditView(cfg, session.claims);
+    const query = new URL(req.url).searchParams;
+    const cursor = (name: string) => {
+      const parsed = z.string().datetime({ offset: true }).safeParse(query.get(name));
+      return parsed.success ? parsed.data : undefined;
+    };
+    const { org, sub } = session.claims;
+    const [credit, operations, statement, canSubmit] = await Promise.all([
+      portalCreditView(cfg, session.claims),
+      readPartner(org, sub, false, cursor("indicacoesAntes")).catch(() => null),
+      readPartner(org, sub, true, cursor("extratoAntes")).catch(() => null),
+      canRefer(org, sub).catch(() => false),
+    ]);
+    const referralResult = query.get("indicacao");
     return view(cfg, {
       status: "active",
       claims: session.claims,
       linked: session.linked,
       canLink,
       credit,
+      partner: {
+        operations,
+        statement,
+        referralEvent: canSubmit && recent(session.claims) ? randomUUID() : undefined,
+        referralStatus:
+          referralResult === "recebida"
+            ? "received"
+            : referralResult === "tentar"
+              ? "retry"
+              : undefined,
+      },
     });
   }
   return new Response(null, { status: 404, headers: privateHeaders });
