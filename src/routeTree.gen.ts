@@ -56,6 +56,7 @@ import { Route as ClienteNotificacoesRouteImport } from './routes/cliente.notifi
 import { Route as PortalExternoActionRouteImport } from './routes/portal-externo.$action'
 import { Route as AppAdminAcessosClientesRouteImport } from './routes/_app/admin.acessos-clientes'
 import { Route as AppAdminContratosRouteImport } from './routes/_app/admin.contratos'
+import { Route as AppClientPreviewIdRouteImport } from './routes/_app/client-preview.$id'
 import { Route as AppLeadsIndexRouteImport } from './routes/_app/leads.index'
 import { Route as AppLeadsIdRouteImport } from './routes/_app/leads.$id'
 import { Route as AppPortalIndexRouteImport } from './routes/_app/portal.index'
@@ -71,6 +72,7 @@ import { Route as AppSettingsNotificationsRouteImport } from './routes/_app/sett
 import { Route as ApiBrokerProspectsPublicRouteImport } from './routes/api.broker-prospects.public'
 import { Route as ApiCreditOperationSplatRouteImport } from './routes/api.credit-operation.$'
 import { Route as ApiFinancingLeadsPublicRouteImport } from './routes/api.financing-leads.public'
+import { Route as ApiLeadDocumentsDownloadRouteImport } from './routes/api.lead-documents.download'
 import { Route as ApiLeadsPublicRouteImport } from './routes/api.leads.public'
 import { Route as AppPortalClientesIndexRouteImport } from './routes/_app/portal.clientes.index'
 import { Route as AppPortalClientesIdRouteImport } from './routes/_app/portal.clientes.$id'
@@ -312,6 +314,11 @@ const AppAdminContratosRoute = AppAdminContratosRouteImport.update({
   path: '/admin/contratos',
   getParentRoute: () => AppRouteRoute,
 } as any)
+const AppClientPreviewIdRoute = AppClientPreviewIdRouteImport.update({
+  id: '/client-preview/$id',
+  path: '/client-preview/$id',
+  getParentRoute: () => AppRouteRoute,
+} as any)
 const AppLeadsIndexRoute = AppLeadsIndexRouteImport.update({
   id: '/',
   path: '/',
@@ -389,6 +396,12 @@ const ApiFinancingLeadsPublicRoute = ApiFinancingLeadsPublicRouteImport.update({
   path: '/api/financing-leads/public',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiLeadDocumentsDownloadRoute =
+  ApiLeadDocumentsDownloadRouteImport.update({
+    id: '/api/lead-documents/download',
+    path: '/api/lead-documents/download',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiLeadsPublicRoute = ApiLeadsPublicRouteImport.update({
   id: '/api/leads/public',
   path: '/api/leads/public',
@@ -464,6 +477,7 @@ export interface FileRoutesByFullPath {
   '/cliente/': typeof ClienteIndexRoute
   '/admin/acessos-clientes': typeof AppAdminAcessosClientesRoute
   '/admin/contratos': typeof AppAdminContratosRoute
+  '/client-preview/$id': typeof AppClientPreviewIdRoute
   '/leads/$id': typeof AppLeadsIdRoute
   '/portal/comissoes': typeof AppPortalComissoesRoute
   '/portal/equipe': typeof AppPortalEquipeRoute
@@ -477,6 +491,7 @@ export interface FileRoutesByFullPath {
   '/api/broker-prospects/public': typeof ApiBrokerProspectsPublicRoute
   '/api/credit-operation/$': typeof ApiCreditOperationSplatRoute
   '/api/financing-leads/public': typeof ApiFinancingLeadsPublicRoute
+  '/api/lead-documents/download': typeof ApiLeadDocumentsDownloadRoute
   '/api/leads/public': typeof ApiLeadsPublicRoute
   '/leads/': typeof AppLeadsIndexRoute
   '/portal/': typeof AppPortalIndexRoute
@@ -530,6 +545,7 @@ export interface FileRoutesByTo {
   '/cliente': typeof ClienteIndexRoute
   '/admin/acessos-clientes': typeof AppAdminAcessosClientesRoute
   '/admin/contratos': typeof AppAdminContratosRoute
+  '/client-preview/$id': typeof AppClientPreviewIdRoute
   '/leads/$id': typeof AppLeadsIdRoute
   '/portal/comissoes': typeof AppPortalComissoesRoute
   '/portal/equipe': typeof AppPortalEquipeRoute
@@ -543,6 +559,7 @@ export interface FileRoutesByTo {
   '/api/broker-prospects/public': typeof ApiBrokerProspectsPublicRoute
   '/api/credit-operation/$': typeof ApiCreditOperationSplatRoute
   '/api/financing-leads/public': typeof ApiFinancingLeadsPublicRoute
+  '/api/lead-documents/download': typeof ApiLeadDocumentsDownloadRoute
   '/api/leads/public': typeof ApiLeadsPublicRoute
   '/leads': typeof AppLeadsIndexRoute
   '/portal': typeof AppPortalIndexRoute
@@ -600,6 +617,7 @@ export interface FileRoutesById {
   '/cliente/': typeof ClienteIndexRoute
   '/_app/admin/acessos-clientes': typeof AppAdminAcessosClientesRoute
   '/_app/admin/contratos': typeof AppAdminContratosRoute
+  '/_app/client-preview/$id': typeof AppClientPreviewIdRoute
   '/_app/leads/$id': typeof AppLeadsIdRoute
   '/_app/portal/comissoes': typeof AppPortalComissoesRoute
   '/_app/portal/equipe': typeof AppPortalEquipeRoute
@@ -613,6 +631,7 @@ export interface FileRoutesById {
   '/api/broker-prospects/public': typeof ApiBrokerProspectsPublicRoute
   '/api/credit-operation/$': typeof ApiCreditOperationSplatRoute
   '/api/financing-leads/public': typeof ApiFinancingLeadsPublicRoute
+  '/api/lead-documents/download': typeof ApiLeadDocumentsDownloadRoute
   '/api/leads/public': typeof ApiLeadsPublicRoute
   '/_app/leads/': typeof AppLeadsIndexRoute
   '/_app/portal/': typeof AppPortalIndexRoute
@@ -670,6 +689,7 @@ export interface FileRouteTypes {
     | '/cliente/'
     | '/admin/acessos-clientes'
     | '/admin/contratos'
+    | '/client-preview/$id'
     | '/leads/$id'
     | '/portal/comissoes'
     | '/portal/equipe'
@@ -683,6 +703,7 @@ export interface FileRouteTypes {
     | '/api/broker-prospects/public'
     | '/api/credit-operation/$'
     | '/api/financing-leads/public'
+    | '/api/lead-documents/download'
     | '/api/leads/public'
     | '/leads/'
     | '/portal/'
@@ -736,6 +757,7 @@ export interface FileRouteTypes {
     | '/cliente'
     | '/admin/acessos-clientes'
     | '/admin/contratos'
+    | '/client-preview/$id'
     | '/leads/$id'
     | '/portal/comissoes'
     | '/portal/equipe'
@@ -749,6 +771,7 @@ export interface FileRouteTypes {
     | '/api/broker-prospects/public'
     | '/api/credit-operation/$'
     | '/api/financing-leads/public'
+    | '/api/lead-documents/download'
     | '/api/leads/public'
     | '/leads'
     | '/portal'
@@ -805,6 +828,7 @@ export interface FileRouteTypes {
     | '/cliente/'
     | '/_app/admin/acessos-clientes'
     | '/_app/admin/contratos'
+    | '/_app/client-preview/$id'
     | '/_app/leads/$id'
     | '/_app/portal/comissoes'
     | '/_app/portal/equipe'
@@ -818,6 +842,7 @@ export interface FileRouteTypes {
     | '/api/broker-prospects/public'
     | '/api/credit-operation/$'
     | '/api/financing-leads/public'
+    | '/api/lead-documents/download'
     | '/api/leads/public'
     | '/_app/leads/'
     | '/_app/portal/'
@@ -854,6 +879,7 @@ export interface RootRouteChildren {
   ApiBrokerProspectsPublicRoute: typeof ApiBrokerProspectsPublicRoute
   ApiCreditOperationSplatRoute: typeof ApiCreditOperationSplatRoute
   ApiFinancingLeadsPublicRoute: typeof ApiFinancingLeadsPublicRoute
+  ApiLeadDocumentsDownloadRoute: typeof ApiLeadDocumentsDownloadRoute
   ApiLeadsPublicRoute: typeof ApiLeadsPublicRoute
   IntegrationsFccImobV1SplatRoute: typeof IntegrationsFccImobV1SplatRoute
   IntegrationsFccImobV1FinancingRequestsRoute: typeof IntegrationsFccImobV1FinancingRequestsRoute
@@ -1190,6 +1216,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppAdminContratosRouteImport
       parentRoute: typeof AppRouteRoute
     }
+    '/_app/client-preview/$id': {
+      id: '/_app/client-preview/$id'
+      path: '/client-preview/$id'
+      fullPath: '/client-preview/$id'
+      preLoaderRoute: typeof AppClientPreviewIdRouteImport
+      parentRoute: typeof AppRouteRoute
+    }
     '/_app/leads/': {
       id: '/_app/leads/'
       path: '/'
@@ -1295,6 +1328,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiFinancingLeadsPublicRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/lead-documents/download': {
+      id: '/api/lead-documents/download'
+      path: '/api/lead-documents/download'
+      fullPath: '/api/lead-documents/download'
+      preLoaderRoute: typeof ApiLeadDocumentsDownloadRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/leads/public': {
       id: '/api/leads/public'
       path: '/api/leads/public'
@@ -1383,6 +1423,7 @@ interface AppRouteRouteChildren {
   AppUsersRoute: typeof AppUsersRoute
   AppAdminAcessosClientesRoute: typeof AppAdminAcessosClientesRoute
   AppAdminContratosRoute: typeof AppAdminContratosRoute
+  AppClientPreviewIdRoute: typeof AppClientPreviewIdRoute
   AppPortalComissoesRoute: typeof AppPortalComissoesRoute
   AppPortalEquipeRoute: typeof AppPortalEquipeRoute
   AppPortalMateriaisRoute: typeof AppPortalMateriaisRoute
@@ -1414,6 +1455,7 @@ const AppRouteRouteChildren: AppRouteRouteChildren = {
   AppUsersRoute: AppUsersRoute,
   AppAdminAcessosClientesRoute: AppAdminAcessosClientesRoute,
   AppAdminContratosRoute: AppAdminContratosRoute,
+  AppClientPreviewIdRoute: AppClientPreviewIdRoute,
   AppPortalComissoesRoute: AppPortalComissoesRoute,
   AppPortalEquipeRoute: AppPortalEquipeRoute,
   AppPortalMateriaisRoute: AppPortalMateriaisRoute,
@@ -1485,6 +1527,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiBrokerProspectsPublicRoute: ApiBrokerProspectsPublicRoute,
   ApiCreditOperationSplatRoute: ApiCreditOperationSplatRoute,
   ApiFinancingLeadsPublicRoute: ApiFinancingLeadsPublicRoute,
+  ApiLeadDocumentsDownloadRoute: ApiLeadDocumentsDownloadRoute,
   ApiLeadsPublicRoute: ApiLeadsPublicRoute,
   IntegrationsFccImobV1SplatRoute: IntegrationsFccImobV1SplatRoute,
   IntegrationsFccImobV1FinancingRequestsRoute:
