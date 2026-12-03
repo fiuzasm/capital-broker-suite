@@ -3,6 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useAuth } from "@/hooks/useAuth";
 import { PageContainer, PageHeader } from "@/components/PageHeader";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { LaunchStatus } from "@/components/partner-operations/LaunchStatus";
 import { PartnerFunnel } from "@/components/partner-operations/Funnel";
 import { PartnerOperations } from "@/components/partner-operations/Operations";
 import { PartnerDashboard } from "@/components/partner-operations/Dashboard";
@@ -18,7 +19,7 @@ export type CommercialCapabilities = {
 export const Route = createFileRoute("/_app/parcerias")({ component: Partnerships });
 
 function Partnerships() {
-  const { user, loading } = useAuth();
+  const { user, loading, role } = useAuth();
   const capabilities = useQuery({
     queryKey: ["partner-capabilities", user?.id],
     enabled: !!user && !loading,
@@ -35,7 +36,11 @@ function Partnerships() {
     return (
       <PageContainer>
         <PageHeader title="Parcerias comerciais" />
-        <p role="status">Acesso indisponível para este perfil.</p>
+        {role === "admin" && user ? (
+          <LaunchStatus userId={user.id} />
+        ) : (
+          <p role="status">Acesso indisponível para este perfil.</p>
+        )}
         <Link to="/dashboard" className="mt-3 inline-block underline">
           Voltar ao painel
         </Link>
@@ -47,6 +52,7 @@ function Partnerships() {
         title="Parcerias comerciais"
         description="Acompanhe a captação, as indicações e a evolução das operações."
       />
+      {role === "admin" && user && <LaunchStatus userId={user.id} />}
       <Tabs defaultValue="funnel">
         <TabsList className="h-auto flex-wrap justify-start">
           <TabsTrigger value="funnel">Funil comercial</TabsTrigger>

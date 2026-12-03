@@ -57,19 +57,36 @@ begin
 
   perform set_config('request.jwt.claims',jsonb_build_object('sub',admin,'aal','aal1')::text,true);
   begin
+    perform public.commercial_launch_status();
+    raise exception 'launch status exposed without MFA';
+  exception when insufficient_privilege then null; end;
+  begin
     perform public.partner_funnel_action(lead,1,'assign',jsonb_build_object('note','Distribuição de teste','responsible',admin));
     raise exception 'MFA was bypassed';
   exception when insufficient_privilege then null; end;
 
   perform set_config('request.jwt.claims',jsonb_build_object('sub',admin,'aal','aal2')::text,true);
+  if public.commercial_launch_status()->'features'->>'funnel' is distinct from 'true'
+    or (public.partner_funnel_read(null,'unapproached',null,0,lead)->>'total')::int<>1
+  then raise exception 'commercial status or first-approach queue inconsistent'; end if;
   perform public.partner_funnel_action(lead,1,'assign',jsonb_build_object('note','Distribuição de teste','responsible',admin));
+  update capital_private.partner_funnel set preferred_channels='{}' where lead_id=lead;
+  v_projection := public.partner_funnel_read(null,null,null,0,lead);
+  if v_projection#>'{items,0,channels}' is distinct from '[]'::jsonb or v_projection#>>'{items,0,email}' is not null
+  then raise exception 'contact outside latest preference'; end if;
+  update capital_private.partner_funnel set preferred_channels=null where lead_id=lead;
   perform public.partner_funnel_action(lead,2,'attempt','{"note":"Contato comercial sintético","channel":"email"}');
   perform public.partner_funnel_action(lead,3,'stage','{"note":"Contato registrado","stage":"contacted"}');
   perform public.partner_funnel_action(lead,4,'meeting_scheduled',jsonb_build_object('note','Reunião sintética','due',clock_timestamp()+interval '1 day'));
+  if (public.partner_funnel_read(null,'meeting_pending',null,0,lead)->>'total')::int<>1
+  then raise exception 'pending meeting queue'; end if;
   perform public.partner_funnel_action(lead,5,'stage','{"note":"Interesse documentado","stage":"interested"}');
   perform public.partner_funnel_action(lead,6,'stage','{"note":"Qualificação de teste","stage":"qualifying"}');
   perform public.partner_funnel_action(lead,7,'stage','{"note":"Revisão comercial de teste","stage":"review"}');
   perform public.partner_funnel_action(lead,8,'meeting_held','{"note":"Reunião sintética realizada"}');
+  if (public.partner_funnel_read(null,'meeting_held',null,0,lead)->>'total')::int<>1
+    or (public.partner_funnel_read(null,'meeting_pending',null,0,lead)->>'total')::int<>0
+  then raise exception 'completed meeting queue'; end if;
   v_entry := '{"note":"Acordo sintético aprovado","display_name":"Imobiliária de teste",
     "partner_type":"agency","legal_type":"company","products":["home_equity"]}';
   begin
@@ -92,6 +109,9 @@ begin
   if (select count(*) from capital_private.partner_opportunities where case_reference=reference)<>1 then
     raise exception 'duplicate opportunity'; end if;
   select id into strict opportunity from capital_private.partner_opportunities where case_reference=reference;
+  if (public.partner_operations_read('open',null,0,opportunity)->>'total')::int<>1
+    or (public.partner_operations_read('stalled',null,0,opportunity)->>'total')::int<>0
+  then raise exception 'operation queue selection'; end if;
   begin
     perform public.partner_receive_referral('local',organization,subject,referral_id,referral || '{"requested_amount":"550000.00"}');
     raise exception 'changed event replay accepted';
@@ -220,7 +240,9 @@ begin
 
   v_projection := public.partner_dashboard(now()-interval '1 day',clock_timestamp()+interval '1 day',organization);
   if (v_projection->>'eligible')::int<>1 or (v_projection->>'approved')::int<>1
-    or (v_projection->>'requested_credit')::numeric<>500000 then raise exception 'dashboard totals'; end if;
+    or (v_projection->>'requested_credit')::numeric<>500000
+    or (v_projection->>'average_first_attempt_days')::numeric is null
+    or (v_projection->>'overdue_followups')::int<>0 then raise exception 'dashboard totals'; end if;
 end $$;
 
 -- A version created before the current Storage path constraint represents a historical Nextcloud file.

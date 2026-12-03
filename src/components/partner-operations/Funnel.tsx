@@ -67,6 +67,7 @@ type FunnelRow = {
   revision: number;
   reasons: string[];
   channels: string[];
+  source_channels: string[];
   recent_referrals: number | null;
   last_referral: string | null;
 };
@@ -114,7 +115,10 @@ function actions(row: FunnelRow, operators: Choice[]) {
           name: "channels",
           label: "Canais preferidos",
           multiple: true,
-          choices: row.channels.map((value) => ({ value, label: channelLabels[value] ?? value })),
+          choices: row.source_channels.map((value) => ({
+            value,
+            label: channelLabels[value] ?? value,
+          })),
         },
       ],
     },
@@ -231,7 +235,7 @@ export function PartnerFunnel({ mfa }: { mfa: boolean }) {
           placeholder="Organização ou referência"
         />
         <select
-          aria-label="Situação comercial"
+          aria-label="Situação ou fila comercial"
           className="rounded-md border bg-background px-2"
           value={stage}
           onChange={(event) => {
@@ -240,6 +244,13 @@ export function PartnerFunnel({ mfa }: { mfa: boolean }) {
           }}
         >
           <option value="">Todas as situações</option>
+          <optgroup label="Filas de acompanhamento">
+            <option value="unapproached">Potenciais parceiros sem abordagem</option>
+            <option value="due">Próximas ações vencidas</option>
+            <option value="meeting_pending">Reuniões agendadas pendentes</option>
+            <option value="meeting_held">Reuniões realizadas</option>
+            <option value="without_referrals">Parceiros ativos sem indicações</option>
+          </optgroup>
           {choices(stageLabels).map((value) => (
             <option key={value.value} value={value.value}>
               {value.label}

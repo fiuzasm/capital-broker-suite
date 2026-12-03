@@ -8,8 +8,10 @@ import { partnerRpc } from "@/lib/partner-operations/operator";
 
 const acquisition = {
   eligible: "Assinantes elegíveis captados",
-  potential: "Potenciais parceiros",
+  potential: "Potenciais parceiros ainda nessa etapa",
   contact_attempts: "Tentativas de contato registradas",
+  average_first_attempt_days: "Tempo médio até a primeira tentativa (dias)",
+  overdue_followups: "Próximas ações vencidas agora",
   meetings_scheduled: "Reuniões agendadas",
   meetings_held: "Reuniões realizadas",
   approved: "Parceiros aprovados na coorte",

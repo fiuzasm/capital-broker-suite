@@ -1,3 +1,4 @@
+import { leadOperation, leadProducts, operationFields } from "@/lib/legacy-credit/lead-operation-fields";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
@@ -119,6 +120,8 @@ function isCurrencyEmpty(v: string) {
 }
 
 const initialForm = {
+  operation: "cgi" as keyof typeof leadProducts,
+  operationFields: {} as Record<string, string>,
   client_name: "", phone: "", email: "", city: "",
   client_type: "PF" as "PF" | "PJ",
   tax_id: "",
@@ -165,7 +168,7 @@ function clearDraft(uid?: string) {
 }
 function isFormDirty(f: typeof initialForm) {
   return (
-    f.client_name.trim() !== "" || f.phone !== "" || f.email !== "" || f.city !== "" ||
+    f.operation !== "cgi" || Object.values(f.operationFields).some(Boolean) || f.client_name.trim() !== "" || f.phone !== "" || f.email !== "" || f.city !== "" ||
     !isCurrencyEmpty(f.property_value) || !isCurrencyEmpty(f.desired_credit) || !isCurrencyEmpty(f.monthly_income) ||
     f.broker_id !== "" || f.client_type !== "PF" || f.tax_id !== "" ||
     f.marital_status !== "" || f.professional_situation !== "" || f.occupation !== "" ||
@@ -203,6 +206,12 @@ function sanitizeDraft(
     "property_neighborhood", "property_city", "property_state"] as const) {
     if (typeof f[k] !== "string") { (f as any)[k] = ""; fixes.push(`Campo ${k} restaurado`); }
   }
+  f.operation = leadOperation(f.operation) ?? "cgi";
+  f.operationFields = Object.fromEntries(operationFields[f.operation].flatMap(({ section, key }) => {
+    const name = section + "." + key;
+    const value = f.operationFields?.[name];
+    return typeof value === "string" ? [[name, value]] : [];
+  }));
   if (typeof f.property_paid_off !== "boolean") f.property_paid_off = true;
 
   if (f.client_type !== "PF" && f.client_type !== "PJ") {
@@ -315,11 +324,12 @@ export function NewLeadDialog({ open, onOpenChange }: Props) {
     (brokers.length === 1 ? brokers[0].id : "");
 
   const ltv = useMemo(() => {
+    if (form.operation !== "cgi") return null;
     const pv = parseCurrency(form.property_value);
     const dc = parseCurrency(form.desired_credit);
     if (!pv || !dc || pv === 0) return null;
     return (dc / pv) * 100;
-  }, [form.property_value, form.desired_credit]);
+  }, [form.operation, form.property_value, form.desired_credit]);
 
   const ltvBadge = useMemo(() => {
     if (ltv == null) return null;
@@ -486,6 +496,19 @@ export function NewLeadDialog({ open, onOpenChange }: Props) {
       const isMarried = form.marital_status === "casado" || form.marital_status === "uniao_estavel";
       const spouseTax = digitsOnly(form.spouse_tax_id).slice(0, 11);
       const spouseTaxValid = spouseTax.length === 11 && validateTaxId(form.spouse_tax_id).isValid;
+      const operationData: Record<string, Record<string, string | number | boolean | null>> = {};
+      for (const field of operationFields[form.operation]) {
+        const value = form.operationFields[field.section + "." + field.key]?.trim();
+        if (!value) continue;
+        const numeric = field.type === "integer" ? Number(value) : null;
+        if (numeric !== null && (!Number.isSafeInteger(numeric) || numeric < 0)) {
+          throw new Error(`Confira o campo ${field.label}.`);
+        }
+        const section = operationData[field.section] ??= {};
+        section[field.key] = field.type === "money" ? parseCurrency(value)
+          : field.type === "yesno" ? value === "yes" : numeric ?? value;
+      }
+      const home = form.operation === "cgi";
       const payload = {
         client_name: form.client_name.trim(),
         phone: form.phone || null,
@@ -500,19 +523,21 @@ export function NewLeadDialog({ open, onOpenChange }: Props) {
         spouse_tax_id: isMarried && spouseTaxValid ? spouseTax : null,
         spouse_phone: isMarried && form.spouse_phone ? form.spouse_phone : null,
         spouse_email: isMarried && form.spouse_email ? form.spouse_email : null,
-        property_type: form.property_type || null,
-        property_paid_off: form.property_paid_off,
-        property_remaining_balance: !form.property_paid_off ? parseCurrency(form.property_remaining_balance) : null,
-        operation_type: "cgi" as const,
+        property_type: home ? (form.property_type || null) : null,
+        property_paid_off: home ? form.property_paid_off : null,
+        property_remaining_balance: home && !form.property_paid_off ? parseCurrency(form.property_remaining_balance) : null,
+        operation_type: form.operation,
+        operation_data: operationData,
         credit_purpose: form.credit_purpose || null,
-        property_cep: form.property_cep ? form.property_cep.replace(/\D/g, "") : null,
-        property_street: form.property_street || null,
-        property_number: form.property_number || null,
-        property_complement: form.property_complement || null,
-        property_neighborhood: form.property_neighborhood || null,
-        property_city: form.property_city || null,
-        property_state: form.property_state || null,
-        property_value: parseCurrency(form.property_value),
+        property_cep: home ? (form.property_cep ? form.property_cep.replace(/\D/g, "") : null) : null,
+        property_street: home ? form.property_street || null : null,
+        property_number: home ? (form.property_number || null) : null,
+        property_complement: home ? (form.property_complement || null) : null,
+        property_neighborhood: home ? form.property_neighborhood || null : null,
+        property_city: home ? form.property_city || null : null,
+        property_state: home ? form.property_state || null : null,
+        property_value: home ? parseCurrency(form.property_value)
+          : form.operation === "real_estate_financing" ? parseCurrency(form.operationFields["financing.asset_value"] ?? "") : null,
         desired_credit: parseCurrency(form.desired_credit),
         monthly_income: parseCurrency(form.monthly_income),
         broker_id,
@@ -539,6 +564,7 @@ export function NewLeadDialog({ open, onOpenChange }: Props) {
   // Categorias visíveis conforme o perfil do lead atual
   const visibleDocCategories = useMemo<DocCategory[]>(() => {
     return DOC_CATEGORIES_BASE.filter((c) => {
+      if (c.section === "imovel" && form.operation !== "cgi") return false;
       if (c.forClientType && c.forClientType !== "both") {
         if (c.forClientType !== form.client_type) return false;
       }
@@ -546,7 +572,7 @@ export function NewLeadDialog({ open, onOpenChange }: Props) {
       if (c.conditional === "not_paid_off" && form.property_paid_off) return false;
       return true;
     });
-  }, [form.client_type, form.property_paid_off, isMarried]);
+  }, [form.client_type, form.operation, form.property_paid_off, isMarried]);
 
   const totalPendingFiles = useMemo(
     () => Object.values(pendingFiles).reduce((acc, arr) => acc + arr.length, 0),
@@ -728,50 +754,22 @@ export function NewLeadDialog({ open, onOpenChange }: Props) {
               <h3 className="text-lg font-semibold tracking-tight">Qual produto deseja oferecer?</h3>
               <p className="text-xs text-muted-foreground mt-1">Selecione a modalidade do empréstimo antes de cadastrar o cliente.</p>
             </div>
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 max-w-2xl mx-auto">
-              <button
-                type="button"
-                onClick={() => setProductSelected(true)}
-                className="group text-left rounded-xl border-2 border-gold bg-gold/5 hover:bg-gold/10 p-4 transition-all shadow-card"
-              >
-                <div className="h-10 w-10 rounded-lg bg-gold/20 border border-gold/40 flex items-center justify-center mb-3">
-                  <Home className="h-5 w-5 text-gold-foreground" strokeWidth={1.75} />
-                </div>
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-sm font-semibold">Home Equity</span>
-                  <span className="text-[10px] uppercase tracking-wide bg-gold text-gold-foreground px-1.5 py-0.5 rounded font-semibold">Disponível</span>
-                </div>
-                <p className="text-xs text-muted-foreground mt-1.5 leading-snug">Crédito com garantia de imóvel (CGI). Maiores valores e melhores taxas.</p>
-                <div className="mt-3 flex items-center gap-1 text-xs font-medium text-foreground group-hover:gap-2 transition-all">
-                  Continuar <ArrowRight className="h-3.5 w-3.5" />
-                </div>
-              </button>
-
-              <div className="rounded-xl border border-dashed border-border bg-muted/20 p-4 opacity-70 cursor-not-allowed">
-                <div className="h-10 w-10 rounded-lg bg-muted flex items-center justify-center mb-3">
-                  <Wallet className="h-5 w-5 text-muted-foreground" strokeWidth={1.75} />
-                </div>
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-sm font-medium">Crédito Pessoal</span>
-                  <span className="text-[10px] uppercase tracking-wide text-muted-foreground bg-muted px-1.5 py-0.5 rounded">Em breve</span>
-                </div>
-                <p className="text-xs text-muted-foreground mt-1.5 leading-snug">Empréstimo sem garantia, liberação rápida.</p>
-              </div>
-
-              <div className="rounded-xl border border-dashed border-border bg-muted/20 p-4 opacity-70 cursor-not-allowed">
-                <div className="h-10 w-10 rounded-lg bg-muted flex items-center justify-center mb-3">
-                  <Briefcase className="h-5 w-5 text-muted-foreground" strokeWidth={1.75} />
-                </div>
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-sm font-medium">Consignado</span>
-                  <span className="text-[10px] uppercase tracking-wide text-muted-foreground bg-muted px-1.5 py-0.5 rounded">Em breve</span>
-                </div>
-                <p className="text-xs text-muted-foreground mt-1.5 leading-snug">Desconto direto em folha de pagamento.</p>
-              </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 max-w-2xl mx-auto">
+              {Object.entries(leadProducts).map(([key, label]) => (
+                <Button key={key} type="button" variant="outline" className="h-auto min-h-10 whitespace-normal"
+                  onClick={() => {
+                    const operation = leadOperation(key);
+                    if (!operation) return;
+                    setForm((previous) => ({
+                      ...previous, operation,
+                      operationFields: previous.operation === operation ? previous.operationFields : {},
+                    }));
+                    setProductSelected(true);
+                  }}>
+                  {label}
+                </Button>
+              ))}
             </div>
-            <p className="text-center text-[11px] text-muted-foreground mt-6">
-              Este cadastro atende operações de <strong className="text-foreground">Home Equity</strong>.
-            </p>
           </div>
         )}
 
@@ -994,7 +992,7 @@ export function NewLeadDialog({ open, onOpenChange }: Props) {
               <div className="rounded-lg border border-gold/30 bg-gold/5 px-3 py-2 flex items-center justify-between">
                 <div className="flex items-center gap-2">
                   <Sparkles className="h-3.5 w-3.5 text-gold" />
-                  <span className="text-xs"><strong>Produto:</strong> Home Equity (CGI)</span>
+                  <span className="text-xs"><strong>Produto:</strong> {leadProducts[form.operation]}</span>
                 </div>
                 <button
                   type="button"
@@ -1005,6 +1003,37 @@ export function NewLeadDialog({ open, onOpenChange }: Props) {
                 </button>
               </div>
 
+              {form.operation !== "cgi" ? (
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <Label className="grid gap-2">
+                    Crédito solicitado
+                    <Input inputMode="numeric" value={form.desired_credit}
+                      onChange={(event) => setForm({ ...form, desired_credit: formatCurrency(event.target.value) })} />
+                  </Label>
+                  {operationFields[form.operation].map((field) => {
+                    const name = field.section + "." + field.key;
+                    const value = form.operationFields[name] ?? "";
+                    const update = (next: string) => setForm((current) => ({
+                      ...current, operationFields: { ...current.operationFields, [name]: next },
+                    }));
+                    const options = field.type === "yesno" ? { yes: "Sim", no: "Não" } : field.options;
+                    return <Label key={name} className="grid gap-2">
+                      {field.label}
+                      {options ? (
+                        <select className="min-h-10 rounded-md border bg-background px-3" value={value}
+                          onChange={(event) => update(event.target.value)}>
+                          <option value="">Selecione</option>
+                          {Object.entries(options).map(([option, label]) => <option key={option} value={option}>{label}</option>)}
+                        </select>
+                      ) : (
+                        <Input value={value} maxLength={120}
+                          inputMode={field.type === "money" || field.type === "integer" ? "numeric" : "text"}
+                          onChange={(event) => update(field.type === "money" ? formatCurrency(event.target.value) : event.target.value)} />
+                      )}
+                    </Label>;
+                  })}
+                </div>
+              ) : <>
               {/* Situação profissional */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <Field label="Situação profissional" icon={Briefcase}>
@@ -1224,6 +1253,7 @@ export function NewLeadDialog({ open, onOpenChange }: Props) {
                   )}
                 </div>
               )}
+              </>}
             </div>
           )}
 

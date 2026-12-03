@@ -22,6 +22,7 @@ type Item = {
   assigned_to: string | null;
   requested_amount: string;
   created_at: string;
+  last_activity: string;
   origin_subject: string;
 };
 type Finance = {
@@ -279,12 +280,17 @@ function operationCommands(data: Operations) {
 export function PartnerOperations({ mfa }: { mfa: boolean }) {
   const [search, setSearch] = useState("");
   const [typedSearch, setTypedSearch] = useState("");
+  const [queue, setQueue] = useState("");
   const [offset, setOffset] = useState(0);
   const [selected, setSelected] = useState<string | null>(null);
   const page = useQuery({
-    queryKey: ["partner-ops", search, offset],
+    queryKey: ["partner-ops", search, queue, offset],
     queryFn: () =>
-      partnerRpc<Operations>("partner_operations_read", { p_search: search, p_offset: offset }),
+      partnerRpc<Operations>("partner_operations_read", {
+        p_queue: queue || null,
+        p_search: search,
+        p_offset: offset,
+      }),
   });
   const detail = useQuery({
     queryKey: ["partner-op", selected],
@@ -314,6 +320,20 @@ export function PartnerOperations({ mfa }: { mfa: boolean }) {
           onChange={(event) => setTypedSearch(event.target.value)}
           placeholder="Parceiro ou referência"
         />
+        <select
+          aria-label="Fila de oportunidades"
+          value={queue}
+          className="rounded-md border bg-background px-2"
+          onChange={(event) => {
+            setQueue(event.target.value);
+            setOffset(0);
+          }}
+        >
+          <option value="">Todas as oportunidades</option>
+          <option value="open">Em atendimento</option>
+          <option value="stalled">Sem evento econômico há mais de 14 dias</option>
+          <option value="conflicts">Conflitos de atribuição</option>
+        </select>
         <Button type="submit">Pesquisar</Button>
       </form>
       {page.isPending && <p role="status">Carregando oportunidades…</p>}
@@ -337,6 +357,7 @@ export function PartnerOperations({ mfa }: { mfa: boolean }) {
             <span>
               {partnerOpportunityStatus[row.state]} · {format.format(Number(row.requested_amount))}
             </span>
+            {row.last_activity && <span>Último evento {fmtDate(row.last_activity)}</span>}
             {row.conflicts > 0 && <span role="status">{row.conflicts} conflito(s) a revisar</span>}
           </li>
         ))}
