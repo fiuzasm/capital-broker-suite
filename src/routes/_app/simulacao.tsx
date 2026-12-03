@@ -6,7 +6,7 @@ export const Route = createFileRoute("/_app/simulacao")({ component: SimulacaoPa
 
 function SimulacaoPage() {
   return (
-    <PageContainer>
+    <PageContainer className="p-3 sm:p-8 md:p-10 lg:p-12">
       <PageHeader
         title="Simulações de crédito"
         description="Selecione a modalidade para simular."

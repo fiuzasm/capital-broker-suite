@@ -5,7 +5,7 @@ function ProductGate({ value, onContinue, roleGraceMax }) {
   const product = getProduct(value);
   return (
     <div className="mx-auto max-w-[1180px] overflow-hidden rounded-3xl border border-gold/25 bg-card shadow-card">
-      <div className="border-b border-border bg-gradient-to-r from-gold/10 via-transparent to-transparent px-6 py-6 sm:px-8">
+      <div className="border-b border-border bg-gradient-to-r from-gold/10 via-transparent to-transparent px-3 py-4 sm:px-8 sm:py-6">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="flex items-center gap-4">
             <div className="flex h-14 w-14 items-center justify-center rounded-2xl border border-gold/50 bg-gold/15 text-gold">
@@ -26,7 +26,7 @@ function ProductGate({ value, onContinue, roleGraceMax }) {
           </div>
         </div>
       </div>
-      <div className="px-6 py-8 sm:px-8">
+      <div className="px-3 py-5 sm:px-8 sm:py-8">
         <div className="mb-7 text-center">
           <h3 className="text-2xl font-bold text-foreground">Qual produto deseja simular?</h3>
           <p className="mt-2 text-sm text-muted-foreground">
