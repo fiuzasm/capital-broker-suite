@@ -202,7 +202,7 @@ function LoginPage() {
               </TabsList>
 
               <TabsContent value="login">
-                <form onSubmit={handleLogin} className="space-y-5">
+                <form method="post" onSubmit={handleLogin} className="space-y-5">
                   <div className="space-y-1.5">
                     <Label htmlFor="email" className="text-xs font-semibold text-foreground/80 uppercase tracking-wider">
                       E-mail corporativo

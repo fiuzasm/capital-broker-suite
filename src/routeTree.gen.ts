@@ -9,50 +9,54 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
-import { Route as ResetPasswordRouteImport } from './routes/reset-password'
-import { Route as PrivacidadeRouteImport } from './routes/privacidade'
-import { Route as PortalExternoRouteImport } from './routes/portal-externo'
-import { Route as LoginRouteImport } from './routes/login'
-import { Route as AppRouteRouteImport } from './routes/_app/route'
 import { Route as IndexRouteImport } from './routes/index'
-import { Route as PortalExternoActionRouteImport } from './routes/portal-externo.$action'
-import { Route as AppUsersRouteImport } from './routes/_app/users'
-import { Route as AppTeamRouteImport } from './routes/_app/team'
-import { Route as AppSupportRouteImport } from './routes/_app/support'
-import { Route as AppSimulacaoRouteImport } from './routes/_app/simulacao'
-import { Route as AppSettingsRouteImport } from './routes/_app/settings'
-import { Route as AppReportsRouteImport } from './routes/_app/reports'
-import { Route as AppPendingRouteImport } from './routes/_app/pending'
-import { Route as AppLeadsRouteImport } from './routes/_app/leads'
-import { Route as AppFunnelRouteImport } from './routes/_app/funnel'
-import { Route as AppDashboardRouteImport } from './routes/_app/dashboard'
-import { Route as AppCreditOpportunitiesRouteImport } from './routes/_app/credit-opportunities'
-import { Route as AppCommissionsRouteImport } from './routes/_app/commissions'
-import { Route as AppCommercialLeadsRouteImport } from './routes/_app/commercial-leads'
-import { Route as AppBrokersRouteImport } from './routes/_app/brokers'
+import { Route as AppRouteRouteImport } from './routes/_app/route'
+import { Route as LoginRouteImport } from './routes/login'
+import { Route as PortalExternoRouteImport } from './routes/portal-externo'
+import { Route as PrivacidadeRouteImport } from './routes/privacidade'
+import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as AppBanksRouteImport } from './routes/_app/banks'
+import { Route as AppBrokersRouteImport } from './routes/_app/brokers'
+import { Route as AppCommercialLeadsRouteImport } from './routes/_app/commercial-leads'
+import { Route as AppCommissionsRouteImport } from './routes/_app/commissions'
+import { Route as AppCreditOpportunitiesRouteImport } from './routes/_app/credit-opportunities'
+import { Route as AppDashboardRouteImport } from './routes/_app/dashboard'
+import { Route as AppFunnelRouteImport } from './routes/_app/funnel'
+import { Route as AppLeadsRouteImport } from './routes/_app/leads'
+import { Route as AppPendingRouteImport } from './routes/_app/pending'
+import { Route as AppReportsRouteImport } from './routes/_app/reports'
+import { Route as AppSettingsRouteImport } from './routes/_app/settings'
+import { Route as AppSimulacaoRouteImport } from './routes/_app/simulacao'
+import { Route as AppSupportRouteImport } from './routes/_app/support'
+import { Route as AppTeamRouteImport } from './routes/_app/team'
+import { Route as AppUsersRouteImport } from './routes/_app/users'
+import { Route as ApiFipeRouteImport } from './routes/api.fipe'
+import { Route as PortalExternoActionRouteImport } from './routes/portal-externo.$action'
 import { Route as AppLeadsIndexRouteImport } from './routes/_app/leads.index'
-import { Route as ApiCreditOperationSplatRouteImport } from './routes/api.credit-operation.$'
-import { Route as AppSettingsNotificationsRouteImport } from './routes/_app/settings.notifications'
-import { Route as AppSettingsAccountRouteImport } from './routes/_app/settings.account'
-import { Route as AppSettingsAccessLogsRouteImport } from './routes/_app/settings.access-logs'
 import { Route as AppLeadsIdRouteImport } from './routes/_app/leads.$id'
-import { Route as IntegrationsFccImobV1FinancingRequestsRouteImport } from './routes/integrations.fcc-imob.v1.financing-requests'
+import { Route as AppPortalIndexRouteImport } from './routes/_app/portal.index'
+import { Route as AppPortalComissoesRouteImport } from './routes/_app/portal.comissoes'
+import { Route as AppPortalEquipeRouteImport } from './routes/_app/portal.equipe'
+import { Route as AppPortalMateriaisRouteImport } from './routes/_app/portal.materiais'
+import { Route as AppPortalPendenciasRouteImport } from './routes/_app/portal.pendencias'
+import { Route as AppPortalPerfilRouteImport } from './routes/_app/portal.perfil'
+import { Route as AppPortalSimulacoesRouteImport } from './routes/_app/portal.simulacoes'
+import { Route as AppSettingsAccessLogsRouteImport } from './routes/_app/settings.access-logs'
+import { Route as AppSettingsAccountRouteImport } from './routes/_app/settings.account'
+import { Route as AppSettingsNotificationsRouteImport } from './routes/_app/settings.notifications'
+import { Route as ApiCreditOperationSplatRouteImport } from './routes/api.credit-operation.$'
+import { Route as AppPortalClientesIndexRouteImport } from './routes/_app/portal.clientes.index'
+import { Route as AppPortalClientesIdRouteImport } from './routes/_app/portal.clientes.$id'
 import { Route as IntegrationsFccImobV1SplatRouteImport } from './routes/integrations.fcc-imob.v1.$'
+import { Route as IntegrationsFccImobV1FinancingRequestsRouteImport } from './routes/integrations.fcc-imob.v1.financing-requests'
 
-const ResetPasswordRoute = ResetPasswordRouteImport.update({
-  id: '/reset-password',
-  path: '/reset-password',
+const IndexRoute = IndexRouteImport.update({
+  id: '/',
+  path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
-const PrivacidadeRoute = PrivacidadeRouteImport.update({
-  id: '/privacidade',
-  path: '/privacidade',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const PortalExternoRoute = PortalExternoRouteImport.update({
-  id: '/portal-externo',
-  path: '/portal-externo',
+const AppRouteRoute = AppRouteRouteImport.update({
+  id: '/_app',
   getParentRoute: () => rootRouteImport,
 } as any)
 const LoginRoute = LoginRouteImport.update({
@@ -60,83 +64,24 @@ const LoginRoute = LoginRouteImport.update({
   path: '/login',
   getParentRoute: () => rootRouteImport,
 } as any)
-const AppRouteRoute = AppRouteRouteImport.update({
-  id: '/_app',
+const PortalExternoRoute = PortalExternoRouteImport.update({
+  id: '/portal-externo',
+  path: '/portal-externo',
   getParentRoute: () => rootRouteImport,
 } as any)
-const IndexRoute = IndexRouteImport.update({
-  id: '/',
-  path: '/',
+const PrivacidadeRoute = PrivacidadeRouteImport.update({
+  id: '/privacidade',
+  path: '/privacidade',
   getParentRoute: () => rootRouteImport,
 } as any)
-const PortalExternoActionRoute = PortalExternoActionRouteImport.update({
-  id: '/$action',
-  path: '/$action',
-  getParentRoute: () => PortalExternoRoute,
+const ResetPasswordRoute = ResetPasswordRouteImport.update({
+  id: '/reset-password',
+  path: '/reset-password',
+  getParentRoute: () => rootRouteImport,
 } as any)
-const AppUsersRoute = AppUsersRouteImport.update({
-  id: '/users',
-  path: '/users',
-  getParentRoute: () => AppRouteRoute,
-} as any)
-const AppTeamRoute = AppTeamRouteImport.update({
-  id: '/team',
-  path: '/team',
-  getParentRoute: () => AppRouteRoute,
-} as any)
-const AppSupportRoute = AppSupportRouteImport.update({
-  id: '/support',
-  path: '/support',
-  getParentRoute: () => AppRouteRoute,
-} as any)
-const AppSimulacaoRoute = AppSimulacaoRouteImport.update({
-  id: '/simulacao',
-  path: '/simulacao',
-  getParentRoute: () => AppRouteRoute,
-} as any)
-const AppSettingsRoute = AppSettingsRouteImport.update({
-  id: '/settings',
-  path: '/settings',
-  getParentRoute: () => AppRouteRoute,
-} as any)
-const AppReportsRoute = AppReportsRouteImport.update({
-  id: '/reports',
-  path: '/reports',
-  getParentRoute: () => AppRouteRoute,
-} as any)
-const AppPendingRoute = AppPendingRouteImport.update({
-  id: '/pending',
-  path: '/pending',
-  getParentRoute: () => AppRouteRoute,
-} as any)
-const AppLeadsRoute = AppLeadsRouteImport.update({
-  id: '/leads',
-  path: '/leads',
-  getParentRoute: () => AppRouteRoute,
-} as any)
-const AppFunnelRoute = AppFunnelRouteImport.update({
-  id: '/funnel',
-  path: '/funnel',
-  getParentRoute: () => AppRouteRoute,
-} as any)
-const AppDashboardRoute = AppDashboardRouteImport.update({
-  id: '/dashboard',
-  path: '/dashboard',
-  getParentRoute: () => AppRouteRoute,
-} as any)
-const AppCreditOpportunitiesRoute = AppCreditOpportunitiesRouteImport.update({
-  id: '/credit-opportunities',
-  path: '/credit-opportunities',
-  getParentRoute: () => AppRouteRoute,
-} as any)
-const AppCommissionsRoute = AppCommissionsRouteImport.update({
-  id: '/commissions',
-  path: '/commissions',
-  getParentRoute: () => AppRouteRoute,
-} as any)
-const AppCommercialLeadsRoute = AppCommercialLeadsRouteImport.update({
-  id: '/commercial-leads',
-  path: '/commercial-leads',
+const AppBanksRoute = AppBanksRouteImport.update({
+  id: '/banks',
+  path: '/banks',
   getParentRoute: () => AppRouteRoute,
 } as any)
 const AppBrokersRoute = AppBrokersRouteImport.update({
@@ -144,20 +89,135 @@ const AppBrokersRoute = AppBrokersRouteImport.update({
   path: '/brokers',
   getParentRoute: () => AppRouteRoute,
 } as any)
-const AppBanksRoute = AppBanksRouteImport.update({
-  id: '/banks',
-  path: '/banks',
+const AppCommercialLeadsRoute = AppCommercialLeadsRouteImport.update({
+  id: '/commercial-leads',
+  path: '/commercial-leads',
   getParentRoute: () => AppRouteRoute,
+} as any)
+const AppCommissionsRoute = AppCommissionsRouteImport.update({
+  id: '/commissions',
+  path: '/commissions',
+  getParentRoute: () => AppRouteRoute,
+} as any)
+const AppCreditOpportunitiesRoute = AppCreditOpportunitiesRouteImport.update({
+  id: '/credit-opportunities',
+  path: '/credit-opportunities',
+  getParentRoute: () => AppRouteRoute,
+} as any)
+const AppDashboardRoute = AppDashboardRouteImport.update({
+  id: '/dashboard',
+  path: '/dashboard',
+  getParentRoute: () => AppRouteRoute,
+} as any)
+const AppFunnelRoute = AppFunnelRouteImport.update({
+  id: '/funnel',
+  path: '/funnel',
+  getParentRoute: () => AppRouteRoute,
+} as any)
+const AppLeadsRoute = AppLeadsRouteImport.update({
+  id: '/leads',
+  path: '/leads',
+  getParentRoute: () => AppRouteRoute,
+} as any)
+const AppPendingRoute = AppPendingRouteImport.update({
+  id: '/pending',
+  path: '/pending',
+  getParentRoute: () => AppRouteRoute,
+} as any)
+const AppReportsRoute = AppReportsRouteImport.update({
+  id: '/reports',
+  path: '/reports',
+  getParentRoute: () => AppRouteRoute,
+} as any)
+const AppSettingsRoute = AppSettingsRouteImport.update({
+  id: '/settings',
+  path: '/settings',
+  getParentRoute: () => AppRouteRoute,
+} as any)
+const AppSimulacaoRoute = AppSimulacaoRouteImport.update({
+  id: '/simulacao',
+  path: '/simulacao',
+  getParentRoute: () => AppRouteRoute,
+} as any)
+const AppSupportRoute = AppSupportRouteImport.update({
+  id: '/support',
+  path: '/support',
+  getParentRoute: () => AppRouteRoute,
+} as any)
+const AppTeamRoute = AppTeamRouteImport.update({
+  id: '/team',
+  path: '/team',
+  getParentRoute: () => AppRouteRoute,
+} as any)
+const AppUsersRoute = AppUsersRouteImport.update({
+  id: '/users',
+  path: '/users',
+  getParentRoute: () => AppRouteRoute,
+} as any)
+const ApiFipeRoute = ApiFipeRouteImport.update({
+  id: '/api/fipe',
+  path: '/api/fipe',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PortalExternoActionRoute = PortalExternoActionRouteImport.update({
+  id: '/$action',
+  path: '/$action',
+  getParentRoute: () => PortalExternoRoute,
 } as any)
 const AppLeadsIndexRoute = AppLeadsIndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => AppLeadsRoute,
 } as any)
-const ApiCreditOperationSplatRoute = ApiCreditOperationSplatRouteImport.update({
-  id: '/api/credit-operation/$',
-  path: '/api/credit-operation/$',
-  getParentRoute: () => rootRouteImport,
+const AppLeadsIdRoute = AppLeadsIdRouteImport.update({
+  id: '/$id',
+  path: '/$id',
+  getParentRoute: () => AppLeadsRoute,
+} as any)
+const AppPortalIndexRoute = AppPortalIndexRouteImport.update({
+  id: '/portal/',
+  path: '/portal/',
+  getParentRoute: () => AppRouteRoute,
+} as any)
+const AppPortalComissoesRoute = AppPortalComissoesRouteImport.update({
+  id: '/portal/comissoes',
+  path: '/portal/comissoes',
+  getParentRoute: () => AppRouteRoute,
+} as any)
+const AppPortalEquipeRoute = AppPortalEquipeRouteImport.update({
+  id: '/portal/equipe',
+  path: '/portal/equipe',
+  getParentRoute: () => AppRouteRoute,
+} as any)
+const AppPortalMateriaisRoute = AppPortalMateriaisRouteImport.update({
+  id: '/portal/materiais',
+  path: '/portal/materiais',
+  getParentRoute: () => AppRouteRoute,
+} as any)
+const AppPortalPendenciasRoute = AppPortalPendenciasRouteImport.update({
+  id: '/portal/pendencias',
+  path: '/portal/pendencias',
+  getParentRoute: () => AppRouteRoute,
+} as any)
+const AppPortalPerfilRoute = AppPortalPerfilRouteImport.update({
+  id: '/portal/perfil',
+  path: '/portal/perfil',
+  getParentRoute: () => AppRouteRoute,
+} as any)
+const AppPortalSimulacoesRoute = AppPortalSimulacoesRouteImport.update({
+  id: '/portal/simulacoes',
+  path: '/portal/simulacoes',
+  getParentRoute: () => AppRouteRoute,
+} as any)
+const AppSettingsAccessLogsRoute = AppSettingsAccessLogsRouteImport.update({
+  id: '/access-logs',
+  path: '/access-logs',
+  getParentRoute: () => AppSettingsRoute,
+} as any)
+const AppSettingsAccountRoute = AppSettingsAccountRouteImport.update({
+  id: '/account',
+  path: '/account',
+  getParentRoute: () => AppSettingsRoute,
 } as any)
 const AppSettingsNotificationsRoute =
   AppSettingsNotificationsRouteImport.update({
@@ -165,31 +225,31 @@ const AppSettingsNotificationsRoute =
     path: '/notifications',
     getParentRoute: () => AppSettingsRoute,
   } as any)
-const AppSettingsAccountRoute = AppSettingsAccountRouteImport.update({
-  id: '/account',
-  path: '/account',
-  getParentRoute: () => AppSettingsRoute,
+const ApiCreditOperationSplatRoute = ApiCreditOperationSplatRouteImport.update({
+  id: '/api/credit-operation/$',
+  path: '/api/credit-operation/$',
+  getParentRoute: () => rootRouteImport,
 } as any)
-const AppSettingsAccessLogsRoute = AppSettingsAccessLogsRouteImport.update({
-  id: '/access-logs',
-  path: '/access-logs',
-  getParentRoute: () => AppSettingsRoute,
+const AppPortalClientesIndexRoute = AppPortalClientesIndexRouteImport.update({
+  id: '/portal/clientes/',
+  path: '/portal/clientes/',
+  getParentRoute: () => AppRouteRoute,
 } as any)
-const AppLeadsIdRoute = AppLeadsIdRouteImport.update({
-  id: '/$id',
-  path: '/$id',
-  getParentRoute: () => AppLeadsRoute,
+const AppPortalClientesIdRoute = AppPortalClientesIdRouteImport.update({
+  id: '/portal/clientes/$id',
+  path: '/portal/clientes/$id',
+  getParentRoute: () => AppRouteRoute,
 } as any)
-const IntegrationsFccImobV1FinancingRequestsRoute =
-  IntegrationsFccImobV1FinancingRequestsRouteImport.update({
-    id: '/integrations/fcc-imob/v1/financing-requests',
-    path: '/integrations/fcc-imob/v1/financing-requests',
-    getParentRoute: () => rootRouteImport,
-  } as any)
 const IntegrationsFccImobV1SplatRoute =
   IntegrationsFccImobV1SplatRouteImport.update({
     id: '/integrations/fcc-imob/v1/$',
     path: '/integrations/fcc-imob/v1/$',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const IntegrationsFccImobV1FinancingRequestsRoute =
+  IntegrationsFccImobV1FinancingRequestsRouteImport.update({
+    id: '/integrations/fcc-imob/v1/financing-requests',
+    path: '/integrations/fcc-imob/v1/financing-requests',
     getParentRoute: () => rootRouteImport,
   } as any)
 
@@ -214,15 +274,25 @@ export interface FileRoutesByFullPath {
   '/support': typeof AppSupportRoute
   '/team': typeof AppTeamRoute
   '/users': typeof AppUsersRoute
+  '/api/fipe': typeof ApiFipeRoute
   '/portal-externo/$action': typeof PortalExternoActionRoute
   '/leads/$id': typeof AppLeadsIdRoute
+  '/portal/comissoes': typeof AppPortalComissoesRoute
+  '/portal/equipe': typeof AppPortalEquipeRoute
+  '/portal/materiais': typeof AppPortalMateriaisRoute
+  '/portal/pendencias': typeof AppPortalPendenciasRoute
+  '/portal/perfil': typeof AppPortalPerfilRoute
+  '/portal/simulacoes': typeof AppPortalSimulacoesRoute
   '/settings/access-logs': typeof AppSettingsAccessLogsRoute
   '/settings/account': typeof AppSettingsAccountRoute
   '/settings/notifications': typeof AppSettingsNotificationsRoute
   '/api/credit-operation/$': typeof ApiCreditOperationSplatRoute
   '/leads/': typeof AppLeadsIndexRoute
+  '/portal/': typeof AppPortalIndexRoute
+  '/portal/clientes/$id': typeof AppPortalClientesIdRoute
   '/integrations/fcc-imob/v1/$': typeof IntegrationsFccImobV1SplatRoute
   '/integrations/fcc-imob/v1/financing-requests': typeof IntegrationsFccImobV1FinancingRequestsRoute
+  '/portal/clientes/': typeof AppPortalClientesIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -244,15 +314,25 @@ export interface FileRoutesByTo {
   '/support': typeof AppSupportRoute
   '/team': typeof AppTeamRoute
   '/users': typeof AppUsersRoute
+  '/api/fipe': typeof ApiFipeRoute
   '/portal-externo/$action': typeof PortalExternoActionRoute
   '/leads/$id': typeof AppLeadsIdRoute
+  '/portal/comissoes': typeof AppPortalComissoesRoute
+  '/portal/equipe': typeof AppPortalEquipeRoute
+  '/portal/materiais': typeof AppPortalMateriaisRoute
+  '/portal/pendencias': typeof AppPortalPendenciasRoute
+  '/portal/perfil': typeof AppPortalPerfilRoute
+  '/portal/simulacoes': typeof AppPortalSimulacoesRoute
   '/settings/access-logs': typeof AppSettingsAccessLogsRoute
   '/settings/account': typeof AppSettingsAccountRoute
   '/settings/notifications': typeof AppSettingsNotificationsRoute
   '/api/credit-operation/$': typeof ApiCreditOperationSplatRoute
   '/leads': typeof AppLeadsIndexRoute
+  '/portal': typeof AppPortalIndexRoute
+  '/portal/clientes/$id': typeof AppPortalClientesIdRoute
   '/integrations/fcc-imob/v1/$': typeof IntegrationsFccImobV1SplatRoute
   '/integrations/fcc-imob/v1/financing-requests': typeof IntegrationsFccImobV1FinancingRequestsRoute
+  '/portal/clientes': typeof AppPortalClientesIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -277,15 +357,25 @@ export interface FileRoutesById {
   '/_app/support': typeof AppSupportRoute
   '/_app/team': typeof AppTeamRoute
   '/_app/users': typeof AppUsersRoute
+  '/api/fipe': typeof ApiFipeRoute
   '/portal-externo/$action': typeof PortalExternoActionRoute
   '/_app/leads/$id': typeof AppLeadsIdRoute
+  '/_app/portal/comissoes': typeof AppPortalComissoesRoute
+  '/_app/portal/equipe': typeof AppPortalEquipeRoute
+  '/_app/portal/materiais': typeof AppPortalMateriaisRoute
+  '/_app/portal/pendencias': typeof AppPortalPendenciasRoute
+  '/_app/portal/perfil': typeof AppPortalPerfilRoute
+  '/_app/portal/simulacoes': typeof AppPortalSimulacoesRoute
   '/_app/settings/access-logs': typeof AppSettingsAccessLogsRoute
   '/_app/settings/account': typeof AppSettingsAccountRoute
   '/_app/settings/notifications': typeof AppSettingsNotificationsRoute
   '/api/credit-operation/$': typeof ApiCreditOperationSplatRoute
   '/_app/leads/': typeof AppLeadsIndexRoute
+  '/_app/portal/': typeof AppPortalIndexRoute
+  '/_app/portal/clientes/$id': typeof AppPortalClientesIdRoute
   '/integrations/fcc-imob/v1/$': typeof IntegrationsFccImobV1SplatRoute
   '/integrations/fcc-imob/v1/financing-requests': typeof IntegrationsFccImobV1FinancingRequestsRoute
+  '/_app/portal/clientes/': typeof AppPortalClientesIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -310,15 +400,25 @@ export interface FileRouteTypes {
     | '/support'
     | '/team'
     | '/users'
+    | '/api/fipe'
     | '/portal-externo/$action'
     | '/leads/$id'
+    | '/portal/comissoes'
+    | '/portal/equipe'
+    | '/portal/materiais'
+    | '/portal/pendencias'
+    | '/portal/perfil'
+    | '/portal/simulacoes'
     | '/settings/access-logs'
     | '/settings/account'
     | '/settings/notifications'
     | '/api/credit-operation/$'
     | '/leads/'
+    | '/portal/'
+    | '/portal/clientes/$id'
     | '/integrations/fcc-imob/v1/$'
     | '/integrations/fcc-imob/v1/financing-requests'
+    | '/portal/clientes/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -340,15 +440,25 @@ export interface FileRouteTypes {
     | '/support'
     | '/team'
     | '/users'
+    | '/api/fipe'
     | '/portal-externo/$action'
     | '/leads/$id'
+    | '/portal/comissoes'
+    | '/portal/equipe'
+    | '/portal/materiais'
+    | '/portal/pendencias'
+    | '/portal/perfil'
+    | '/portal/simulacoes'
     | '/settings/access-logs'
     | '/settings/account'
     | '/settings/notifications'
     | '/api/credit-operation/$'
     | '/leads'
+    | '/portal'
+    | '/portal/clientes/$id'
     | '/integrations/fcc-imob/v1/$'
     | '/integrations/fcc-imob/v1/financing-requests'
+    | '/portal/clientes'
   id:
     | '__root__'
     | '/'
@@ -372,15 +482,25 @@ export interface FileRouteTypes {
     | '/_app/support'
     | '/_app/team'
     | '/_app/users'
+    | '/api/fipe'
     | '/portal-externo/$action'
     | '/_app/leads/$id'
+    | '/_app/portal/comissoes'
+    | '/_app/portal/equipe'
+    | '/_app/portal/materiais'
+    | '/_app/portal/pendencias'
+    | '/_app/portal/perfil'
+    | '/_app/portal/simulacoes'
     | '/_app/settings/access-logs'
     | '/_app/settings/account'
     | '/_app/settings/notifications'
     | '/api/credit-operation/$'
     | '/_app/leads/'
+    | '/_app/portal/'
+    | '/_app/portal/clientes/$id'
     | '/integrations/fcc-imob/v1/$'
     | '/integrations/fcc-imob/v1/financing-requests'
+    | '/_app/portal/clientes/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -390,6 +510,7 @@ export interface RootRouteChildren {
   PortalExternoRoute: typeof PortalExternoRouteWithChildren
   PrivacidadeRoute: typeof PrivacidadeRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
+  ApiFipeRoute: typeof ApiFipeRoute
   ApiCreditOperationSplatRoute: typeof ApiCreditOperationSplatRoute
   IntegrationsFccImobV1SplatRoute: typeof IntegrationsFccImobV1SplatRoute
   IntegrationsFccImobV1FinancingRequestsRoute: typeof IntegrationsFccImobV1FinancingRequestsRoute
@@ -397,32 +518,11 @@ export interface RootRouteChildren {
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
-    '/reset-password': {
-      id: '/reset-password'
-      path: '/reset-password'
-      fullPath: '/reset-password'
-      preLoaderRoute: typeof ResetPasswordRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/privacidade': {
-      id: '/privacidade'
-      path: '/privacidade'
-      fullPath: '/privacidade'
-      preLoaderRoute: typeof PrivacidadeRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/portal-externo': {
-      id: '/portal-externo'
-      path: '/portal-externo'
-      fullPath: '/portal-externo'
-      preLoaderRoute: typeof PortalExternoRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/login': {
-      id: '/login'
-      path: '/login'
-      fullPath: '/login'
-      preLoaderRoute: typeof LoginRouteImport
+    '/': {
+      id: '/'
+      path: '/'
+      fullPath: '/'
+      preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_app': {
@@ -432,109 +532,39 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppRouteRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/': {
-      id: '/'
-      path: '/'
-      fullPath: '/'
-      preLoaderRoute: typeof IndexRouteImport
+    '/login': {
+      id: '/login'
+      path: '/login'
+      fullPath: '/login'
+      preLoaderRoute: typeof LoginRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/portal-externo/$action': {
-      id: '/portal-externo/$action'
-      path: '/$action'
-      fullPath: '/portal-externo/$action'
-      preLoaderRoute: typeof PortalExternoActionRouteImport
-      parentRoute: typeof PortalExternoRoute
+    '/portal-externo': {
+      id: '/portal-externo'
+      path: '/portal-externo'
+      fullPath: '/portal-externo'
+      preLoaderRoute: typeof PortalExternoRouteImport
+      parentRoute: typeof rootRouteImport
     }
-    '/_app/users': {
-      id: '/_app/users'
-      path: '/users'
-      fullPath: '/users'
-      preLoaderRoute: typeof AppUsersRouteImport
-      parentRoute: typeof AppRouteRoute
+    '/privacidade': {
+      id: '/privacidade'
+      path: '/privacidade'
+      fullPath: '/privacidade'
+      preLoaderRoute: typeof PrivacidadeRouteImport
+      parentRoute: typeof rootRouteImport
     }
-    '/_app/team': {
-      id: '/_app/team'
-      path: '/team'
-      fullPath: '/team'
-      preLoaderRoute: typeof AppTeamRouteImport
-      parentRoute: typeof AppRouteRoute
+    '/reset-password': {
+      id: '/reset-password'
+      path: '/reset-password'
+      fullPath: '/reset-password'
+      preLoaderRoute: typeof ResetPasswordRouteImport
+      parentRoute: typeof rootRouteImport
     }
-    '/_app/support': {
-      id: '/_app/support'
-      path: '/support'
-      fullPath: '/support'
-      preLoaderRoute: typeof AppSupportRouteImport
-      parentRoute: typeof AppRouteRoute
-    }
-    '/_app/simulacao': {
-      id: '/_app/simulacao'
-      path: '/simulacao'
-      fullPath: '/simulacao'
-      preLoaderRoute: typeof AppSimulacaoRouteImport
-      parentRoute: typeof AppRouteRoute
-    }
-    '/_app/settings': {
-      id: '/_app/settings'
-      path: '/settings'
-      fullPath: '/settings'
-      preLoaderRoute: typeof AppSettingsRouteImport
-      parentRoute: typeof AppRouteRoute
-    }
-    '/_app/reports': {
-      id: '/_app/reports'
-      path: '/reports'
-      fullPath: '/reports'
-      preLoaderRoute: typeof AppReportsRouteImport
-      parentRoute: typeof AppRouteRoute
-    }
-    '/_app/pending': {
-      id: '/_app/pending'
-      path: '/pending'
-      fullPath: '/pending'
-      preLoaderRoute: typeof AppPendingRouteImport
-      parentRoute: typeof AppRouteRoute
-    }
-    '/_app/leads': {
-      id: '/_app/leads'
-      path: '/leads'
-      fullPath: '/leads'
-      preLoaderRoute: typeof AppLeadsRouteImport
-      parentRoute: typeof AppRouteRoute
-    }
-    '/_app/funnel': {
-      id: '/_app/funnel'
-      path: '/funnel'
-      fullPath: '/funnel'
-      preLoaderRoute: typeof AppFunnelRouteImport
-      parentRoute: typeof AppRouteRoute
-    }
-    '/_app/dashboard': {
-      id: '/_app/dashboard'
-      path: '/dashboard'
-      fullPath: '/dashboard'
-      preLoaderRoute: typeof AppDashboardRouteImport
-      parentRoute: typeof AppRouteRoute
-    }
-    '/_app/credit-opportunities': {
-      id: '/_app/credit-opportunities'
-      path: '/credit-opportunities'
-      fullPath: '/credit-opportunities'
-      preLoaderRoute: typeof AppCreditOpportunitiesRouteImport
-      parentRoute: typeof AppRouteRoute
-    }
-    '/_app/commissions': {
-      id: '/_app/commissions'
-      path: '/commissions'
-      fullPath: '/commissions'
-      preLoaderRoute: typeof AppCommissionsRouteImport
-      parentRoute: typeof AppRouteRoute
-    }
-    '/_app/commercial-leads': {
-      id: '/_app/commercial-leads'
-      path: '/commercial-leads'
-      fullPath: '/commercial-leads'
-      preLoaderRoute: typeof AppCommercialLeadsRouteImport
+    '/_app/banks': {
+      id: '/_app/banks'
+      path: '/banks'
+      fullPath: '/banks'
+      preLoaderRoute: typeof AppBanksRouteImport
       parentRoute: typeof AppRouteRoute
     }
     '/_app/brokers': {
@@ -544,12 +574,110 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppBrokersRouteImport
       parentRoute: typeof AppRouteRoute
     }
-    '/_app/banks': {
-      id: '/_app/banks'
-      path: '/banks'
-      fullPath: '/banks'
-      preLoaderRoute: typeof AppBanksRouteImport
+    '/_app/commercial-leads': {
+      id: '/_app/commercial-leads'
+      path: '/commercial-leads'
+      fullPath: '/commercial-leads'
+      preLoaderRoute: typeof AppCommercialLeadsRouteImport
       parentRoute: typeof AppRouteRoute
+    }
+    '/_app/commissions': {
+      id: '/_app/commissions'
+      path: '/commissions'
+      fullPath: '/commissions'
+      preLoaderRoute: typeof AppCommissionsRouteImport
+      parentRoute: typeof AppRouteRoute
+    }
+    '/_app/credit-opportunities': {
+      id: '/_app/credit-opportunities'
+      path: '/credit-opportunities'
+      fullPath: '/credit-opportunities'
+      preLoaderRoute: typeof AppCreditOpportunitiesRouteImport
+      parentRoute: typeof AppRouteRoute
+    }
+    '/_app/dashboard': {
+      id: '/_app/dashboard'
+      path: '/dashboard'
+      fullPath: '/dashboard'
+      preLoaderRoute: typeof AppDashboardRouteImport
+      parentRoute: typeof AppRouteRoute
+    }
+    '/_app/funnel': {
+      id: '/_app/funnel'
+      path: '/funnel'
+      fullPath: '/funnel'
+      preLoaderRoute: typeof AppFunnelRouteImport
+      parentRoute: typeof AppRouteRoute
+    }
+    '/_app/leads': {
+      id: '/_app/leads'
+      path: '/leads'
+      fullPath: '/leads'
+      preLoaderRoute: typeof AppLeadsRouteImport
+      parentRoute: typeof AppRouteRoute
+    }
+    '/_app/pending': {
+      id: '/_app/pending'
+      path: '/pending'
+      fullPath: '/pending'
+      preLoaderRoute: typeof AppPendingRouteImport
+      parentRoute: typeof AppRouteRoute
+    }
+    '/_app/reports': {
+      id: '/_app/reports'
+      path: '/reports'
+      fullPath: '/reports'
+      preLoaderRoute: typeof AppReportsRouteImport
+      parentRoute: typeof AppRouteRoute
+    }
+    '/_app/settings': {
+      id: '/_app/settings'
+      path: '/settings'
+      fullPath: '/settings'
+      preLoaderRoute: typeof AppSettingsRouteImport
+      parentRoute: typeof AppRouteRoute
+    }
+    '/_app/simulacao': {
+      id: '/_app/simulacao'
+      path: '/simulacao'
+      fullPath: '/simulacao'
+      preLoaderRoute: typeof AppSimulacaoRouteImport
+      parentRoute: typeof AppRouteRoute
+    }
+    '/_app/support': {
+      id: '/_app/support'
+      path: '/support'
+      fullPath: '/support'
+      preLoaderRoute: typeof AppSupportRouteImport
+      parentRoute: typeof AppRouteRoute
+    }
+    '/_app/team': {
+      id: '/_app/team'
+      path: '/team'
+      fullPath: '/team'
+      preLoaderRoute: typeof AppTeamRouteImport
+      parentRoute: typeof AppRouteRoute
+    }
+    '/_app/users': {
+      id: '/_app/users'
+      path: '/users'
+      fullPath: '/users'
+      preLoaderRoute: typeof AppUsersRouteImport
+      parentRoute: typeof AppRouteRoute
+    }
+    '/api/fipe': {
+      id: '/api/fipe'
+      path: '/api/fipe'
+      fullPath: '/api/fipe'
+      preLoaderRoute: typeof ApiFipeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/portal-externo/$action': {
+      id: '/portal-externo/$action'
+      path: '/$action'
+      fullPath: '/portal-externo/$action'
+      preLoaderRoute: typeof PortalExternoActionRouteImport
+      parentRoute: typeof PortalExternoRoute
     }
     '/_app/leads/': {
       id: '/_app/leads/'
@@ -558,18 +686,67 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppLeadsIndexRouteImport
       parentRoute: typeof AppLeadsRoute
     }
-    '/api/credit-operation/$': {
-      id: '/api/credit-operation/$'
-      path: '/api/credit-operation/$'
-      fullPath: '/api/credit-operation/$'
-      preLoaderRoute: typeof ApiCreditOperationSplatRouteImport
-      parentRoute: typeof rootRouteImport
+    '/_app/leads/$id': {
+      id: '/_app/leads/$id'
+      path: '/$id'
+      fullPath: '/leads/$id'
+      preLoaderRoute: typeof AppLeadsIdRouteImport
+      parentRoute: typeof AppLeadsRoute
     }
-    '/_app/settings/notifications': {
-      id: '/_app/settings/notifications'
-      path: '/notifications'
-      fullPath: '/settings/notifications'
-      preLoaderRoute: typeof AppSettingsNotificationsRouteImport
+    '/_app/portal/': {
+      id: '/_app/portal/'
+      path: '/portal'
+      fullPath: '/portal/'
+      preLoaderRoute: typeof AppPortalIndexRouteImport
+      parentRoute: typeof AppRouteRoute
+    }
+    '/_app/portal/comissoes': {
+      id: '/_app/portal/comissoes'
+      path: '/portal/comissoes'
+      fullPath: '/portal/comissoes'
+      preLoaderRoute: typeof AppPortalComissoesRouteImport
+      parentRoute: typeof AppRouteRoute
+    }
+    '/_app/portal/equipe': {
+      id: '/_app/portal/equipe'
+      path: '/portal/equipe'
+      fullPath: '/portal/equipe'
+      preLoaderRoute: typeof AppPortalEquipeRouteImport
+      parentRoute: typeof AppRouteRoute
+    }
+    '/_app/portal/materiais': {
+      id: '/_app/portal/materiais'
+      path: '/portal/materiais'
+      fullPath: '/portal/materiais'
+      preLoaderRoute: typeof AppPortalMateriaisRouteImport
+      parentRoute: typeof AppRouteRoute
+    }
+    '/_app/portal/pendencias': {
+      id: '/_app/portal/pendencias'
+      path: '/portal/pendencias'
+      fullPath: '/portal/pendencias'
+      preLoaderRoute: typeof AppPortalPendenciasRouteImport
+      parentRoute: typeof AppRouteRoute
+    }
+    '/_app/portal/perfil': {
+      id: '/_app/portal/perfil'
+      path: '/portal/perfil'
+      fullPath: '/portal/perfil'
+      preLoaderRoute: typeof AppPortalPerfilRouteImport
+      parentRoute: typeof AppRouteRoute
+    }
+    '/_app/portal/simulacoes': {
+      id: '/_app/portal/simulacoes'
+      path: '/portal/simulacoes'
+      fullPath: '/portal/simulacoes'
+      preLoaderRoute: typeof AppPortalSimulacoesRouteImport
+      parentRoute: typeof AppRouteRoute
+    }
+    '/_app/settings/access-logs': {
+      id: '/_app/settings/access-logs'
+      path: '/access-logs'
+      fullPath: '/settings/access-logs'
+      preLoaderRoute: typeof AppSettingsAccessLogsRouteImport
       parentRoute: typeof AppSettingsRoute
     }
     '/_app/settings/account': {
@@ -579,32 +756,46 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppSettingsAccountRouteImport
       parentRoute: typeof AppSettingsRoute
     }
-    '/_app/settings/access-logs': {
-      id: '/_app/settings/access-logs'
-      path: '/access-logs'
-      fullPath: '/settings/access-logs'
-      preLoaderRoute: typeof AppSettingsAccessLogsRouteImport
+    '/_app/settings/notifications': {
+      id: '/_app/settings/notifications'
+      path: '/notifications'
+      fullPath: '/settings/notifications'
+      preLoaderRoute: typeof AppSettingsNotificationsRouteImport
       parentRoute: typeof AppSettingsRoute
     }
-    '/_app/leads/$id': {
-      id: '/_app/leads/$id'
-      path: '/$id'
-      fullPath: '/leads/$id'
-      preLoaderRoute: typeof AppLeadsIdRouteImport
-      parentRoute: typeof AppLeadsRoute
-    }
-    '/integrations/fcc-imob/v1/financing-requests': {
-      id: '/integrations/fcc-imob/v1/financing-requests'
-      path: '/integrations/fcc-imob/v1/financing-requests'
-      fullPath: '/integrations/fcc-imob/v1/financing-requests'
-      preLoaderRoute: typeof IntegrationsFccImobV1FinancingRequestsRouteImport
+    '/api/credit-operation/$': {
+      id: '/api/credit-operation/$'
+      path: '/api/credit-operation/$'
+      fullPath: '/api/credit-operation/$'
+      preLoaderRoute: typeof ApiCreditOperationSplatRouteImport
       parentRoute: typeof rootRouteImport
+    }
+    '/_app/portal/clientes/': {
+      id: '/_app/portal/clientes/'
+      path: '/portal/clientes'
+      fullPath: '/portal/clientes/'
+      preLoaderRoute: typeof AppPortalClientesIndexRouteImport
+      parentRoute: typeof AppRouteRoute
+    }
+    '/_app/portal/clientes/$id': {
+      id: '/_app/portal/clientes/$id'
+      path: '/portal/clientes/$id'
+      fullPath: '/portal/clientes/$id'
+      preLoaderRoute: typeof AppPortalClientesIdRouteImport
+      parentRoute: typeof AppRouteRoute
     }
     '/integrations/fcc-imob/v1/$': {
       id: '/integrations/fcc-imob/v1/$'
       path: '/integrations/fcc-imob/v1/$'
       fullPath: '/integrations/fcc-imob/v1/$'
       preLoaderRoute: typeof IntegrationsFccImobV1SplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/integrations/fcc-imob/v1/financing-requests': {
+      id: '/integrations/fcc-imob/v1/financing-requests'
+      path: '/integrations/fcc-imob/v1/financing-requests'
+      fullPath: '/integrations/fcc-imob/v1/financing-requests'
+      preLoaderRoute: typeof IntegrationsFccImobV1FinancingRequestsRouteImport
       parentRoute: typeof rootRouteImport
     }
   }
@@ -656,6 +847,15 @@ interface AppRouteRouteChildren {
   AppSupportRoute: typeof AppSupportRoute
   AppTeamRoute: typeof AppTeamRoute
   AppUsersRoute: typeof AppUsersRoute
+  AppPortalComissoesRoute: typeof AppPortalComissoesRoute
+  AppPortalEquipeRoute: typeof AppPortalEquipeRoute
+  AppPortalMateriaisRoute: typeof AppPortalMateriaisRoute
+  AppPortalPendenciasRoute: typeof AppPortalPendenciasRoute
+  AppPortalPerfilRoute: typeof AppPortalPerfilRoute
+  AppPortalSimulacoesRoute: typeof AppPortalSimulacoesRoute
+  AppPortalIndexRoute: typeof AppPortalIndexRoute
+  AppPortalClientesIdRoute: typeof AppPortalClientesIdRoute
+  AppPortalClientesIndexRoute: typeof AppPortalClientesIndexRoute
 }
 
 const AppRouteRouteChildren: AppRouteRouteChildren = {
@@ -674,6 +874,15 @@ const AppRouteRouteChildren: AppRouteRouteChildren = {
   AppSupportRoute: AppSupportRoute,
   AppTeamRoute: AppTeamRoute,
   AppUsersRoute: AppUsersRoute,
+  AppPortalComissoesRoute: AppPortalComissoesRoute,
+  AppPortalEquipeRoute: AppPortalEquipeRoute,
+  AppPortalMateriaisRoute: AppPortalMateriaisRoute,
+  AppPortalPendenciasRoute: AppPortalPendenciasRoute,
+  AppPortalPerfilRoute: AppPortalPerfilRoute,
+  AppPortalSimulacoesRoute: AppPortalSimulacoesRoute,
+  AppPortalIndexRoute: AppPortalIndexRoute,
+  AppPortalClientesIdRoute: AppPortalClientesIdRoute,
+  AppPortalClientesIndexRoute: AppPortalClientesIndexRoute,
 }
 
 const AppRouteRouteWithChildren = AppRouteRoute._addFileChildren(
@@ -699,6 +908,7 @@ const rootRouteChildren: RootRouteChildren = {
   PortalExternoRoute: PortalExternoRouteWithChildren,
   PrivacidadeRoute: PrivacidadeRoute,
   ResetPasswordRoute: ResetPasswordRoute,
+  ApiFipeRoute: ApiFipeRoute,
   ApiCreditOperationSplatRoute: ApiCreditOperationSplatRoute,
   IntegrationsFccImobV1SplatRoute: IntegrationsFccImobV1SplatRoute,
   IntegrationsFccImobV1FinancingRequestsRoute:
