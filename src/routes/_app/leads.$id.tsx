@@ -191,9 +191,23 @@ function LeadDetail() {
     }
   };
 
+  async function downloadLeadFile(version: DocVersion) {
+    if (version.file_path.startsWith("leads/")) {
+      const { data } = await supabase.auth.getSession();
+      const token = data.session?.access_token;
+      if (!token) return null;
+      const response = await fetch(`/api/lead-documents/download?id=${encodeURIComponent(version.id)}`, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      return response.ok ? response.blob() : null;
+    }
+    const { data, error } = await supabase.storage.from("lead-documents").download(version.file_path);
+    return error ? null : data;
+  }
+
   const handleDownload = async (v: DocVersion) => {
-    const { data, error } = await supabase.storage.from("lead-documents").download(v.file_path);
-    if (error || !data) return toast.error("Não foi possível baixar o documento");
+    const data = await downloadLeadFile(v);
+    if (!data) return toast.error("Não foi possível baixar o documento");
     const url = URL.createObjectURL(data);
     const link = document.createElement("a");
     link.href = url;
@@ -211,8 +225,8 @@ function LeadDetail() {
       let ok = 0;
       for (const g of items) {
         const v = g.current;
-        const { data: blob, error } = await supabase.storage.from("lead-documents").download(v.file_path);
-        if (error || !blob) continue;
+        const blob = await downloadLeadFile(v);
+        if (!blob) continue;
         const ext = v.original_filename.includes(".") ? v.original_filename.split(".").pop() : "bin";
         const safeName = g.doc_name.replace(/[^\w\-\sÀ-ÿ]+/g, "_").trim();
         if (opts.flat) {
@@ -313,7 +327,16 @@ function LeadDetail() {
       <PageHeader
         title={lead.client_name}
         description={`${lead.client_type} · ${lead.city ?? "—"}`}
-        actions={<Link to="/leads"><Button variant="outline"><ArrowLeft className="h-4 w-4 mr-2" /> Voltar</Button></Link>}
+        actions={
+          <div className="flex flex-wrap gap-2">
+            <Button variant="outline" asChild>
+              <Link to="/client-preview/$id" params={{ id }}>Prévia do portal</Link>
+            </Button>
+            <Button variant="outline" asChild>
+              <Link to="/leads"><ArrowLeft className="mr-2 h-4 w-4" /> Voltar</Link>
+            </Button>
+          </div>
+        }
       />
 
       <input ref={newFileInputRef} type="file" multiple className="hidden" onChange={handleNewUpload} />

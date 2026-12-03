@@ -65,11 +65,11 @@ async function authorize(request: Request) {
   return allowed === true ? { client, actor: data.claims.sub } : null;
 }
 
-function webdav(path: string, init: RequestInit = {}) {
+export function legacyWebdav(path: string, init: RequestInit = {}) {
   const segments = path.split("/");
   if (
     segments.some(
-      (part) => !/^[\p{L}\p{N}_. -]{1,180}$/u.test(part) || part === "." || part === "..",
+      (part) => !/^[\p{L}\p{N}_. -]{1,240}$/u.test(part) || part === "." || part === "..",
     )
   )
     throw new Error("Invalid storage path");
@@ -109,7 +109,7 @@ async function loadTemplate(source: string) {
     if (error || !data || data.size > 1024 * 1024) throw new Error("Missing template");
     bytes = new Uint8Array(await data.arrayBuffer());
   } else {
-    const response = await webdav(path);
+    const response = await legacyWebdav(path);
     if (!response.ok) throw new Error("Missing template");
     bytes = await readFinanceBody(response, 1024 * 1024);
   }
@@ -119,10 +119,10 @@ async function loadTemplate(source: string) {
 
 async function publishDocument(path: string, number: string, bytes: Uint8Array) {
   for (const directory of ["contratos", `contratos/${number}`]) {
-    const response = await webdav(directory, { method: "MKCOL" });
+    const response = await legacyWebdav(directory, { method: "MKCOL" });
     if (![201, 405].includes(response.status)) throw new Error("Storage unavailable");
   }
-  const response = await webdav(path, {
+  const response = await legacyWebdav(path, {
     method: "PUT",
     headers: { "Content-Type": docxType, "If-None-Match": "*" },
     body: new Uint8Array(bytes).buffer,
@@ -179,7 +179,7 @@ export async function legacyContracts(request: Request) {
       const filename = type === "pdf" ? contract?.pdf_filename : contract?.docx_filename;
       if (!filename || !path?.startsWith("contratos/"))
         return failure("Arquivo ainda indisponível.", 404);
-      const file = await webdav(path);
+      const file = await legacyWebdav(path);
       if (!file.ok) return failure("Arquivo ainda indisponível.", file.status === 404 ? 404 : 503);
       await record(type, { id });
       return new Response(file.body, {
