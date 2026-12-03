@@ -78,6 +78,7 @@ export function ActionForm({
         {label}
         <select
           className="min-h-10 rounded-md border bg-background px-2"
+          aria-label={label}
           value={action}
           onChange={(event) => {
             setAction(event.target.value);
@@ -101,6 +102,7 @@ export function ActionForm({
               {field.choices ? (
                 <select
                   className="min-h-10 rounded-md border bg-background px-2"
+                  aria-label={field.label}
                   name={field.name}
                   multiple={field.multiple}
                   required={field.required}
