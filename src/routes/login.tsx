@@ -21,7 +21,10 @@ import {
 } from "lucide-react";
 import { BrandLogo } from "@/components/BrandLogo";
 
-export const Route = createFileRoute("/login")({ component: LoginPage });
+export const Route = createFileRoute("/login")({
+  validateSearch: (search) => ({ recover: search.recover === true || search.recover === "true" ? true : undefined }),
+  component: LoginPage,
+});
 
 function LoginPage() {
   const [loading, setLoading] = useState(false);
@@ -30,7 +33,8 @@ function LoginPage() {
   const [signupName, setSignupName] = useState("");
   const [signupEmail, setSignupEmail] = useState("");
   const [signupPassword, setSignupPassword] = useState("");
-  const [forgotOpen, setForgotOpen] = useState(false);
+  const { recover } = Route.useSearch();
+  const [forgotOpen, setForgotOpen] = useState(recover === true);
   const [forgotEmail, setForgotEmail] = useState("");
   const [forgotLoading, setForgotLoading] = useState(false);
 
