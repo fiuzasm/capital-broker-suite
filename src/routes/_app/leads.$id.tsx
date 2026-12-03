@@ -196,12 +196,17 @@ function LeadDetail() {
       const { data } = await supabase.auth.getSession();
       const token = data.session?.access_token;
       if (!token) return null;
-      const response = await fetch(`/api/lead-documents/download?id=${encodeURIComponent(version.id)}`, {
-        headers: { Authorization: `Bearer ${token}` },
-      });
+      const response = await fetch(
+        `/api/lead-documents/download?id=${encodeURIComponent(version.id)}`,
+        {
+          headers: { Authorization: `Bearer ${token}` },
+        },
+      );
       return response.ok ? response.blob() : null;
     }
-    const { data, error } = await supabase.storage.from("lead-documents").download(version.file_path);
+    const { data, error } = await supabase.storage
+      .from("lead-documents")
+      .download(version.file_path);
     return error ? null : data;
   }
 
@@ -330,10 +335,14 @@ function LeadDetail() {
         actions={
           <div className="flex flex-wrap gap-2">
             <Button variant="outline" asChild>
-              <Link to="/client-preview/$id" params={{ id }}>Prévia do portal</Link>
+              <Link to="/client-preview/$id" params={{ id }}>
+                Prévia do portal
+              </Link>
             </Button>
             <Button variant="outline" asChild>
-              <Link to="/leads"><ArrowLeft className="mr-2 h-4 w-4" /> Voltar</Link>
+              <Link to="/leads">
+                <ArrowLeft className="mr-2 h-4 w-4" /> Voltar
+              </Link>
             </Button>
           </div>
         }
