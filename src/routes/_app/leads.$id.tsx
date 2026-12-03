@@ -20,7 +20,8 @@ import {
 import { toast } from "sonner";
 import { useAuth } from "@/hooks/useAuth";
 import { computePreAnalysis, smartChecklist, matchBanks, type DocReq, type BankCriteria } from "@/lib/preAnalysis";
-import { SimulatorForm } from "@/components/SimulatorForm";
+import { SimulatorForm } from "@/components/credit-simulator/CreditProductSimulator.jsx";
+import { productForOperation } from "@/lib/legacy-credit/lead-product";
 import { cn } from "@/lib/utils";
 import JSZip from "jszip";
 import { LeadAuditTimeline } from "@/components/LeadAuditTimeline";
@@ -676,19 +677,12 @@ function LeadDetail() {
 
         <TabsContent value="simulation">
           <SimulatorForm
+            key={lead.operation_type ?? "home_equity"}
+            initialProduct={productForOperation(lead.operation_type)}
             defaults={{
-              propertyValue: Number(lead?.property_value ?? 0) || undefined,
-              creditAmount: Number(lead?.desired_credit ?? 0) || undefined,
-              monthlyIncome: Number(lead?.monthly_income ?? 0) || undefined,
-              propertyType: lead?.property_type ?? null,
-              clientType: lead?.client_type ?? null,
-              clientName: lead?.client_name,
+              propertyValue: Number(lead.property_value ?? 0) || undefined,
+              creditAmount: Number(lead.desired_credit ?? 0) || undefined,
             }}
-            brokerInfo={lead?.brokers ? {
-              fullName: lead.brokers.full_name,
-              email: lead.brokers.email,
-              phone: lead.brokers.phone ?? undefined,
-            } : undefined}
           />
         </TabsContent>
       </Tabs>
