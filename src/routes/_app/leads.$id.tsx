@@ -1,3 +1,4 @@
+import { LeadOperationDetails } from "@/components/LeadOperationDetails";
 import { AdminStepUp } from "@/components/AdminStepUp";
 import { partnerRpc } from "@/lib/partner-operations/operator";
 import { createFileRoute, Link } from "@tanstack/react-router";
@@ -410,6 +411,7 @@ function LeadDetail() {
             </Card>
             <ExtendedFields lead={lead} onSaved={() => qc.invalidateQueries({ queryKey: ["lead-detail", id] })} lossReasons={lossReasons as any[]} />
           </div>
+          <LeadOperationDetails lead={lead} onSaved={() => qc.invalidateQueries({ queryKey: ["lead-detail", id] })} />
           {lead.internal_notes && (
             <Card className="p-5 border-border/60 shadow-card">
               <h3 className="font-semibold mb-2">Notas internas</h3>
@@ -881,7 +883,13 @@ function ExtendedFields({ lead, onSaved, lossReasons }: { lead: any; onSaved: ()
           <Select value={opType} onValueChange={setOpType}>
             <SelectTrigger><SelectValue placeholder="—" /></SelectTrigger>
             <SelectContent>
-              <SelectItem value="home_equity">Home Equity (CGI)</SelectItem>
+              <SelectItem value="cgi">Home Equity (CGI)</SelectItem>
+              <SelectItem value="home_equity">Home Equity (registro anterior)</SelectItem>
+              <SelectItem value="real_estate_financing">Financiamento Imobiliário</SelectItem>
+              <SelectItem value="auto_equity">Auto Equity</SelectItem>
+              <SelectItem value="vehicle_financing">Financiamento de Automóvel</SelectItem>
+              <SelectItem value="aval">Crédito com Aval</SelectItem>
+              <SelectItem value="receivables">Crédito com Garantia de Recebíveis</SelectItem>
               <SelectItem value="refinanciamento">Refinanciamento</SelectItem>
               <SelectItem value="portabilidade">Portabilidade</SelectItem>
             </SelectContent>

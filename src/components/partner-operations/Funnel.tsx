@@ -66,7 +66,9 @@ type FunnelRow = {
   phone: string | null;
   revision: number;
   reasons: string[];
+  service_in_progress: boolean;
   channels: string[];
+  source_channels: string[];
   recent_referrals: number | null;
   last_referral: string | null;
 };
@@ -114,7 +116,10 @@ function actions(row: FunnelRow, operators: Choice[]) {
           name: "channels",
           label: "Canais preferidos",
           multiple: true,
-          choices: row.channels.map((value) => ({ value, label: channelLabels[value] ?? value })),
+          choices: row.source_channels.map((value) => ({
+            value,
+            label: channelLabels[value] ?? value,
+          })),
         },
       ],
     },
@@ -128,7 +133,7 @@ function actions(row: FunnelRow, operators: Choice[]) {
     },
   };
   if (!transitions[row.stage].length) delete result.stage;
-  if (!row.suppressed && row.channels.length)
+  if (!row.suppressed && row.channels.length) {
     result.attempt = {
       label: "Registrar tentativa de contato",
       fields: [
@@ -141,6 +146,13 @@ function actions(row: FunnelRow, operators: Choice[]) {
         },
       ],
     };
+    result.contact_effective = { ...result.attempt, label: "Registrar contato efetivo" };
+  }
+  if (row.service_in_progress) {
+    result.service_end = { label: "Concluir atendimento", fields: [notes] };
+  } else if (!["ended", "lost", "suspended"].includes(row.stage)) {
+    result.service_start = { label: "Iniciar atendimento", fields: [notes] };
+  }
   if (row.stage === "review")
     result.approve = {
       label: "Aprovar parceria",
@@ -231,7 +243,7 @@ export function PartnerFunnel({ mfa }: { mfa: boolean }) {
           placeholder="Organização ou referência"
         />
         <select
-          aria-label="Situação comercial"
+          aria-label="Situação ou fila comercial"
           className="rounded-md border bg-background px-2"
           value={stage}
           onChange={(event) => {
@@ -240,6 +252,14 @@ export function PartnerFunnel({ mfa }: { mfa: boolean }) {
           }}
         >
           <option value="">Todas as situações</option>
+          <optgroup label="Filas de acompanhamento">
+            <option value="unapproached">Potenciais parceiros sem abordagem</option>
+            <option value="return_pending">Retornos pendentes</option>
+            <option value="due">Próximas ações vencidas</option>
+            <option value="meeting_pending">Reuniões agendadas pendentes</option>
+            <option value="meeting_held">Reuniões realizadas</option>
+            <option value="without_referrals">Parceiros ativos sem indicações</option>
+          </optgroup>
           {choices(stageLabels).map((value) => (
             <option key={value.value} value={value.value}>
               {value.label}
