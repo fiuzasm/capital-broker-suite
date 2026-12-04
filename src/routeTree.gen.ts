@@ -67,6 +67,7 @@ import { Route as AppPortalMateriaisRouteImport } from './routes/_app/portal.mat
 import { Route as AppPortalPendenciasRouteImport } from './routes/_app/portal.pendencias'
 import { Route as AppPortalPerfilRouteImport } from './routes/_app/portal.perfil'
 import { Route as AppPortalSimulacoesRouteImport } from './routes/_app/portal.simulacoes'
+import { Route as AppSettingsIndexRouteImport } from './routes/_app/settings.index'
 import { Route as AppSettingsAccessLogsRouteImport } from './routes/_app/settings.access-logs'
 import { Route as AppSettingsAccountRouteImport } from './routes/_app/settings.account'
 import { Route as AppSettingsNotificationsRouteImport } from './routes/_app/settings.notifications'
@@ -372,6 +373,11 @@ const AppPortalSimulacoesRoute = AppPortalSimulacoesRouteImport.update({
   path: '/portal/simulacoes',
   getParentRoute: () => AppRouteRoute,
 } as any)
+const AppSettingsIndexRoute = AppSettingsIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => AppSettingsRoute,
+} as any)
 const AppSettingsAccessLogsRoute = AppSettingsAccessLogsRouteImport.update({
   id: '/access-logs',
   path: '/access-logs',
@@ -516,6 +522,7 @@ export interface FileRoutesByFullPath {
   '/api/leads/public': typeof ApiLeadsPublicRoute
   '/leads/': typeof AppLeadsIndexRoute
   '/portal/': typeof AppPortalIndexRoute
+  '/settings/': typeof AppSettingsIndexRoute
   '/portal/clientes/$id': typeof AppPortalClientesIdRoute
   '/integrations/fcc-imob/v1/$': typeof IntegrationsFccImobV1SplatRoute
   '/integrations/fcc-imob/v1/financing-requests': typeof IntegrationsFccImobV1FinancingRequestsRoute
@@ -554,7 +561,6 @@ export interface FileRoutesByTo {
   '/parcerias': typeof AppParceriasRoute
   '/pending': typeof AppPendingRoute
   '/reports': typeof AppReportsRoute
-  '/settings': typeof AppSettingsRouteWithChildren
   '/simulacao': typeof AppSimulacaoRoute
   '/support': typeof AppSupportRoute
   '/tasks': typeof AppTasksRoute
@@ -587,6 +593,7 @@ export interface FileRoutesByTo {
   '/api/leads/public': typeof ApiLeadsPublicRoute
   '/leads': typeof AppLeadsIndexRoute
   '/portal': typeof AppPortalIndexRoute
+  '/settings': typeof AppSettingsIndexRoute
   '/portal/clientes/$id': typeof AppPortalClientesIdRoute
   '/integrations/fcc-imob/v1/$': typeof IntegrationsFccImobV1SplatRoute
   '/integrations/fcc-imob/v1/financing-requests': typeof IntegrationsFccImobV1FinancingRequestsRoute
@@ -662,6 +669,7 @@ export interface FileRoutesById {
   '/api/leads/public': typeof ApiLeadsPublicRoute
   '/_app/leads/': typeof AppLeadsIndexRoute
   '/_app/portal/': typeof AppPortalIndexRoute
+  '/_app/settings/': typeof AppSettingsIndexRoute
   '/_app/portal/clientes/$id': typeof AppPortalClientesIdRoute
   '/integrations/fcc-imob/v1/$': typeof IntegrationsFccImobV1SplatRoute
   '/integrations/fcc-imob/v1/financing-requests': typeof IntegrationsFccImobV1FinancingRequestsRoute
@@ -737,6 +745,7 @@ export interface FileRouteTypes {
     | '/api/leads/public'
     | '/leads/'
     | '/portal/'
+    | '/settings/'
     | '/portal/clientes/$id'
     | '/integrations/fcc-imob/v1/$'
     | '/integrations/fcc-imob/v1/financing-requests'
@@ -775,7 +784,6 @@ export interface FileRouteTypes {
     | '/parcerias'
     | '/pending'
     | '/reports'
-    | '/settings'
     | '/simulacao'
     | '/support'
     | '/tasks'
@@ -808,6 +816,7 @@ export interface FileRouteTypes {
     | '/api/leads/public'
     | '/leads'
     | '/portal'
+    | '/settings'
     | '/portal/clientes/$id'
     | '/integrations/fcc-imob/v1/$'
     | '/integrations/fcc-imob/v1/financing-requests'
@@ -882,6 +891,7 @@ export interface FileRouteTypes {
     | '/api/leads/public'
     | '/_app/leads/'
     | '/_app/portal/'
+    | '/_app/settings/'
     | '/_app/portal/clientes/$id'
     | '/integrations/fcc-imob/v1/$'
     | '/integrations/fcc-imob/v1/financing-requests'
@@ -1333,6 +1343,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppPortalSimulacoesRouteImport
       parentRoute: typeof AppRouteRoute
     }
+    '/_app/settings/': {
+      id: '/_app/settings/'
+      path: '/'
+      fullPath: '/settings/'
+      preLoaderRoute: typeof AppSettingsIndexRouteImport
+      parentRoute: typeof AppSettingsRoute
+    }
     '/_app/settings/access-logs': {
       id: '/_app/settings/access-logs'
       path: '/access-logs'
@@ -1452,12 +1469,14 @@ interface AppSettingsRouteChildren {
   AppSettingsAccessLogsRoute: typeof AppSettingsAccessLogsRoute
   AppSettingsAccountRoute: typeof AppSettingsAccountRoute
   AppSettingsNotificationsRoute: typeof AppSettingsNotificationsRoute
+  AppSettingsIndexRoute: typeof AppSettingsIndexRoute
 }
 
 const AppSettingsRouteChildren: AppSettingsRouteChildren = {
   AppSettingsAccessLogsRoute: AppSettingsAccessLogsRoute,
   AppSettingsAccountRoute: AppSettingsAccountRoute,
   AppSettingsNotificationsRoute: AppSettingsNotificationsRoute,
+  AppSettingsIndexRoute: AppSettingsIndexRoute,
 }
 
 const AppSettingsRouteWithChildren = AppSettingsRoute._addFileChildren(
