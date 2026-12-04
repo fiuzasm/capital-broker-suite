@@ -1044,6 +1044,18 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      search_operational_leads: {
+        Args: {
+          p_term?: string
+          p_status?: string
+          p_product?: string
+          p_client_type?: string
+          p_asset?: string
+          p_sort?: string
+          p_page?: number
+        }
+        Returns: Json
+      }
       can_operate_commercial_leads: { Args: never; Returns: boolean };
       list_commercial_leads: {
         Args: {
