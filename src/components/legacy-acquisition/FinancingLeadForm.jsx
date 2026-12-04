@@ -655,7 +655,7 @@ function SimpleFinancingLeadPage() {
               As instituições disponíveis são apresentadas conforme o perfil e as condições vigentes
               da operação.
             </p>
-            <div className="mt-6 flex min-h-20 items-center justify-center border border-dashed border-white/20 text-center text-xs uppercase text-white/35">
+            <div className="mt-6 flex min-h-20 items-center justify-center border border-dashed border-white/20 text-center text-xs uppercase text-white/65">
               Área configurável de marcas homologadas
             </div>
           </div>

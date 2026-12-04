@@ -63,7 +63,6 @@ import {
 import { SimulatorForm } from "@/components/credit-simulator/CreditProductSimulator.jsx";
 import { productForOperation } from "@/lib/legacy-credit/lead-product";
 import { cn } from "@/lib/utils";
-import JSZip from "jszip";
 import { LeadAuditTimeline } from "@/components/LeadAuditTimeline";
 
 // Classifica o doc em uma seção lógica para exibição/download organizado.
@@ -390,6 +389,7 @@ function LeadDetail() {
     if (!items.length) return toast.info("Nenhum documento para baixar");
     setDownloadingZip(opts.key);
     try {
+      const { default: JSZip } = await import("jszip");
       const zip = new JSZip();
       let ok = 0;
       for (const g of items) {

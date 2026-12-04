@@ -10,7 +10,7 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { partnerRpc } from "@/lib/partner-operations/operator";
-import { parseLeadSpreadsheet } from "@/lib/legacy-credit/lead-spreadsheet";
+import type { parseLeadSpreadsheet } from "@/lib/legacy-credit/lead-spreadsheet";
 
 type Sheet = Awaited<ReturnType<typeof parseLeadSpreadsheet>>;
 type Report = { rows: { row: number; errors: string[] }[]; inserted: number };
@@ -43,7 +43,8 @@ export function LeadImport() {
     setCommitted(false);
     setError("");
     try {
-      const parsed = await parseLeadSpreadsheet(file);
+      const { parseLeadSpreadsheet: parse } = await import("@/lib/legacy-credit/lead-spreadsheet");
+      const parsed = await parse(file);
       const result = await partnerRpc<Report>("legacy_lead_import", {
         p_rows: parsed.records,
         p_commit: false,
@@ -84,7 +85,9 @@ export function LeadImport() {
   return (
     <Dialog
       onOpenChange={(open) => {
-        if (!open) {
+        if (open) {
+          void import("@/lib/legacy-credit/lead-spreadsheet").catch(() => {});
+        } else {
           setSheet(null);
           setReport(null);
           setCommitted(false);
@@ -97,7 +100,7 @@ export function LeadImport() {
           Importar planilha
         </Button>
       </DialogTrigger>
-      <DialogContent className="max-h-[85vh] overflow-y-auto">
+      <DialogContent>
         <DialogTitle>Importar leads</DialogTitle>
         <DialogDescription>
           CSV ou XLSX com coluna Cliente. Veja a prévia antes de importar até 500 registros por

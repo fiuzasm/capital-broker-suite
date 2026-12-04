@@ -1,4 +1,4 @@
-import JSZip from "jszip";
+import type JSZip from "jszip";
 
 const aliases = {
   client_name: ["cliente", "nome", "nome_completo", "client_name", "name"],
@@ -89,6 +89,7 @@ async function xml(zip: JSZip, path: string): Promise<Document | null> {
 }
 
 async function readLeadXlsx(buffer: ArrayBuffer): Promise<string[][]> {
+  const { default: JSZip } = await import("jszip");
   const zip = await JSZip.loadAsync(buffer);
   const workbook = await xml(zip, "xl/workbook.xml");
   const links = await xml(zip, "xl/_rels/workbook.xml.rels");

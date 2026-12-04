@@ -1,7 +1,7 @@
 import { CREDIT_PRODUCTS, getProduct } from "./products.js";
 import { AUTO_EQUITY_MAX_LTV } from "@/lib/legacy-credit/auto-equity.js";
 import { Banknote, Calculator, Car, House } from "lucide-react";
-function ProductGate({ value, onContinue, roleGraceMax }) {
+function ProductGate({ value, onContinue, onIntent, roleGraceMax }) {
   const product = getProduct(value);
   return (
     <div className="mx-auto max-w-[1180px] overflow-hidden rounded-3xl border border-gold/25 bg-card shadow-card">
@@ -56,15 +56,17 @@ function ProductGate({ value, onContinue, roleGraceMax }) {
             return (
               <button
                 type="button"
+                onPointerEnter={() => onIntent(item.key)}
+                onFocus={() => onIntent(item.key)}
                 onClick={() => onContinue(item.key)}
-                className={`group relative flex min-h-[300px] flex-col overflow-hidden rounded-2xl border p-5 text-left transition-all ${active ? "border-gold bg-gradient-to-br from-gold/20 via-gold/10 to-background text-foreground shadow-elegant" : "border-border bg-background/50 text-muted-foreground hover:-translate-y-0.5 hover:border-gold/50 hover:bg-card hover:text-foreground hover:shadow-card"}`}
+                className={`group relative flex min-h-[300px] flex-col overflow-hidden rounded-2xl border p-5 text-left transition-all ${active ? "border-gold bg-gradient-to-br from-gold/20 via-gold/10 to-background text-foreground shadow-elegant" : "border-border bg-background/50 text-muted-foreground motion-safe:hover:-translate-y-0.5 hover:border-gold/50 hover:bg-card hover:text-foreground hover:shadow-card"}`}
                 key={item.key}
               >
                 <span
                   className={`pointer-events-none absolute inset-x-0 top-0 h-1 ${active ? "bg-gold" : "bg-transparent group-hover:bg-gold/60"}`}
                 />
                 <span
-                  className={`absolute right-4 top-4 rounded-full px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide ${active ? "bg-gold text-primary" : "bg-muted text-muted-foreground"}`}
+                  className={`absolute right-4 top-4 rounded-full px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide ${active ? "bg-gold text-gold-foreground" : "bg-muted text-muted-foreground"}`}
                 >
                   {statusLabel}
                 </span>

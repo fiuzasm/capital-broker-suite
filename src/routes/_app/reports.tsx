@@ -2,6 +2,8 @@ import { ScrollRegion } from "@/components/ui/scroll-region";
 import { readAllRows } from "@/lib/read-all-rows";
 import { QueryFeedback } from "@/components/QueryFeedback";
 import { createFileRoute } from "@tanstack/react-router";
+import { useState } from "react";
+import { toast } from "sonner";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { PageContainer, PageHeader } from "@/components/PageHeader";
@@ -22,7 +24,6 @@ import {
   Legend,
 } from "recharts";
 import { Download } from "lucide-react";
-import { generateReportPdf, fmt } from "@/lib/generateReportPdf";
 
 export const Route = createFileRoute("/_app/reports")({ component: ReportsPage });
 
@@ -38,6 +39,7 @@ const COLORS = [
 ];
 
 function ReportsPage() {
+  const [exporting, setExporting] = useState(false);
   const report = useQuery({
     queryKey: ["reports-leads"],
     queryFn: ({ signal }) =>
@@ -93,55 +95,69 @@ function ReportsPage() {
   ).length;
   const conversao = leads.length ? (aprov / leads.length) * 100 : 0;
 
-  const exportPdf = () => {
-    generateReportPdf(
-      {
-        title: "Relatório de Performance",
-        subtitle: `Conversão geral: ${conversao.toFixed(1)}% · ${aprov} de ${leads.length} leads`,
-        sections: [
-          {
-            title: "Distribuição por Etapa",
-            columns: [
-              { key: "name", label: "Etapa" },
-              { key: "value", label: "Leads", align: "right" },
-            ],
-            rows: byStatus,
-            summary: [
-              { label: "Conversão", value: `${conversao.toFixed(1)}%` },
-              {
-                label: "Vol. aprovado",
-                value: fmt.brl(
-                  leads
-                    .filter((l) => ["aprovado", "contrato_emitido", "pago"].includes(l.status))
-                    .reduce((s, l) => s + Number(l.desired_credit || 0), 0),
-                ),
-              },
-              {
-                label: "Vol. total",
-                value: fmt.brl(leads.reduce((s, l) => s + Number(l.desired_credit || 0), 0)),
-              },
-            ],
-          },
-          {
-            title: "Performance por Corretor",
-            columns: [
-              { key: "name", label: "Corretor" },
-              { key: "leads", label: "Leads", align: "right" },
-              { key: "aprov", label: "Aprov.", align: "right" },
-              { key: "volume", label: "Volume", align: "right", format: (v) => fmt.brl(Number(v)) },
-              {
-                key: "conv",
-                label: "Conv.",
-                align: "right",
-                format: (v) => `${Number(v).toFixed(0)}%`,
-              },
-            ],
-            rows: byBroker.map((b) => ({ ...b, conv: b.leads ? (b.aprov / b.leads) * 100 : 0 })),
-          },
-        ],
-      },
-      `relatorio_performance_${new Date().toISOString().slice(0, 10)}.pdf`,
-    );
+  const exportPdf = async () => {
+    if (exporting || report.isFetching) return;
+    setExporting(true);
+    try {
+      const { generateReportPdf, fmt } = await import("@/lib/generateReportPdf");
+      generateReportPdf(
+        {
+          title: "Relatório de Performance",
+          subtitle: `Conversão geral: ${conversao.toFixed(1)}% · ${aprov} de ${leads.length} leads`,
+          sections: [
+            {
+              title: "Distribuição por Etapa",
+              columns: [
+                { key: "name", label: "Etapa" },
+                { key: "value", label: "Leads", align: "right" },
+              ],
+              rows: byStatus,
+              summary: [
+                { label: "Conversão", value: `${conversao.toFixed(1)}%` },
+                {
+                  label: "Vol. aprovado",
+                  value: fmt.brl(
+                    leads
+                      .filter((l) => ["aprovado", "contrato_emitido", "pago"].includes(l.status))
+                      .reduce((s, l) => s + Number(l.desired_credit || 0), 0),
+                  ),
+                },
+                {
+                  label: "Vol. total",
+                  value: fmt.brl(leads.reduce((s, l) => s + Number(l.desired_credit || 0), 0)),
+                },
+              ],
+            },
+            {
+              title: "Performance por Corretor",
+              columns: [
+                { key: "name", label: "Corretor" },
+                { key: "leads", label: "Leads", align: "right" },
+                { key: "aprov", label: "Aprov.", align: "right" },
+                {
+                  key: "volume",
+                  label: "Volume",
+                  align: "right",
+                  format: (v) => fmt.brl(Number(v)),
+                },
+                {
+                  key: "conv",
+                  label: "Conv.",
+                  align: "right",
+                  format: (v) => `${Number(v).toFixed(0)}%`,
+                },
+              ],
+              rows: byBroker.map((b) => ({ ...b, conv: b.leads ? (b.aprov / b.leads) * 100 : 0 })),
+            },
+          ],
+        },
+        `relatorio_performance_${new Date().toISOString().slice(0, 10)}.pdf`,
+      );
+    } catch {
+      toast.error("Não foi possível gerar o PDF. Tente novamente.");
+    } finally {
+      setExporting(false);
+    }
   };
 
   return (
@@ -150,8 +166,8 @@ function ReportsPage() {
         title="Relatórios"
         description="Análise de performance e conversão da operação"
         actions={
-          <Button onClick={exportPdf}>
-            <Download className="h-4 w-4 mr-2" /> Exportar PDF
+          <Button onClick={() => void exportPdf()} disabled={exporting || report.isFetching}>
+            <Download className="h-4 w-4 mr-2" /> {exporting ? "Gerando PDF…" : "Exportar PDF"}
           </Button>
         }
       />

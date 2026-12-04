@@ -1,4 +1,3 @@
-import { jsPDF } from "jspdf";
 const formatBRL = (v) =>
   v.toLocaleString("pt-BR", {
     style: "currency",
@@ -32,7 +31,7 @@ async function loadLogo() {
   }
 }
 async function generateSimulationPdf(result, meta = {}) {
-  const logoData = await loadLogo();
+  const [logoData, { jsPDF }] = await Promise.all([loadLogo(), import("jspdf")]);
   const doc = new jsPDF("p", "mm", "a4");
   const W = 210;
   const margin = 12;
