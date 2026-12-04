@@ -78,7 +78,7 @@ function InstitutionalSettings() {
                     {b.notes && <div className="text-xs text-muted-foreground">{b.notes}</div>}
                   </div>
                   <span
-                    className={`text-[10px] font-bold uppercase px-2 py-1 rounded-full ${b.active ? "bg-success/10 text-success" : "bg-muted text-muted-foreground"}`}
+                    className={`text-[10px] font-bold uppercase px-2 py-1 rounded-full ${b.active ? "bg-success/10 text-success-text" : "bg-muted text-muted-foreground"}`}
                   >
                     {b.active ? "Ativo" : "Inativo"}
                   </span>
@@ -98,7 +98,7 @@ function InstitutionalSettings() {
                   className="p-4 rounded-lg border bg-gradient-to-br from-secondary/40 to-card"
                 >
                   <div className="flex items-center gap-2 mb-1">
-                    <Package className="h-4 w-4 text-gold" />
+                    <Package className="h-4 w-4 text-gold-text" />
                     <div className="font-semibold">{p.name}</div>
                   </div>
                   {p.description && (

@@ -211,7 +211,7 @@ function AppLayout() {
       <div className="flex min-h-dvh bg-background">
         <aside
           className={cn(
-            "gradient-sidebar text-sidebar-foreground sticky top-0 hidden h-dvh shrink-0 flex-col border-r border-sidebar-border transition-[width] duration-300 ease-out lg:flex",
+            "gradient-sidebar text-sidebar-foreground motion-reduce:transition-none sticky top-0 hidden h-dvh shrink-0 flex-col border-r border-sidebar-border transition-[width] duration-300 ease-out lg:flex",
             collapsed ? "w-16" : "w-64",
           )}
         >

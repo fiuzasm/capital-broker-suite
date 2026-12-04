@@ -170,7 +170,7 @@ function ReportsPage() {
           <div className="text-xs uppercase tracking-wider text-muted-foreground">
             Volume aprovado
           </div>
-          <div className="text-3xl font-bold text-success mt-2">
+          <div className="text-3xl font-bold text-success-text mt-2">
             {fmtBRL(
               leads
                 .filter((l) => ["aprovado", "contrato_emitido", "pago"].includes(l.status))
@@ -182,7 +182,7 @@ function ReportsPage() {
           <div className="text-xs uppercase tracking-wider text-muted-foreground">
             Volume solicitado total
           </div>
-          <div className="text-3xl font-bold text-gold mt-2">
+          <div className="text-3xl font-bold text-gold-text mt-2">
             {fmtBRL(leads.reduce((s, l) => s + Number(l.desired_credit || 0), 0))}
           </div>
         </Card>
@@ -247,9 +247,9 @@ function ReportsPage() {
                   <tr key={b.key} className="border-b last:border-0 hover:bg-accent/40">
                     <td className="py-2 font-medium">{b.name}</td>
                     <td className="py-2 text-right">{b.leads}</td>
-                    <td className="py-2 text-right text-success font-bold">{b.aprov}</td>
+                    <td className="py-2 text-right text-success-text font-bold">{b.aprov}</td>
                     <td className="py-2 text-right font-bold text-primary">{fmtBRL(b.volume)}</td>
-                    <td className="py-2 text-right text-gold font-bold">
+                    <td className="py-2 text-right text-gold-text font-bold">
                       {b.leads ? ((b.aprov / b.leads) * 100).toFixed(0) : 0}%
                     </td>
                   </tr>

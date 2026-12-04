@@ -435,7 +435,7 @@ function AutoEquitySimulator() {
   };
   return (
     <div className="space-y-5">
-      <Section icon={<Car size={16} className="text-gold" />} title="Simulação Auto Equity">
+      <Section icon={<Car size={16} className="text-gold-text" />} title="Simulação Auto Equity">
         <div className="mb-4 rounded-xl border border-gold/25 bg-gold/5 p-4">
           <p className="text-sm font-semibold text-foreground">Preencha só o essencial.</p>
           <p className="mt-1 text-sm text-muted-foreground">
@@ -550,7 +550,7 @@ function AutoEquitySimulator() {
             )}
           </Field>
           <Field label="Valor máximo estimado">
-            <div className="rounded-lg border border-gold/35 bg-gold/10 px-3 py-2 text-sm font-semibold text-gold">
+            <div className="rounded-lg border border-gold/35 bg-gold/10 px-3 py-2 text-sm font-semibold text-gold-text">
               {vehicleValue ? `Até ${formatBRL(potentialAmount)}` : "—"}
             </div>
             {vehicleValue > 0 && (
@@ -719,7 +719,9 @@ function AutoEquitySimulator() {
       <div className="rounded-xl border border-border bg-card p-5 shadow-card">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
-            <p className="text-xs font-bold uppercase tracking-[0.18em] text-gold">Auto Equity</p>
+            <p className="text-xs font-bold uppercase tracking-[0.18em] text-gold-text">
+              Auto Equity
+            </p>
             <h3 className="mt-1 text-xl font-bold text-foreground">
               {vehicleName || "Veículo em garantia"}
             </h3>
@@ -727,7 +729,7 @@ function AutoEquitySimulator() {
               Valor FIPE consultado via backend, com limite estimado para análise.
             </p>
           </div>
-          <span className="rounded-full bg-gold/15 px-3 py-1 text-xs font-bold text-gold">
+          <span className="rounded-full bg-gold/15 px-3 py-1 text-xs font-bold text-gold-text">
             {AUTO_EQUITY_CONDITIONS.length > 0 ? "Condições cadastradas" : "Simulação rápida"}
           </span>
         </div>
@@ -775,7 +777,7 @@ function AutoEquitySimulator() {
                   {scenario.condition.prazo}
                   {" meses"}
                 </p>
-                <p className="mt-1 text-sm font-semibold text-gold">
+                <p className="mt-1 text-sm font-semibold text-gold-text">
                   {"Parcela: "}
                   {formatBRL(scenario.firstInstallment)}
                 </p>
@@ -808,7 +810,7 @@ function AutoEquitySimulator() {
         ) : (
           <div className="mt-5 rounded-2xl border border-gold/25 bg-gold/5 p-5">
             <div className="flex gap-3">
-              <TriangleAlert className="mt-0.5 h-5 w-5 shrink-0 text-gold" />
+              <TriangleAlert className="mt-0.5 h-5 w-5 shrink-0 text-gold-text" />
               <div>
                 <h4 className="font-bold text-foreground">
                   Informe a taxa estimada para calcular as parcelas

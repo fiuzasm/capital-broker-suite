@@ -23,9 +23,8 @@ import {
   KeyRound,
   User as UserIcon,
   CheckCircle2,
-  Eye,
-  EyeOff,
 } from "lucide-react";
+import { PasswordVisibility } from "@/components/PasswordVisibility";
 import { BrandLogo } from "@/components/BrandLogo";
 
 export const Route = createFileRoute("/login")({
@@ -213,7 +212,7 @@ function LoginPage() {
 
           <Card className="relative p-8 sm:p-10 shadow-lift border-border/60 ribbon-gold animate-float-up overflow-hidden bg-card/95 backdrop-blur">
             <div className="mb-7">
-              <div className="inline-flex items-center gap-1.5 rounded-full bg-success/10 border border-success/20 px-2.5 py-0.5 text-[10px] font-semibold text-success uppercase tracking-wider mb-4">
+              <div className="inline-flex items-center gap-1.5 rounded-full bg-success/10 border border-success/20 px-2.5 py-0.5 text-[10px] font-semibold text-success-text uppercase tracking-wider mb-4">
                 <span className="h-1.5 w-1.5 rounded-full bg-success animate-pulse" />
                 Conexão segura
               </div>
@@ -282,20 +281,13 @@ function LoginPage() {
                         required
                         placeholder="••••••••"
                         autoComplete="current-password"
-                        className="h-11 pl-10 pr-10 bg-background/60"
+                        className="h-11 pl-10 pr-12 bg-background/60"
                       />
-                      <button
-                        type="button"
-                        onClick={() => setShowLoginPwd((v) => !v)}
-                        className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors"
-                        aria-label={showLoginPwd ? "Ocultar senha" : "Mostrar senha"}
-                      >
-                        {showLoginPwd ? (
-                          <EyeOff className="h-4 w-4" />
-                        ) : (
-                          <Eye className="h-4 w-4" />
-                        )}
-                      </button>
+                      <PasswordVisibility
+                        visible={showLoginPwd}
+                        onToggle={() => setShowLoginPwd((v) => !v)}
+                        controls="password"
+                      />
                     </div>
                   </div>
 
@@ -311,11 +303,11 @@ function LoginPage() {
 
                   <div className="flex items-center justify-center gap-4 pt-2 text-[11px] text-muted-foreground">
                     <span className="inline-flex items-center gap-1">
-                      <Shield className="h-3 w-3 text-success" /> SSL 256-bit
+                      <Shield className="h-3 w-3 text-success-text" /> SSL 256-bit
                     </span>
                     <span className="h-1 w-1 rounded-full bg-border" />
                     <span className="inline-flex items-center gap-1">
-                      <CheckCircle2 className="h-3 w-3 text-success" /> LGPD
+                      <CheckCircle2 className="h-3 w-3 text-success-text" /> LGPD
                     </span>
                   </div>
                 </form>
@@ -379,20 +371,13 @@ function LoginPage() {
                         value={signupPassword}
                         onChange={(e) => setSignupPassword(e.target.value)}
                         placeholder="Mínimo 8 caracteres"
-                        className="h-11 pl-10 pr-10 bg-background/60"
+                        className="h-11 pl-10 pr-12 bg-background/60"
                       />
-                      <button
-                        type="button"
-                        onClick={() => setShowSignupPwd((v) => !v)}
-                        className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors"
-                        aria-label={showSignupPwd ? "Ocultar senha" : "Mostrar senha"}
-                      >
-                        {showSignupPwd ? (
-                          <EyeOff className="h-4 w-4" />
-                        ) : (
-                          <Eye className="h-4 w-4" />
-                        )}
-                      </button>
+                      <PasswordVisibility
+                        visible={showSignupPwd}
+                        onToggle={() => setShowSignupPwd((v) => !v)}
+                        controls="spassword"
+                      />
                     </div>
                   </div>
                   <Button

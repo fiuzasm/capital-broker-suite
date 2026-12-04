@@ -181,7 +181,7 @@ function ManagerDashboard() {
         <div className="flex items-center justify-between mb-5">
           <div>
             <div className="flex items-center gap-2">
-              <Trophy className="h-5 w-5 text-gold" />
+              <Trophy className="h-5 w-5 text-gold-text" />
               <h2 className="text-lg font-bold text-primary">Ranking de Corretores</h2>
             </div>
             <p className="text-sm text-muted-foreground mt-0.5">
@@ -226,7 +226,9 @@ function ManagerDashboard() {
                   <td className="py-3 px-2 font-medium">{b.full_name}</td>
                   <td className="py-3 px-2 text-muted-foreground">{b.city}</td>
                   <td className="py-3 px-2 text-right">{b.leadsCount}</td>
-                  <td className="py-3 px-2 text-right text-success font-semibold">{b.approved}</td>
+                  <td className="py-3 px-2 text-right text-success-text font-semibold">
+                    {b.approved}
+                  </td>
                   <td className="py-3 px-2 text-right font-bold text-primary">
                     {fmtBRL(b.commission)}
                   </td>
@@ -400,7 +402,7 @@ function BrokerDashboard() {
           {funil.length === 0 ? (
             <div className="text-sm text-muted-foreground py-6 text-center">
               Você ainda não tem leads cadastrados.{" "}
-              <Link to="/leads" className="text-gold hover:underline">
+              <Link to="/leads" className="text-gold-text hover:underline">
                 Criar primeiro lead
               </Link>
               .

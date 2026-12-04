@@ -190,7 +190,7 @@ function BrokersPage() {
                 <span
                   className={`text-[10px] font-bold uppercase px-2 py-1 rounded-full ${
                     b.status === "ativo"
-                      ? "bg-success/10 text-success"
+                      ? "bg-success/10 text-success-text"
                       : "bg-muted text-muted-foreground"
                   }`}
                 >
@@ -228,13 +228,13 @@ function BrokersPage() {
                   <div className="text-[10px] uppercase tracking-wider text-muted-foreground">
                     Aprov.
                   </div>
-                  <div className="font-bold text-success">{aprov}</div>
+                  <div className="font-bold text-success-text">{aprov}</div>
                 </div>
                 <div>
                   <div className="text-[10px] uppercase tracking-wider text-muted-foreground">
                     Conv.
                   </div>
-                  <div className="font-bold text-gold">{conv.toFixed(0)}%</div>
+                  <div className="font-bold text-gold-text">{conv.toFixed(0)}%</div>
                 </div>
               </div>
               <div className="mt-3 pt-3 border-t">

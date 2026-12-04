@@ -122,7 +122,7 @@ function SimpleSimulator({ defaults, graceMax, productKey }) {
   };
   return (
     <div className="space-y-5">
-      <Section icon={<Calculator size={16} className="text-gold" />} title="Tipo de Cálculo">
+      <Section icon={<Calculator size={16} className="text-gold-text" />} title="Tipo de Cálculo">
         <div className="grid grid-cols-2 gap-3">
           {["sac", "price"].map((t) => (
             <CalcButton active={calcType === t} onClick={() => setCalcType(t)} key={t}>
@@ -131,9 +131,9 @@ function SimpleSimulator({ defaults, graceMax, productKey }) {
           ))}
         </div>
       </Section>
-      <Section icon={<Banknote size={16} className="text-gold" />} title="Dados do Empréstimo">
+      <Section icon={<Banknote size={16} className="text-gold-text" />} title="Dados do Empréstimo">
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <Field label="Valor do Crédito" icon={<Banknote size={11} className="text-gold" />}>
+          <Field label="Valor do Crédito" icon={<Banknote size={11} className="text-gold-text" />}>
             <input
               type="text"
               value={loanInput}
@@ -144,7 +144,7 @@ function SimpleSimulator({ defaults, graceMax, productKey }) {
           </Field>
           <Field
             label="Taxa usada no cálculo (% a.m.)"
-            icon={<Percent size={11} className="text-gold" />}
+            icon={<Percent size={11} className="text-gold-text" />}
           >
             <input
               type="text"
@@ -165,7 +165,7 @@ function SimpleSimulator({ defaults, graceMax, productKey }) {
         action={
           <button
             onClick={addBlock}
-            className="flex items-center gap-1.5 text-xs font-semibold text-gold hover:text-gold/80"
+            className="flex items-center gap-1.5 text-xs font-semibold text-gold-text hover:text-gold/80"
           >
             <Plus size={14} />
             {" Adicionar"}
@@ -214,7 +214,7 @@ function SimpleSimulator({ defaults, graceMax, productKey }) {
               )}
               <div className="flex-1 min-w-[120px]">
                 <label className="text-muted-foreground text-xs block mb-1">Parcela Inicial</label>
-                <div className="px-3 py-2 rounded-lg bg-background border border-border text-gold text-sm font-semibold">
+                <div className="px-3 py-2 rounded-lg bg-background border border-border text-gold-text text-sm font-semibold">
                   {blockResults[idx] ? formatBRL(blockResults[idx].first) : "—"}
                 </div>
               </div>
@@ -326,7 +326,7 @@ function FullSimulator({ defaults, graceMax, productKey }) {
   };
   return (
     <div className="space-y-5">
-      <Section icon={<ReceiptText size={16} className="text-gold" />} title="Tipo de Cálculo">
+      <Section icon={<ReceiptText size={16} className="text-gold-text" />} title="Tipo de Cálculo">
         <div className="grid grid-cols-2 gap-3">
           {["sac", "price"].map((t) => (
             <CalcButton active={calcType === t} onClick={() => setCalcType(t)} key={t}>
@@ -335,9 +335,12 @@ function FullSimulator({ defaults, graceMax, productKey }) {
           ))}
         </div>
       </Section>
-      <Section icon={<Settings2 size={16} className="text-gold" />} title="Dados do Empréstimo">
+      <Section
+        icon={<Settings2 size={16} className="text-gold-text" />}
+        title="Dados do Empréstimo"
+      >
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 mb-4">
-          <Field label="Valor Imóvel" icon={<House size={11} className="text-gold" />}>
+          <Field label="Valor Imóvel" icon={<House size={11} className="text-gold-text" />}>
             <input
               type="text"
               value={propertyInput}
@@ -354,7 +357,7 @@ function FullSimulator({ defaults, graceMax, productKey }) {
               </p>
             )}
           </Field>
-          <Field label="Valor Crédito" icon={<Banknote size={11} className="text-gold" />}>
+          <Field label="Valor Crédito" icon={<Banknote size={11} className="text-gold-text" />}>
             <input
               type="text"
               value={loanInput}
@@ -373,7 +376,7 @@ function FullSimulator({ defaults, graceMax, productKey }) {
           </Field>
           <Field
             label="Taxa usada no cálculo (% a.m.)"
-            icon={<Percent size={11} className="text-gold" />}
+            icon={<Percent size={11} className="text-gold-text" />}
           >
             <input
               type="text"
@@ -387,7 +390,7 @@ function FullSimulator({ defaults, graceMax, productKey }) {
               {activeProduct.rateLabel}
             </p>
           </Field>
-          <Field label="Qtd. Parcelas" icon={<CalendarDays size={11} className="text-gold" />}>
+          <Field label="Qtd. Parcelas" icon={<CalendarDays size={11} className="text-gold-text" />}>
             <input
               type="text"
               value={monthsInput}
@@ -403,7 +406,7 @@ function FullSimulator({ defaults, graceMax, productKey }) {
           </Field>
         </div>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <Field label="Carência" icon={<Clock size={11} className="text-gold" />}>
+          <Field label="Carência" icon={<Clock size={11} className="text-gold-text" />}>
             <select
               value={gracePeriod}
               onChange={(e) => setGracePeriod(parseInt(e.target.value))}
@@ -417,7 +420,7 @@ function FullSimulator({ defaults, graceMax, productKey }) {
               ))}
             </select>
           </Field>
-          <Field label="Custo Emissão %" icon={<Percent size={11} className="text-gold" />}>
+          <Field label="Custo Emissão %" icon={<Percent size={11} className="text-gold-text" />}>
             <input
               type="text"
               value={emissionPct}
@@ -431,7 +434,7 @@ function FullSimulator({ defaults, graceMax, productKey }) {
       {result && (
         <div className="bg-card border border-border rounded-xl p-5 shadow-card">
           <div className="flex items-center gap-3 flex-wrap mb-4">
-            <span className="text-gold text-xs font-bold bg-gold/10 px-2.5 py-1 rounded-full">
+            <span className="text-gold-text text-xs font-bold bg-gold/10 px-2.5 py-1 rounded-full">
               {currentRateLabel}
             </span>
             <span className="text-muted-foreground text-xs">{activeProduct.name}</span>

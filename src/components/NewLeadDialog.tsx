@@ -9,6 +9,7 @@ import { supabase } from "@/integrations/supabase/client";
 import {
   Dialog,
   DialogContent,
+  DialogTrigger,
   DialogHeader,
   DialogTitle,
   DialogFooter,
@@ -237,7 +238,7 @@ function formatCEP(v: string) {
   return d.length > 5 ? `${d.slice(0, 5)}-${d.slice(5)}` : d;
 }
 
-type Props = { open: boolean; onOpenChange: (o: boolean) => void };
+type Props = { trigger: React.ReactElement };
 
 const STEPS = [
   { id: 1, label: "Contato", icon: User, desc: "Quem é o cliente" },
@@ -524,7 +525,8 @@ function sanitizeDraft(
   return { form: f, fixes };
 }
 
-export function NewLeadDialog({ open, onOpenChange }: Props) {
+export function NewLeadDialog({ trigger }: Props) {
+  const [open, onOpenChange] = useState(false);
   const { user, role } = useAuth();
   const qc = useQueryClient();
   const navigate = useNavigate();
@@ -957,6 +959,7 @@ export function NewLeadDialog({ open, onOpenChange }: Props) {
         onOpenChange(o);
       }}
     >
+      <DialogTrigger asChild>{trigger}</DialogTrigger>
       <DialogContent className="flex max-w-2xl flex-col gap-0 overflow-y-auto p-0 sm:p-0">
         {/* Header */}
         <div className="shrink-0 px-3 pt-3 pb-2 sm:px-6 sm:pt-6 sm:pb-4 border-b border-border/60 bg-gradient-to-b from-muted/30 to-transparent">
@@ -1364,7 +1367,7 @@ export function NewLeadDialog({ open, onOpenChange }: Props) {
                   {/* Resumo do produto escolhido */}
                   <div className="rounded-lg border border-gold/30 bg-gold/5 px-3 py-2 flex items-center justify-between">
                     <div className="flex items-center gap-2">
-                      <Sparkles className="h-3.5 w-3.5 text-gold" />
+                      <Sparkles className="h-3.5 w-3.5 text-gold-text" />
                       <span className="text-xs">
                         <strong>Produto:</strong> {leadProducts[form.operation]}
                       </span>
@@ -1940,7 +1943,7 @@ export function NewLeadDialog({ open, onOpenChange }: Props) {
                             <section key={sec} className="space-y-3">
                               <div className="flex items-center gap-3">
                                 <div className="h-9 w-9 rounded-lg bg-gold/15 flex items-center justify-center shrink-0">
-                                  <Icon className="h-4 w-4 text-gold" strokeWidth={2} />
+                                  <Icon className="h-4 w-4 text-gold-text" strokeWidth={2} />
                                 </div>
                                 <div className="min-w-0 flex-1">
                                   <h4 className="text-sm font-semibold leading-tight">
