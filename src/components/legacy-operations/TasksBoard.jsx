@@ -99,11 +99,11 @@ const PRIORITY = {
   },
   media: {
     label: "Média",
-    className: "bg-amber-500/10 text-amber-700 border-amber-500/20",
+    className: "bg-amber-500/10 text-amber-700 dark:text-amber-200 border-amber-500/20",
   },
   alta: {
     label: "Alta",
-    className: "bg-red-500/10 text-red-700 border-red-500/20",
+    className: "bg-red-500/10 text-red-700 dark:text-red-300 border-red-500/20",
   },
 };
 const EMPTY_DRAFT = {
@@ -188,7 +188,7 @@ function TaskCard({ task, onEdit, onMove, assignee, leadName }) {
                 variant="outline"
                 className={cn(
                   "gap-1 text-[10px]",
-                  overdue && "border-red-500/30 bg-red-500/10 text-red-700",
+                  overdue && "border-red-500/30 bg-red-500/10 text-red-700 dark:text-red-300",
                 )}
               >
                 <CalendarClock className="h-3 w-3" />
@@ -510,7 +510,12 @@ function TasksBoard() {
         </Card>
         <Card className="p-4">
           <p className="text-xs text-muted-foreground">Atrasadas</p>
-          <p className={cn("mt-1 text-2xl font-bold", overdueCount > 0 && "text-red-600")}>
+          <p
+            className={cn(
+              "mt-1 text-2xl font-bold",
+              overdueCount > 0 && "text-red-600 dark:text-red-300",
+            )}
+          >
             {overdueCount}
           </p>
         </Card>

@@ -410,7 +410,7 @@ function ContractsPage() {
         </div>
       </Card>
       <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent className="max-h-[92vh] max-w-6xl overflow-y-auto">
+        <DialogContent className="max-w-6xl">
           <DialogHeader>
             <DialogTitle>Gerar contrato</DialogTitle>
           </DialogHeader>
