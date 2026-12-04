@@ -207,7 +207,7 @@ function AccountSettings() {
       {/* LGPD */}
       <Card className="border-destructive/30">
         <CardHeader>
-          <CardTitle className="flex items-center gap-2 text-destructive">
+          <CardTitle className="flex items-center gap-2 text-destructive-text">
             <Trash2 className="h-5 w-5" /> Excluir meus dados
           </CardTitle>
           <CardDescription>
@@ -226,7 +226,11 @@ function AccountSettings() {
               </AlertDescription>
             </Alert>
           ) : (
-            <Button variant="destructive" onClick={() => setDelOpen(true)}>
+            <Button
+              variant="destructive"
+              className="bg-destructive-action text-white hover:bg-destructive-action/90"
+              onClick={() => setDelOpen(true)}
+            >
               <Trash2 className="h-4 w-4 mr-2" /> Solicitar exclusão
             </Button>
           )}
@@ -292,7 +296,7 @@ function AccountSettings() {
       <Dialog open={delOpen} onOpenChange={setDelOpen}>
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
-            <DialogTitle className="text-destructive">Solicitar exclusão de dados</DialogTitle>
+            <DialogTitle className="text-destructive-text">Solicitar exclusão de dados</DialogTitle>
             <DialogDescription>
               Esta ação não pode ser desfeita após aprovação. Seu acesso será encerrado e os dados
               pessoais anonimizados.
@@ -325,7 +329,12 @@ function AccountSettings() {
             <Button variant="outline" onClick={() => setDelOpen(false)}>
               Cancelar
             </Button>
-            <Button variant="destructive" onClick={submitDeletion} disabled={busy}>
+            <Button
+              variant="destructive"
+              className="bg-destructive-action text-white hover:bg-destructive-action/90"
+              onClick={submitDeletion}
+              disabled={busy}
+            >
               Enviar solicitação
             </Button>
           </DialogFooter>
