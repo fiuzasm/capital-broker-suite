@@ -41,13 +41,18 @@ const COLORS = [
 function ReportsPage() {
   const [exporting, setExporting] = useState(false);
   const report = useQuery({
+    retry: false,
     queryKey: ["reports-leads"],
     queryFn: ({ signal }) =>
       readAllRows((after, limit) => {
         const query = supabase
           .from("leads")
           .select("id,broker_id,status,desired_credit,brokers(full_name)");
-        return (after ? query.gt("id", after) : query).order("id").limit(limit).abortSignal(signal);
+        return (after ? query.gt("id", after) : query)
+          .order("id")
+          .limit(limit)
+          .abortSignal(signal)
+          .retry(false);
       }),
   });
   if (report.isError || report.isPending) {

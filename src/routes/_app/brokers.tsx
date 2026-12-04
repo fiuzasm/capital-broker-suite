@@ -57,6 +57,7 @@ function BrokersPage() {
   const [open, setOpen] = useState(false);
 
   const roster = useQuery({
+    retry: false,
     queryKey: ["brokers-page"],
     queryFn: async ({ signal }) => {
       const [brokers, leads, commissions] = await Promise.all([
@@ -65,21 +66,24 @@ function BrokersPage() {
           return (after ? query.gt("id", after) : query)
             .order("id")
             .limit(limit)
-            .abortSignal(signal);
+            .abortSignal(signal)
+            .retry(false);
         }),
         readAllRows((after, limit) => {
           const query = supabase.from("leads").select("id,broker_id,status,desired_credit");
           return (after ? query.gt("id", after) : query)
             .order("id")
             .limit(limit)
-            .abortSignal(signal);
+            .abortSignal(signal)
+            .retry(false);
         }),
         readAllRows((after, limit) => {
           const query = supabase.from("commissions").select("id,broker_id,amount");
           return (after ? query.gt("id", after) : query)
             .order("id")
             .limit(limit)
-            .abortSignal(signal);
+            .abortSignal(signal)
+            .retry(false);
         }),
       ]);
       brokers.sort((a, b) => a.full_name.localeCompare(b.full_name, "pt-BR"));

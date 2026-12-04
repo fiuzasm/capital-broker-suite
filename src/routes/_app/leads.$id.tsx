@@ -164,6 +164,7 @@ function LeadDetail() {
   const [generatingDefense, setGeneratingDefense] = useState(false);
 
   const leadQuery = useQuery({
+    retry: false,
     queryKey: ["lead-detail", id],
     queryFn: async ({ signal }) =>
       assertQuery(
@@ -172,6 +173,7 @@ function LeadDetail() {
           .select("*, brokers(full_name, email, phone), banks(name), products(name)")
           .eq("id", id)
           .abortSignal(signal)
+          .retry(false)
           .maybeSingle(),
       ),
   });
@@ -192,7 +194,11 @@ function LeadDetail() {
           .select("*")
           .eq("lead_id", id)
           .is("archived_at", null);
-        return (after ? query.gt("id", after) : query).order("id").limit(limit).abortSignal(signal);
+        return (after ? query.gt("id", after) : query)
+          .order("id")
+          .limit(limit)
+          .abortSignal(signal)
+          .retry(false);
       });
       const map = new Map<string, DocVersion[]>();
       (data ?? []).forEach((v) => {

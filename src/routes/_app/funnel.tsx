@@ -42,13 +42,18 @@ function FunnelPage() {
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 5 } }));
 
   const funnel = useQuery({
+    retry: false,
     queryKey: ["funnel"],
     queryFn: async ({ signal }): Promise<Lead[]> => {
       const rows = await readAllRows((after, limit) => {
         const query = supabase
           .from("leads")
           .select("id, client_name, status, desired_credit, client_type, city, updated_at");
-        return (after ? query.gt("id", after) : query).order("id").limit(limit).abortSignal(signal);
+        return (after ? query.gt("id", after) : query)
+          .order("id")
+          .limit(limit)
+          .abortSignal(signal)
+          .retry(false);
       });
       return rows.sort((a, b) => b.updated_at.localeCompare(a.updated_at));
     },
