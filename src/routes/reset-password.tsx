@@ -1,124 +1,214 @@
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { useEffect, useState, type FormEvent } from "react";
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card } from "@/components/ui/card";
-import { toast } from "sonner";
-import { KeyRound, Eye, EyeOff, ShieldCheck } from "lucide-react";
+import { PasswordVisibility } from "@/components/PasswordVisibility";
 import { BrandLogo } from "@/components/BrandLogo";
+import { CheckCircle2 } from "lucide-react";
 
 export const Route = createFileRoute("/reset-password")({ component: ResetPasswordPage });
 
+type RecoveryState = "checking" | "missing" | "invalid" | "unavailable" | "ready" | "done";
+
 function ResetPasswordPage() {
-  const navigate = useNavigate();
-  const [ready, setReady] = useState(false);
+  const [state, setState] = useState<RecoveryState>("checking");
+  const [attempt, setAttempt] = useState(0);
+  const recoveryToken = useRef<string | null>(null);
+  const recoveryUser = useRef<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [show, setShow] = useState(false);
   const [pwd, setPwd] = useState("");
   const [pwd2, setPwd2] = useState("");
+  const [message, setMessage] = useState("");
 
   useEffect(() => {
-    // O Supabase processa o token de recovery (#access_token=...&type=recovery)
-    // e dispara PASSWORD_RECOVERY. Liberamos o formulário ao detectar o evento
-    // ou quando já houver sessão temporária estabelecida.
-    const { data: sub } = supabase.auth.onAuthStateChange((event, session) => {
-      if (event === "PASSWORD_RECOVERY" || (event === "SIGNED_IN" && session)) {
-        setReady(true);
-      }
-    });
-    supabase.auth.getSession().then(({ data: { session } }) => {
-      if (session) setReady(true);
-    });
-    return () => sub.subscription.unsubscribe();
-  }, []);
+    const url = new URL(window.location.href);
+    const fragment = new URLSearchParams(url.hash.slice(1));
+    if (fragment.has("error") || fragment.has("error_code") || url.searchParams.has("error_code")) {
+      setState("invalid");
+      return;
+    }
+    if (fragment.get("type") === "recovery" && fragment.has("refresh_token")) {
+      recoveryToken.current = fragment.get("access_token");
+    }
+    if (!recoveryToken.current) {
+      setState("missing");
+      return;
+    }
 
-  async function handleSubmit(e: FormEvent) {
-    e.preventDefault();
-    if (pwd.length < 8) return toast.error("A senha deve ter no mínimo 8 caracteres.");
-    if (pwd !== pwd2) return toast.error("As senhas não coincidem.");
+    let current = true;
+    setState("checking");
+    const timeout = window.setTimeout(() => {
+      current = false;
+      setState("unavailable");
+    }, 15000);
+
+    // The SDK validates the implicit recovery callback before exposing its session.
+    // An existing ordinary session cannot unlock this form.
+    void supabase.auth
+      .getSession()
+      .then(async ({ data, error }) => {
+        if (!current) return;
+        if (error || data.session?.access_token !== recoveryToken.current) {
+          setState(error?.name === "AuthRetryableFetchError" ? "unavailable" : "invalid");
+          return;
+        }
+        const verified = await supabase.auth.getUser(data.session.access_token);
+        if (!current) return;
+        if (verified.error || !verified.data.user) {
+          setState(verified.error?.name === "AuthRetryableFetchError" ? "unavailable" : "invalid");
+          return;
+        }
+        recoveryUser.current = verified.data.user.id;
+        setState("ready");
+      })
+      .catch(() => {
+        if (current) setState("unavailable");
+      })
+      .finally(() => window.clearTimeout(timeout));
+
+    return () => {
+      current = false;
+      window.clearTimeout(timeout);
+    };
+  }, [attempt]);
+
+  async function handleSubmit(event: FormEvent) {
+    event.preventDefault();
+    if (loading || state !== "ready") return;
+    if (pwd.length < 8 || pwd !== pwd2) {
+      setMessage("Use pelo menos 8 caracteres e confirme a mesma senha.");
+      return;
+    }
     setLoading(true);
-    const { error } = await supabase.auth.updateUser({ password: pwd });
-    setLoading(false);
-    if (error) return toast.error("Não foi possível atualizar", { description: error.message });
-    toast.success("Senha redefinida com sucesso!");
-    await supabase.auth.signOut();
-    navigate({ to: "/login" });
+    setMessage("");
+    try {
+      const { data } = await supabase.auth.getSession();
+      if (
+        data.session?.user.id !== recoveryUser.current ||
+        data.session?.access_token !== recoveryToken.current
+      ) {
+        setState("invalid");
+        return;
+      }
+      const { error } = await supabase.auth.updateUser({ password: pwd });
+      if (error) {
+        if (error.status === 401 || error.status === 403) setState("invalid");
+        else
+          setMessage("Não foi possível redefinir a senha. Escolha outra senha ou tente novamente.");
+        return;
+      }
+      setPwd("");
+      setPwd2("");
+      setState("done");
+      await supabase.auth.signOut();
+    } catch {
+      setMessage("Sem confirmação da redefinição. Confira sua conexão e tente novamente.");
+    } finally {
+      setLoading(false);
+    }
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-mesh-soft p-6">
+    <main className="flex min-h-dvh items-center justify-center bg-mesh-soft p-4 sm:p-6">
       <div className="w-full max-w-[420px]">
-        <div className="flex justify-center mb-6">
+        <div className="mb-6 flex justify-center">
           <BrandLogo variant="auto" className="h-6" />
         </div>
-        <Card className="p-8 shadow-lift border-border/60 bg-card/95 backdrop-blur">
-          <div className="mb-6">
-            <div className="inline-flex items-center gap-1.5 rounded-full bg-success/10 border border-success/20 px-2.5 py-0.5 text-[10px] font-semibold text-success uppercase tracking-wider mb-4">
-              <ShieldCheck className="h-3 w-3" /> Link verificado
-            </div>
-            <h2 className="text-[24px] font-bold text-primary tracking-[-0.02em]">Definir nova senha</h2>
-            <p className="text-sm text-muted-foreground mt-1.5">
-              Escolha uma senha forte para acessar sua conta.
+        <Card className="space-y-5 border-border/60 bg-card/95 p-5 shadow-lift sm:p-8">
+          <h1 className="text-2xl font-bold text-primary">Definir nova senha</h1>
+          {state === "checking" && (
+            <p role="status" className="text-sm text-muted-foreground">
+              Validando link de recuperação…
             </p>
-          </div>
-
-          {!ready ? (
-            <div className="text-sm text-muted-foreground py-8 text-center">
-              Validando link de recuperação...
+          )}
+          {(state === "missing" || state === "invalid" || state === "unavailable") && (
+            <div className="space-y-4">
+              <p role="status" className="text-sm text-muted-foreground">
+                {state === "missing" &&
+                  "Abra o link enviado ao seu e-mail para redefinir sua senha."}
+                {state === "invalid" &&
+                  "Este link expirou, já foi usado ou é inválido. Solicite um novo link para continuar."}
+                {state === "unavailable" &&
+                  "A validação está temporariamente indisponível. Confira sua conexão e tente novamente."}
+              </p>
+              {state === "unavailable" && (
+                <Button variant="outline" onClick={() => setAttempt((value) => value + 1)}>
+                  Tentar validar novamente
+                </Button>
+              )}
+              <Button asChild className="w-full">
+                <Link to="/forgot-password">Solicitar novo link</Link>
+              </Button>
+              <Link to="/login" className="block py-2 text-center text-sm underline">
+                Voltar ao login
+              </Link>
             </div>
-          ) : (
-            <form onSubmit={handleSubmit} className="space-y-5">
+          )}
+          {state === "done" && (
+            <>
+              <p role="status" className="flex items-center gap-2 font-medium text-success-text">
+                <CheckCircle2 className="size-5" /> Senha redefinida
+              </p>
+              <Button asChild className="w-full">
+                <Link to="/login">Entrar com a nova senha</Link>
+              </Button>
+            </>
+          )}
+          {state === "ready" && (
+            <form onSubmit={handleSubmit} className="space-y-4">
+              <p role="status" className="text-sm font-medium text-success-text">
+                Link verificado
+              </p>
               <div className="space-y-1.5">
-                <Label className="text-xs font-semibold uppercase tracking-wider">Nova senha</Label>
+                <Label htmlFor="new-password">Nova senha</Label>
                 <div className="relative">
-                  <KeyRound className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                   <Input
+                    id="new-password"
                     type={show ? "text" : "password"}
                     required
                     minLength={8}
+                    autoComplete="new-password"
                     value={pwd}
-                    onChange={(e) => setPwd(e.target.value)}
+                    onChange={(event) => setPwd(event.target.value)}
                     placeholder="Mínimo 8 caracteres"
-                    className="h-11 pl-10 pr-10"
+                    className="h-11 pr-12"
                   />
-                  <button
-                    type="button"
-                    onClick={() => setShow((v) => !v)}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
-                    aria-label={show ? "Ocultar" : "Mostrar"}
-                  >
-                    {show ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-                  </button>
+                  <PasswordVisibility
+                    controls="new-password"
+                    visible={show}
+                    onToggle={() => setShow(!show)}
+                  />
                 </div>
               </div>
               <div className="space-y-1.5">
-                <Label className="text-xs font-semibold uppercase tracking-wider">Confirmar nova senha</Label>
-                <div className="relative">
-                  <KeyRound className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                  <Input
-                    type={show ? "text" : "password"}
-                    required
-                    minLength={8}
-                    value={pwd2}
-                    onChange={(e) => setPwd2(e.target.value)}
-                    placeholder="Repita a senha"
-                    className="h-11 pl-10"
-                  />
-                </div>
+                <Label htmlFor="confirm-password">Confirmar nova senha</Label>
+                <Input
+                  id="confirm-password"
+                  type={show ? "text" : "password"}
+                  required
+                  minLength={8}
+                  autoComplete="new-password"
+                  value={pwd2}
+                  onChange={(event) => setPwd2(event.target.value)}
+                  className="h-11"
+                />
               </div>
-              <Button
-                type="submit"
-                disabled={loading}
-                className="w-full h-11 gradient-primary text-primary-foreground shadow-elegant font-semibold text-sm"
-              >
-                {loading ? "Salvando..." : "Salvar nova senha"}
+              {message && (
+                <p role="alert" className="text-sm text-destructive">
+                  {message}
+                </p>
+              )}
+              <Button type="submit" disabled={loading} className="h-11 w-full">
+                {loading ? "Salvando…" : "Salvar nova senha"}
               </Button>
             </form>
           )}
         </Card>
       </div>
-    </div>
+    </main>
   );
 }
