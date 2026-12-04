@@ -1044,6 +1044,17 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      record_lead_contact: {
+        Args: {
+          p_intent: string
+          p_lead: string
+          p_channel: string
+          p_direction: string
+          p_summary: string
+          p_next_contact?: string
+        }
+        Returns: string
+      }
       search_operational_leads: {
         Args: {
           p_term?: string
