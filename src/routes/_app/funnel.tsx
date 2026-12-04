@@ -223,7 +223,7 @@ function KanbanCard({
         <span
           className={cn(
             "text-[10px] font-bold px-1.5 py-0.5 rounded",
-            lead.client_type === "PJ" ? "bg-primary/10 text-primary" : "bg-gold/15 text-gold",
+            lead.client_type === "PJ" ? "bg-primary/10 text-primary" : "bg-gold/15 text-gold-text",
           )}
         >
           {lead.client_type}

@@ -4,7 +4,13 @@ import { supabase } from "@/integrations/supabase/client";
 import { PageContainer, PageHeader } from "@/components/PageHeader";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { Shield, Trash2, Mail, Calendar, Check, X, Clock } from "lucide-react";
 import { toast } from "sonner";
 import { useAuth } from "@/hooks/useAuth";
@@ -50,26 +56,42 @@ function UsersPage() {
       const users: UserRow[] = [];
       let page: number | null = 1;
       while (page !== null) {
-        const response: { data: UserList | null; error: Error | null } = await supabase.functions.invoke<UserList>("admin-users", {
-          body: { action: "list", page },
-        });
-        if (response.error || !response.data) throw response.error ?? new Error("Lista indisponível");
+        const response: { data: UserList | null; error: Error | null } =
+          await supabase.functions.invoke<UserList>("admin-users", {
+            body: { action: "list", page },
+          });
+        if (response.error || !response.data)
+          throw response.error ?? new Error("Lista indisponível");
         users.push(...response.data.users);
-        page = response.data.nextPage && response.data.nextPage > page ? response.data.nextPage : null;
+        page =
+          response.data.nextPage && response.data.nextPage > page ? response.data.nextPage : null;
       }
       return { users };
     },
     enabled: authorization.data === true,
   });
 
-  if (loading) return <PageContainer><div className="text-center py-20 text-muted-foreground">Carregando...</div></PageContainer>;
+  if (loading)
+    return (
+      <PageContainer>
+        <div className="text-center py-20 text-muted-foreground">Carregando...</div>
+      </PageContainer>
+    );
   if (role !== "admin") return <Navigate to="/dashboard" />;
 
   if (authorization.isPending || authorization.isError) {
-    return <PageContainer><p role="status">Aguardando confirmação do acesso administrativo.</p></PageContainer>;
+    return (
+      <PageContainer>
+        <p role="status">Aguardando confirmação do acesso administrativo.</p>
+      </PageContainer>
+    );
   }
   if (!authorization.data) {
-    return <PageContainer><AdminStepUp onVerified={() => void authorization.refetch()} /></PageContainer>;
+    return (
+      <PageContainer>
+        <AdminStepUp onVerified={() => void authorization.refetch()} />
+      </PageContainer>
+    );
   }
 
   const users = data?.users ?? [];
@@ -133,8 +155,10 @@ function UsersPage() {
         <div className="flex items-start gap-3 text-sm">
           <Shield className="h-5 w-5 text-primary flex-shrink-0 mt-0.5" />
           <div className="text-muted-foreground">
-            <strong className="text-foreground">Como funcionam os papéis:</strong> <strong>Administrador</strong> tem acesso total e gerencia usuários.
-            <strong> Gerente</strong> vê todos os leads e equipe, mas não gerencia acessos. <strong>Corretor</strong> vê apenas os próprios leads.
+            <strong className="text-foreground">Como funcionam os papéis:</strong>{" "}
+            <strong>Administrador</strong> tem acesso total e gerencia usuários.
+            <strong> Gerente</strong> vê todos os leads e equipe, mas não gerencia acessos.{" "}
+            <strong>Corretor</strong> vê apenas os próprios leads.
           </div>
         </div>
       </Card>
@@ -142,14 +166,18 @@ function UsersPage() {
       {pendingUsers.length > 0 && (
         <Card className="p-5 mb-4 border-gold/40 shadow-card bg-gold/5">
           <div className="flex items-center gap-2 mb-3">
-            <Clock className="h-5 w-5 text-gold" />
+            <Clock className="h-5 w-5 text-gold-text" />
             <h3 className="font-bold text-primary">
-              {pendingUsers.length} {pendingUsers.length === 1 ? "cadastro aguardando" : "cadastros aguardando"} aprovação
+              {pendingUsers.length}{" "}
+              {pendingUsers.length === 1 ? "cadastro aguardando" : "cadastros aguardando"} aprovação
             </h3>
           </div>
           <div className="space-y-2">
             {pendingUsers.map((u) => (
-              <div key={u.id} className="flex items-center justify-between gap-3 bg-background rounded-lg p-3 border border-border/60">
+              <div
+                key={u.id}
+                className="flex items-center justify-between gap-3 bg-background rounded-lg p-3 border border-border/60"
+              >
                 <div className="min-w-0">
                   <div className="font-medium truncate">{u.full_name || "(sem nome)"}</div>
                   <div className="text-xs text-muted-foreground flex items-center gap-1 truncate">
@@ -158,10 +186,19 @@ function UsersPage() {
                   </div>
                 </div>
                 <div className="flex items-center gap-2 flex-shrink-0">
-                  <Button size="sm" onClick={() => approveUser(u)} className="gradient-primary text-primary-foreground">
+                  <Button
+                    size="sm"
+                    onClick={() => approveUser(u)}
+                    className="gradient-primary text-primary-foreground"
+                  >
                     <Check className="h-4 w-4 mr-1" /> Aprovar
                   </Button>
-                  <Button size="sm" variant="outline" onClick={() => rejectUser(u)} className="text-destructive border-destructive/40 hover:bg-destructive/10">
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    onClick={() => rejectUser(u)}
+                    className="text-destructive border-destructive/40 hover:bg-destructive/10"
+                  >
                     <X className="h-4 w-4 mr-1" /> Rejeitar
                   </Button>
                 </div>
@@ -185,10 +222,26 @@ function UsersPage() {
               </tr>
             </thead>
             <tbody>
-              {isLoading && <tr><td colSpan={6} className="py-12 text-center text-muted-foreground">Carregando usuários...</td></tr>}
-              {error && <tr><td colSpan={6} className="py-12 text-center text-destructive">Erro: {(error as Error).message}</td></tr>}
+              {isLoading && (
+                <tr>
+                  <td colSpan={6} className="py-12 text-center text-muted-foreground">
+                    Carregando usuários...
+                  </td>
+                </tr>
+              )}
+              {error && (
+                <tr>
+                  <td colSpan={6} className="py-12 text-center text-destructive">
+                    Erro: {(error as Error).message}
+                  </td>
+                </tr>
+              )}
               {!isLoading && users.length === 0 && (
-                <tr><td colSpan={6} className="py-12 text-center text-muted-foreground">Nenhum usuário encontrado</td></tr>
+                <tr>
+                  <td colSpan={6} className="py-12 text-center text-muted-foreground">
+                    Nenhum usuário encontrado
+                  </td>
+                </tr>
               )}
               {users.map((u) => {
                 const currentRole = u.roles[0] ?? "corretor";
@@ -197,37 +250,60 @@ function UsersPage() {
                   u.approval_status === "approved"
                     ? "bg-emerald-500/15 text-emerald-700"
                     : u.approval_status === "rejected"
-                    ? "bg-destructive/15 text-destructive"
-                    : "bg-gold/15 text-gold";
+                      ? "bg-destructive/15 text-destructive"
+                      : "bg-gold/15 text-gold-text";
                 const statusLabel =
-                  u.approval_status === "approved" ? "Aprovado" : u.approval_status === "rejected" ? "Rejeitado" : "Pendente";
+                  u.approval_status === "approved"
+                    ? "Aprovado"
+                    : u.approval_status === "rejected"
+                      ? "Rejeitado"
+                      : "Pendente";
                 return (
-                  <tr key={u.id} className="border-b last:border-0 hover:bg-accent/40 transition-colors">
+                  <tr
+                    key={u.id}
+                    className="border-b last:border-0 hover:bg-accent/40 transition-colors"
+                  >
                     <td className="py-3 px-4">
                       <div className="font-medium">{u.full_name || "(sem nome)"}</div>
                       <div className="text-xs text-muted-foreground flex items-center gap-1">
                         <Mail className="h-3 w-3" /> {u.email}
-                        {isMe && <span className="ml-2 text-[10px] uppercase font-bold text-primary">você</span>}
+                        {isMe && (
+                          <span className="ml-2 text-[10px] uppercase font-bold text-primary">
+                            você
+                          </span>
+                        )}
                       </div>
                     </td>
                     <td className="py-3 px-4">
-                      <span className={`text-[10px] font-bold uppercase px-2 py-1 rounded-full ${statusBadge}`}>
+                      <span
+                        className={`text-[10px] font-bold uppercase px-2 py-1 rounded-full ${statusBadge}`}
+                      >
                         {statusLabel}
                       </span>
                     </td>
                     <td className="py-3 px-4 text-muted-foreground text-xs">
-                      <div className="flex items-center gap-1"><Calendar className="h-3 w-3" /> {fmtDate(u.created_at)}</div>
+                      <div className="flex items-center gap-1">
+                        <Calendar className="h-3 w-3" /> {fmtDate(u.created_at)}
+                      </div>
                     </td>
                     <td className="py-3 px-4 text-muted-foreground text-xs">
                       {u.last_sign_in_at ? fmtDate(u.last_sign_in_at) : "Nunca"}
                     </td>
                     <td className="py-3 px-4">
                       <div className="flex items-center gap-2">
-                        <span className={`text-[10px] font-bold uppercase px-2 py-1 rounded-full ${ROLE_STYLE[currentRole] ?? "bg-muted"}`}>
+                        <span
+                          className={`text-[10px] font-bold uppercase px-2 py-1 rounded-full ${ROLE_STYLE[currentRole] ?? "bg-muted"}`}
+                        >
                           {ROLE_LABEL[currentRole] ?? currentRole}
                         </span>
-                        <Select value={currentRole} onValueChange={(v) => setRole(u.id, v)} disabled={isMe}>
-                          <SelectTrigger className="w-36 h-8"><SelectValue /></SelectTrigger>
+                        <Select
+                          value={currentRole}
+                          onValueChange={(v) => setRole(u.id, v)}
+                          disabled={isMe}
+                        >
+                          <SelectTrigger className="w-36 h-8">
+                            <SelectValue />
+                          </SelectTrigger>
                           <SelectContent>
                             <SelectItem value="admin">Administrador</SelectItem>
                             <SelectItem value="gerente">Gerente</SelectItem>
@@ -239,12 +315,24 @@ function UsersPage() {
                     <td className="py-3 px-4 text-right">
                       <div className="flex items-center justify-end gap-1">
                         {u.approval_status === "pending" && (
-                          <Button size="sm" variant="ghost" onClick={() => approveUser(u)} className="text-emerald-600 hover:text-emerald-700" title="Aprovar">
+                          <Button
+                            size="sm"
+                            variant="ghost"
+                            onClick={() => approveUser(u)}
+                            className="text-emerald-600 hover:text-emerald-700"
+                            title="Aprovar"
+                          >
                             <Check className="h-4 w-4" />
                           </Button>
                         )}
                         {u.approval_status !== "rejected" && !isMe && (
-                          <Button size="sm" variant="ghost" onClick={() => rejectUser(u)} className="text-gold hover:text-gold" title="Rejeitar">
+                          <Button
+                            size="sm"
+                            variant="ghost"
+                            onClick={() => rejectUser(u)}
+                            className="text-gold-text hover:text-gold-text"
+                            title="Rejeitar"
+                          >
                             <X className="h-4 w-4" />
                           </Button>
                         )}

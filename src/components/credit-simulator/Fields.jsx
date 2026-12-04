@@ -43,7 +43,7 @@ function CalcButton({ active, onClick, children }) {
   return (
     <button
       onClick={onClick}
-      className={`flex items-center justify-center gap-2 py-3 rounded-lg border-2 text-sm font-semibold transition-all ${active ? "border-gold bg-gold/10 text-gold" : "border-border text-muted-foreground hover:border-gold/40 hover:text-foreground"}`}
+      className={`flex items-center justify-center gap-2 py-3 rounded-lg border-2 text-sm font-semibold transition-all ${active ? "border-gold bg-gold/10 text-gold-text" : "border-border text-muted-foreground hover:border-gold/40 hover:text-foreground"}`}
     >
       <Calculator size={16} /> {children}
     </button>
@@ -54,7 +54,7 @@ function Stat({ label, value, accent, green }) {
     <div>
       <label className="text-muted-foreground text-xs block mb-1">{label}</label>
       <div
-        className={`px-3 py-2 rounded-lg bg-background border border-border text-sm font-semibold ${accent ? "text-gold" : green ? "text-emerald-600" : "text-foreground"}`}
+        className={`px-3 py-2 rounded-lg bg-background border border-border text-sm font-semibold ${accent ? "text-gold-text" : green ? "text-emerald-600" : "text-foreground"}`}
       >
         {value}
       </div>

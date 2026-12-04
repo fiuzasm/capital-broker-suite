@@ -551,6 +551,7 @@ function LeadDetail() {
     <PageContainer>
       <PageHeader
         title={lead.client_name}
+        focusTitle
         description={`${lead.client_type} · ${lead.city ?? "—"}`}
         actions={
           <div className="flex flex-wrap gap-2">
@@ -615,8 +616,10 @@ function LeadDetail() {
                 <Row label="Produto" value={(lead as any).products?.name ?? "—"} />
                 <Row label="Corretor" value={(lead as any).brokers?.full_name ?? "—"} />
                 <div className="pt-2 border-t flex items-center justify-between">
-                  <span className="text-muted-foreground">Status</span>
-                  <StatusBadge status={lead.status} />
+                  <dt className="text-muted-foreground">Status</dt>
+                  <dd>
+                    <StatusBadge status={lead.status} />
+                  </dd>
                 </div>
               </dl>
             </Card>
@@ -873,7 +876,7 @@ function LeadDetail() {
                                         v{matched.current.version}
                                       </span>
                                       {hasHistory && (
-                                        <span className="text-[10px] px-1.5 py-0.5 rounded bg-gold/15 text-gold">
+                                        <span className="text-[10px] px-1.5 py-0.5 rounded bg-gold/15 text-gold-text">
                                           {matched.history.length + 1} versões
                                         </span>
                                       )}
@@ -898,6 +901,7 @@ function LeadDetail() {
                                     variant="ghost"
                                     onClick={() => handleDownload(matched.current)}
                                     title="Baixar"
+                                    aria-label="Baixar documento"
                                   >
                                     <Download className="h-4 w-4" />
                                   </Button>
@@ -909,6 +913,7 @@ function LeadDetail() {
                                       setTimeout(() => replaceInputRef.current?.click(), 0);
                                     }}
                                     title="Substituir / nova versão"
+                                    aria-label="Enviar nova versão"
                                   >
                                     <RefreshCw className="h-4 w-4" />
                                   </Button>
@@ -926,6 +931,7 @@ function LeadDetail() {
                                         })
                                       }
                                       title="Histórico de versões"
+                                      aria-label="Histórico de versões"
                                     >
                                       {isOpen ? (
                                         <ChevronDown className="h-4 w-4" />
@@ -940,6 +946,7 @@ function LeadDetail() {
                                     onClick={() => handleDeleteGroup(matched)}
                                     className="text-destructive"
                                     title="Excluir"
+                                    aria-label="Excluir documento"
                                   >
                                     <Trash2 className="h-4 w-4" />
                                   </Button>
@@ -978,6 +985,7 @@ function LeadDetail() {
                                       variant="ghost"
                                       className="h-6 w-6 p-0"
                                       onClick={() => handleDownload(v)}
+                                      aria-label={`Baixar versão ${v.version}`}
                                     >
                                       <Download className="h-3 w-3" />
                                     </Button>
@@ -1008,7 +1016,7 @@ function LeadDetail() {
                                     extra
                                   </span>
                                   {hasHistory && (
-                                    <span className="text-[10px] px-1.5 py-0.5 rounded bg-gold/15 text-gold">
+                                    <span className="text-[10px] px-1.5 py-0.5 rounded bg-gold/15 text-gold-text">
                                       {g.history.length + 1} versões
                                     </span>
                                   )}
@@ -1022,6 +1030,7 @@ function LeadDetail() {
                                 variant="ghost"
                                 onClick={() => handleDownload(g.current)}
                                 title="Baixar"
+                                aria-label="Baixar documento"
                               >
                                 <Download className="h-4 w-4" />
                               </Button>
@@ -1033,6 +1042,7 @@ function LeadDetail() {
                                   setTimeout(() => replaceInputRef.current?.click(), 0);
                                 }}
                                 title="Substituir / nova versão"
+                                aria-label="Enviar nova versão"
                               >
                                 <RefreshCw className="h-4 w-4" />
                               </Button>
@@ -1050,6 +1060,7 @@ function LeadDetail() {
                                     })
                                   }
                                   title="Histórico de versões"
+                                  aria-label="Histórico de versões"
                                 >
                                   {isOpen ? (
                                     <ChevronDown className="h-4 w-4" />
@@ -1064,6 +1075,7 @@ function LeadDetail() {
                                 onClick={() => handleDeleteGroup(g)}
                                 className="text-destructive"
                                 title="Excluir"
+                                aria-label="Excluir documento"
                               >
                                 <Trash2 className="h-4 w-4" />
                               </Button>
@@ -1091,6 +1103,7 @@ function LeadDetail() {
                                       variant="ghost"
                                       className="h-6 w-6 p-0"
                                       onClick={() => handleDownload(v)}
+                                      aria-label={`Baixar versão ${v.version}`}
                                     >
                                       <Download className="h-3 w-3" />
                                     </Button>
@@ -1194,7 +1207,7 @@ function LeadDetail() {
             <div className="flex items-center justify-between mb-4">
               <div>
                 <h3 className="text-xl font-bold flex items-center gap-2">
-                  <Sparkles className="h-5 w-5 text-gold" />
+                  <Sparkles className="h-5 w-5 text-gold-text" />
                   Defesa Comercial
                 </h3>
                 <p className="text-xs text-muted-foreground mt-1">
@@ -1460,7 +1473,7 @@ function ContactsTab({
                 </div>
                 <div className="text-sm whitespace-pre-wrap">{log.summary}</div>
                 {log.next_contact_at && (
-                  <div className="text-xs text-gold mt-2 flex items-center gap-1">
+                  <div className="text-xs text-gold-text mt-2 flex items-center gap-1">
                     <Calendar className="h-3 w-3" />
                     Próximo: {fmtDate(log.next_contact_at)}
                   </div>
@@ -1512,7 +1525,7 @@ function ExtendedFields({
         <div>
           <Label className="text-xs">Estado civil</Label>
           <Select value={marital} onValueChange={setMarital}>
-            <SelectTrigger>
+            <SelectTrigger aria-label="Estado civil">
               <SelectValue placeholder="—" />
             </SelectTrigger>
             <SelectContent>
@@ -1530,7 +1543,7 @@ function ExtendedFields({
             value={paidOff ? "quitado" : "alienado"}
             onValueChange={(v) => setPaidOff(v === "quitado")}
           >
-            <SelectTrigger>
+            <SelectTrigger aria-label="Situação do imóvel">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -1542,7 +1555,7 @@ function ExtendedFields({
         <div>
           <Label className="text-xs">Tipo de operação</Label>
           <Select value={opType} onValueChange={setOpType}>
-            <SelectTrigger>
+            <SelectTrigger aria-label="Tipo de operação">
               <SelectValue placeholder="—" />
             </SelectTrigger>
             <SelectContent>
@@ -1572,7 +1585,7 @@ function ExtendedFields({
               Motivo de {lead.status === "perdido" ? "perda" : "reprovação"}
             </Label>
             <Select value={lossReasonId} onValueChange={setLossReasonId}>
-              <SelectTrigger>
+              <SelectTrigger aria-label="Motivo da perda">
                 <SelectValue placeholder="—" />
               </SelectTrigger>
               <SelectContent>
@@ -1602,12 +1615,11 @@ function ExtendedFields({
 
 function Field({ icon: Icon, label, value }: { icon: any; label: string; value?: string | null }) {
   return (
-    <div className="flex items-start gap-3">
-      <Icon className="h-4 w-4 text-muted-foreground mt-0.5" />
-      <div className="flex-1 min-w-0">
-        <div className="text-[10px] uppercase tracking-wider text-muted-foreground">{label}</div>
-        <div className="text-sm truncate">{value || "—"}</div>
-      </div>
+    <div className="min-w-0">
+      <dt className="flex items-center gap-2 text-[11px] uppercase tracking-wider text-muted-foreground">
+        <Icon className="size-4" aria-hidden /> {label}
+      </dt>
+      <dd className="pl-6 text-sm wrap-anywhere">{value || "—"}</dd>
     </div>
   );
 }
@@ -1622,8 +1634,8 @@ function Row({
 }) {
   return (
     <div className="flex items-center justify-between">
-      <span className="text-muted-foreground">{label}</span>
-      <span className={highlight ? "font-semibold text-primary" : "font-medium"}>{value}</span>
+      <dt className="text-muted-foreground">{label}</dt>
+      <dd className={highlight ? "font-semibold text-primary" : "font-medium"}>{value}</dd>
     </div>
   );
 }

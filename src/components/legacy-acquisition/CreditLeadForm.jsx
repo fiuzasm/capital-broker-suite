@@ -408,24 +408,40 @@ function CreditLeadForm() {
   );
 }
 function TextField({ label, value, onChange, error, className, ...props }) {
+  const id = reactExports.useId();
   return (
     <div className={cn("space-y-2", className)}>
-      <Label className="text-sm font-semibold text-black">{label}</Label>
+      <Label htmlFor={id} className="text-sm font-semibold text-black">
+        {label}
+      </Label>
       <Input
+        id={id}
+        aria-invalid={!!error}
+        aria-describedby={error ? `${id}-error` : undefined}
         value={value}
         onChange={(event) => onChange(event.target.value)}
         className="h-12 border-black/15 bg-white text-base text-black placeholder:text-black/35 focus-visible:ring-[#FDB733]"
         {...props}
       />
-      {error && <FieldError message={error} />}
+      {error && <FieldError id={`${id}-error`} message={error} />}
     </div>
   );
 }
 function ChoiceField({ label, value, onChange, options, error, className }) {
+  const id = reactExports.useId();
   return (
     <div className={cn("space-y-3", className)}>
-      <Label className="text-sm font-semibold text-black">{label}</Label>
-      <RadioGroup value={value} onValueChange={onChange} className="grid gap-2 sm:grid-cols-2">
+      <p id={id} className="text-sm font-semibold text-black">
+        {label}
+      </p>
+      <RadioGroup
+        aria-labelledby={id}
+        aria-describedby={error ? `${id}-error` : undefined}
+        aria-invalid={!!error}
+        value={value}
+        onValueChange={onChange}
+        className="grid gap-2 sm:grid-cols-2"
+      >
         {options.map((option) => (
           <label
             className={cn(
@@ -439,13 +455,13 @@ function ChoiceField({ label, value, onChange, options, error, className }) {
           </label>
         ))}
       </RadioGroup>
-      {error && <FieldError message={error} />}
+      {error && <FieldError id={`${id}-error`} message={error} />}
     </div>
   );
 }
-function FieldError({ message }) {
+function FieldError({ message, id }) {
   return (
-    <p className="mt-2 flex items-center gap-1.5 text-xs font-medium text-red-600">
+    <p id={id} className="mt-2 flex items-center gap-1.5 text-xs font-medium text-red-700">
       <CircleAlert className="h-3.5 w-3.5" />
       {message}
     </p>

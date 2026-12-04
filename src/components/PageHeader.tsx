@@ -1,4 +1,4 @@
-import { ReactNode } from "react";
+import { useCallback, type ReactNode } from "react";
 import { cn } from "@/lib/utils";
 
 export function PageHeader({
@@ -6,14 +6,22 @@ export function PageHeader({
   description,
   actions,
   eyebrow,
+  focusTitle = false,
   className,
 }: {
   title: string;
   description?: string;
   actions?: ReactNode;
   eyebrow?: string;
+  focusTitle?: boolean;
   className?: string;
 }) {
+  const heading = useCallback(
+    (element: HTMLHeadingElement | null) => {
+      if (focusTitle) element?.focus({ preventScroll: true });
+    },
+    [focusTitle],
+  );
   return (
     <div
       className={cn(
@@ -23,11 +31,15 @@ export function PageHeader({
     >
       <div className="animate-float-up min-w-0">
         {eyebrow && (
-          <div className="text-[10.5px] uppercase tracking-[0.22em] text-gold font-semibold mb-2">
+          <div className="text-[10.5px] uppercase tracking-[0.22em] text-gold-text font-semibold mb-2">
             {eyebrow}
           </div>
         )}
-        <h1 className="text-[28px] md:text-[34px] leading-[1.1] font-semibold wrap-anywhere text-foreground tracking-[-0.025em]">
+        <h1
+          ref={heading}
+          tabIndex={focusTitle ? -1 : undefined}
+          className="text-[28px] md:text-[34px] leading-[1.1] font-semibold wrap-anywhere text-foreground tracking-[-0.025em]"
+        >
           {title}
         </h1>
         {description && (

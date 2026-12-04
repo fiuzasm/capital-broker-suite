@@ -53,7 +53,6 @@ function LeadsPage() {
   const [clientFilter, setClientFilter] = useState("all");
   const [assetFilter, setAssetFilter] = useState("all");
   const [sort, setSort] = useState("recent");
-  const [newOpen, setNewOpen] = useState(false);
 
   const { user } = useAuth();
   const [term, setTerm] = useState("");
@@ -119,16 +118,16 @@ function LeadsPage() {
         actions={
           <div className="flex flex-wrap gap-2">
             <LeadImport />
-            <Button
-              onClick={() => setNewOpen(true)}
-              className="gradient-primary text-primary-foreground shadow-elegant"
-            >
-              <Plus className="h-4 w-4 mr-2" /> Novo Lead
-            </Button>
+            <NewLeadDialog
+              trigger={
+                <Button className="gradient-primary text-primary-foreground shadow-elegant">
+                  <Plus className="h-4 w-4" /> Novo Lead
+                </Button>
+              }
+            />
           </div>
         }
       />
-      <NewLeadDialog open={newOpen} onOpenChange={setNewOpen} />
 
       <Card className="p-4 mb-4 border-border/60 shadow-card">
         <div className="flex flex-col md:flex-row gap-3">
@@ -306,7 +305,7 @@ function LeadsPage() {
                   </td>
                   <td className="py-3 px-4">
                     <span
-                      className={`text-[10px] font-bold px-2 py-0.5 rounded ${l.client_type === "PJ" ? "bg-primary/10 text-primary" : "bg-gold/15 text-gold"}`}
+                      className={`text-[10px] font-bold px-2 py-0.5 rounded ${l.client_type === "PJ" ? "bg-primary/10 text-primary" : "bg-gold/15 text-gold-text"}`}
                     >
                       {l.client_type}
                     </span>
