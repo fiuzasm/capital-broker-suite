@@ -1,7 +1,11 @@
-import { leadOperation, leadProducts } from "@/lib/legacy-credit/lead-operation-fields";
+import { leadProducts } from "@/lib/legacy-credit/lead-operation-fields";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { useAuth } from "@/hooks/useAuth";
+import { QueryFeedback } from "@/components/QueryFeedback";
+import { assertQuery } from "@/lib/query-failure";
+import type { Tables } from "@/integrations/supabase/types";
 import { supabase } from "@/integrations/supabase/client";
 import { PageContainer, PageHeader } from "@/components/PageHeader";
 import { Card } from "@/components/ui/card";
@@ -23,6 +27,24 @@ import { NewLeadDialog } from "@/components/NewLeadDialog";
 
 export const Route = createFileRoute("/_app/leads/")({ component: LeadsPage });
 
+type LeadRow = Pick<
+  Tables<"leads">,
+  | "id"
+  | "client_name"
+  | "email"
+  | "city"
+  | "client_type"
+  | "property_value"
+  | "desired_credit"
+  | "status"
+  | "origin"
+> & {
+  product_name: string | null;
+  broker_name: string | null;
+};
+
+type LeadPage = { total: number; rows: LeadRow[] };
+
 function LeadsPage() {
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState<string>("all");
@@ -32,61 +54,67 @@ function LeadsPage() {
   const [sort, setSort] = useState("recent");
   const [newOpen, setNewOpen] = useState(false);
 
-  const {
-    data: leads = [],
-    isLoading,
-    isError,
-  } = useQuery({
-    queryKey: ["leads-list"],
-    queryFn: async () => {
-      const { data, error } = await supabase
-        .from("leads")
-        .select(
-          "id, client_name, phone, email, city, client_type, property_value, desired_credit, status, broker_id, created_at, operation_type, public_has_property, origin, products(name), brokers(full_name)",
-        )
-        .order("created_at", { ascending: false });
-      if (error) throw error;
-      return data ?? [];
+  const { user } = useAuth();
+  const [term, setTerm] = useState("");
+  const [page, setPage] = useState(0);
+  const pageSize = 50;
+  const waitingForSearch = term !== search.trim();
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      setTerm(search.trim());
+      setPage(0);
+    }, 250);
+    return () => window.clearTimeout(timer);
+  }, [search]);
+
+  function changeFilter(setter: (value: string) => void) {
+    return (value: string) => {
+      setter(value);
+      setPage(0);
+    };
+  }
+
+  const list = useQuery({
+    queryKey: [
+      "leads-list",
+      user?.id,
+      term,
+      statusFilter,
+      productFilter,
+      clientFilter,
+      assetFilter,
+      sort,
+      page,
+    ],
+    enabled: !waitingForSearch,
+    queryFn: async ({ signal }) => {
+      return assertQuery(
+        await supabase
+          .rpc("search_operational_leads", {
+            p_term: term,
+            p_status: statusFilter,
+            p_product: productFilter,
+            p_client_type: clientFilter,
+            p_asset: assetFilter,
+            p_sort: sort,
+            p_page: page,
+          })
+          .abortSignal(signal),
+      ) as LeadPage;
     },
   });
-
-  const term = search.trim().toLocaleLowerCase("pt-BR");
-  const filtered = leads
-    .filter((lead) => {
-      const product =
-        leadOperation(lead.operation_type) ??
-        Object.entries(leadProducts).find(([, label]) => label === lead.products?.name)?.[0];
-      const textMatches = [lead.client_name, lead.email, lead.phone, lead.city].some((value) =>
-        value?.toLocaleLowerCase("pt-BR").includes(term),
-      );
-      const property = lead.public_has_property?.toLowerCase() ?? "";
-      const asset =
-        property.includes("outra") || property.includes("terceiro")
-          ? "third-party"
-          : ["nao", "não"].includes(property)
-            ? "no"
-            : property === "sim" || Number(lead.property_value) > 0
-              ? "yes"
-              : "unknown";
-      return (
-        (!term || textMatches) &&
-        (statusFilter === "all" ||
-          (lead.origin === "rascunho" ? "rascunho" : lead.status) === statusFilter) &&
-        (productFilter === "all" || product === productFilter) &&
-        (clientFilter === "all" || lead.client_type === clientFilter) &&
-        (assetFilter === "all" || asset === assetFilter)
-      );
-    })
-    .sort((a, b) => {
-      if (sort === "amount") return Number(b.desired_credit) - Number(a.desired_credit);
-      return sort === "oldest" ? a.created_at.localeCompare(b.created_at) : 0;
-    });
+  const result = waitingForSearch || list.isError ? undefined : list.data;
+  const lastPage = Math.max(0, Math.ceil((result?.total ?? 0) / pageSize) - 1);
+  useEffect(() => {
+    if (result && page > lastPage) setPage(lastPage);
+  }, [result, page, lastPage]);
 
   return (
     <PageContainer>
       <PageHeader
         title="Leads"
-        description={`${filtered.length} leads encontrados`}
+        description={result ? `${result.total} leads encontrados` : undefined}
         actions={
           <div className="flex flex-wrap gap-2">
             <LeadImport />
@@ -108,12 +136,13 @@ function LeadsPage() {
             <Input
               value={search}
               onChange={(e) => setSearch(e.target.value)}
+              maxLength={160}
               aria-label="Buscar leads"
               placeholder="Nome, e-mail, telefone ou cidade"
               className="pl-9"
             />
           </div>
-          <Select value={statusFilter} onValueChange={setStatusFilter}>
+          <Select value={statusFilter} onValueChange={changeFilter(setStatusFilter)}>
             <SelectTrigger aria-label="Status" className="w-full md:w-64">
               <SelectValue />
             </SelectTrigger>
@@ -129,7 +158,7 @@ function LeadsPage() {
           </Select>
         </div>
         <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          <Select value={productFilter} onValueChange={setProductFilter}>
+          <Select value={productFilter} onValueChange={changeFilter(setProductFilter)}>
             <SelectTrigger aria-label="Produto">
               <SelectValue />
             </SelectTrigger>
@@ -142,7 +171,7 @@ function LeadsPage() {
               ))}
             </SelectContent>
           </Select>
-          <Select value={clientFilter} onValueChange={setClientFilter}>
+          <Select value={clientFilter} onValueChange={changeFilter(setClientFilter)}>
             <SelectTrigger aria-label="Tipo de cliente">
               <SelectValue />
             </SelectTrigger>
@@ -152,7 +181,7 @@ function LeadsPage() {
               <SelectItem value="PJ">Pessoa jurídica</SelectItem>
             </SelectContent>
           </Select>
-          <Select value={assetFilter} onValueChange={setAssetFilter}>
+          <Select value={assetFilter} onValueChange={changeFilter(setAssetFilter)}>
             <SelectTrigger aria-label="Imóvel">
               <SelectValue />
             </SelectTrigger>
@@ -164,7 +193,7 @@ function LeadsPage() {
               <SelectItem value="unknown">Imóvel não informado</SelectItem>
             </SelectContent>
           </Select>
-          <Select value={sort} onValueChange={setSort}>
+          <Select value={sort} onValueChange={changeFilter(setSort)}>
             <SelectTrigger aria-label="Ordenação">
               <SelectValue />
             </SelectTrigger>
@@ -194,28 +223,24 @@ function LeadsPage() {
               </tr>
             </thead>
             <tbody>
-              {isLoading && (
+              {!result && (
                 <tr>
-                  <td colSpan={9} className="py-12 text-center text-muted-foreground">
-                    Carregando...
+                  <td colSpan={9}>
+                    <QueryFeedback
+                      error={waitingForSearch ? undefined : list.error}
+                      onRetry={() => void list.refetch()}
+                    />
                   </td>
                 </tr>
               )}
-              {isError && (
-                <tr>
-                  <td colSpan={9} className="py-12 text-center" role="alert">
-                    Não foi possível consultar os leads.
-                  </td>
-                </tr>
-              )}
-              {!isLoading && !isError && filtered.length === 0 && (
+              {result?.total === 0 && (
                 <tr>
                   <td colSpan={9} className="py-12 text-center text-muted-foreground">
                     Nenhum lead encontrado
                   </td>
                 </tr>
               )}
-              {filtered.map((l) => (
+              {result?.rows.map((l) => (
                 <tr
                   key={l.id}
                   className="border-b last:border-0 hover:bg-accent/40 transition-colors"
@@ -231,24 +256,26 @@ function LeadsPage() {
                       {l.client_type}
                     </span>
                   </td>
-                  <td className="py-3 px-4">
-                    {productName(l.operation_type) ?? l.products?.name ?? "—"}
-                  </td>
+                  <td className="py-3 px-4">{l.product_name ?? "—"}</td>
                   <td className="py-3 px-4 text-muted-foreground">{l.city}</td>
                   <td className="py-3 px-4 text-right">{fmtBRL(l.property_value)}</td>
                   <td className="py-3 px-4 text-right font-semibold text-primary">
                     {fmtBRL(l.desired_credit)}
                   </td>
-                  <td className="py-3 px-4 text-muted-foreground">{l.brokers?.full_name ?? "—"}</td>
+                  <td className="py-3 px-4 text-muted-foreground">{l.broker_name ?? "—"}</td>
                   <td className="py-3 px-4">
                     {l.origin === "rascunho" ? "Rascunho" : <StatusBadge status={l.status} />}
                   </td>
                   <td className="py-3 px-4 text-right">
-                    <Link to="/leads/$id" params={{ id: l.id }}>
-                      <Button size="sm" variant="ghost">
+                    <Button size="sm" variant="ghost" asChild>
+                      <Link
+                        to="/leads/$id"
+                        params={{ id: l.id }}
+                        aria-label={`Abrir ficha de ${l.client_name}`}
+                      >
                         <Eye className="h-4 w-4" />
-                      </Button>
-                    </Link>
+                      </Link>
+                    </Button>
                   </td>
                 </tr>
               ))}
@@ -256,11 +283,24 @@ function LeadsPage() {
           </table>
         </div>
       </Card>
+      {result && lastPage > 0 && (
+        <nav
+          aria-label="Páginas de leads"
+          className="mt-4 flex flex-wrap items-center justify-between gap-2"
+        >
+          <span className="text-sm text-muted-foreground">
+            Página {page + 1} de {lastPage + 1}
+          </span>
+          <div className="flex gap-2">
+            <Button variant="outline" disabled={page === 0} onClick={() => setPage(page - 1)}>
+              Anterior
+            </Button>
+            <Button variant="outline" disabled={page >= lastPage} onClick={() => setPage(page + 1)}>
+              Próxima
+            </Button>
+          </div>
+        </nav>
+      )}
     </PageContainer>
   );
-}
-
-function productName(operation: string | null) {
-  const product = leadOperation(operation);
-  return product && leadProducts[product];
 }

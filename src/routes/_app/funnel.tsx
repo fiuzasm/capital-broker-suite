@@ -1,9 +1,18 @@
+import { readAllRows } from "@/lib/read-all-rows";
+import { QueryFeedback } from "@/components/QueryFeedback";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import {
-  DndContext, DragOverlay, PointerSensor, useSensor, useSensors,
-  type DragEndEvent, type DragStartEvent, useDroppable, useDraggable,
+  DndContext,
+  DragOverlay,
+  PointerSensor,
+  useSensor,
+  useSensors,
+  type DragEndEvent,
+  type DragStartEvent,
+  useDroppable,
+  useDraggable,
 } from "@dnd-kit/core";
 import { supabase } from "@/integrations/supabase/client";
 import { PageContainer, PageHeader } from "@/components/PageHeader";
@@ -17,8 +26,12 @@ import { useAuth } from "@/hooks/useAuth";
 export const Route = createFileRoute("/_app/funnel")({ component: FunnelPage });
 
 type Lead = {
-  id: string; client_name: string; status: string; desired_credit: number | null;
-  client_type: string; city: string | null;
+  id: string;
+  client_name: string;
+  status: string;
+  desired_credit: number | null;
+  client_type: string;
+  city: string | null;
 };
 
 function FunnelPage() {
@@ -28,16 +41,19 @@ function FunnelPage() {
   const [activeId, setActiveId] = useState<string | null>(null);
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 5 } }));
 
-  const { data: leads = [] } = useQuery({
+  const funnel = useQuery({
     queryKey: ["funnel"],
-    queryFn: async () => {
-      const { data } = await supabase
-        .from("leads")
-        .select("id, client_name, status, desired_credit, client_type, city")
-        .order("updated_at", { ascending: false });
-      return (data ?? []) as Lead[];
+    queryFn: async ({ signal }): Promise<Lead[]> => {
+      const rows = await readAllRows((after, limit) => {
+        const query = supabase
+          .from("leads")
+          .select("id, client_name, status, desired_credit, client_type, city, updated_at");
+        return (after ? query.gt("id", after) : query).order("id").limit(limit).abortSignal(signal);
+      });
+      return rows.sort((a, b) => b.updated_at.localeCompare(a.updated_at));
     },
   });
+  const leads = funnel.data ?? [];
 
   async function onDragEnd(e: DragEndEvent) {
     setActiveId(null);
@@ -52,12 +68,24 @@ function FunnelPage() {
       (old ?? []).map((l) => (l.id === lead.id ? { ...l, status: newStatus } : l)),
     );
 
-    const { error } = await supabase.from("leads").update({ status: newStatus as Lead["status"] as never }).eq("id", lead.id);
+    const { error } = await supabase
+      .from("leads")
+      .update({ status: newStatus as Lead["status"] as never })
+      .eq("id", lead.id);
     if (error) {
       toast.error("Erro ao mover", { description: error.message });
       qc.invalidateQueries({ queryKey: ["funnel"] });
     } else {
       toast.success(`${lead.client_name} → ${STATUS_LABELS[newStatus]}`);
+      for (const key of [
+        "leads-list",
+        "reports-leads",
+        "dashboard-totals",
+        "broker-dashboard",
+        "pending-center",
+      ]) {
+        void qc.invalidateQueries({ queryKey: [key] });
+      }
     }
   }
 
@@ -72,51 +100,82 @@ function FunnelPage() {
       <PageHeader
         title="Funil Comercial"
         description={description}
-        actions={!canEdit ? (
-          <span className="inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1 rounded-full bg-muted text-muted-foreground border border-border">
-            <Lock className="h-3 w-3" /> Somente leitura
-          </span>
-        ) : undefined}
+        actions={
+          !canEdit ? (
+            <span className="inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1 rounded-full bg-muted text-muted-foreground border border-border">
+              <Lock className="h-3 w-3" /> Somente leitura
+            </span>
+          ) : undefined
+        }
       />
 
-      <DndContext
-        sensors={sensors}
-        onDragStart={(e: DragStartEvent) => { if (canEdit) setActiveId(String(e.active.id)); }}
-        onDragEnd={onDragEnd}
-      >
-        <div className="flex gap-4 overflow-x-auto pb-4 -mx-2 px-2">
-          {STATUS_ORDER.map((status) => {
-            const colLeads = leads.filter((l) => l.status === status);
-            const total = colLeads.reduce((s, l) => s + Number(l.desired_credit || 0), 0);
-            return (
-              <KanbanColumn key={status} status={status} count={colLeads.length} total={total} canEdit={canEdit}>
-                {colLeads.map((l) => <KanbanCard key={l.id} lead={l} canEdit={canEdit} />)}
-              </KanbanColumn>
-            );
-          })}
-        </div>
+      {funnel.isError || funnel.isPending ? (
+        <QueryFeedback error={funnel.error} onRetry={() => void funnel.refetch()} />
+      ) : (
+        <DndContext
+          sensors={sensors}
+          onDragStart={(e: DragStartEvent) => {
+            if (canEdit) setActiveId(String(e.active.id));
+          }}
+          onDragEnd={onDragEnd}
+        >
+          <div className="flex gap-4 overflow-x-auto pb-4 -mx-2 px-2">
+            {STATUS_ORDER.map((status) => {
+              const colLeads = leads.filter((l) => l.status === status);
+              const total = colLeads.reduce((s, l) => s + Number(l.desired_credit || 0), 0);
+              return (
+                <KanbanColumn
+                  key={status}
+                  status={status}
+                  count={colLeads.length}
+                  total={total}
+                  canEdit={canEdit}
+                >
+                  {colLeads.map((l) => (
+                    <KanbanCard key={l.id} lead={l} canEdit={canEdit} />
+                  ))}
+                </KanbanColumn>
+              );
+            })}
+          </div>
 
-        <DragOverlay>
-          {activeLead && canEdit && <KanbanCard lead={activeLead} canEdit dragging />}
-        </DragOverlay>
-      </DndContext>
+          <DragOverlay>
+            {activeLead && canEdit && <KanbanCard lead={activeLead} canEdit dragging />}
+          </DragOverlay>
+        </DndContext>
+      )}
     </PageContainer>
   );
 }
 
 function KanbanColumn({
-  status, children, count, total, canEdit,
-}: { status: string; children: React.ReactNode; count: number; total: number; canEdit: boolean }) {
+  status,
+  children,
+  count,
+  total,
+  canEdit,
+}: {
+  status: string;
+  children: React.ReactNode;
+  count: number;
+  total: number;
+  canEdit: boolean;
+}) {
   const { setNodeRef, isOver } = useDroppable({ id: status, disabled: !canEdit });
   return (
-    <div ref={setNodeRef} className={cn(
-      "w-[300px] flex-shrink-0 rounded-lg border-2 transition-all",
-      isOver && canEdit ? "border-gold bg-gold/5" : "border-transparent bg-secondary/40",
-    )}>
+    <div
+      ref={setNodeRef}
+      className={cn(
+        "w-[300px] flex-shrink-0 rounded-lg border-2 transition-all",
+        isOver && canEdit ? "border-gold bg-gold/5" : "border-transparent bg-secondary/40",
+      )}
+    >
       <div className="p-3 border-b bg-card rounded-t-lg sticky top-0">
         <div className="flex items-center justify-between mb-1">
           <h3 className="font-semibold text-sm text-primary">{STATUS_LABELS[status]}</h3>
-          <span className="text-xs font-bold bg-primary/10 text-primary px-2 py-0.5 rounded-full">{count}</span>
+          <span className="text-xs font-bold bg-primary/10 text-primary px-2 py-0.5 rounded-full">
+            {count}
+          </span>
         </div>
         <div className="text-xs text-muted-foreground">{fmtBRL(total)}</div>
       </div>
@@ -125,8 +184,19 @@ function KanbanColumn({
   );
 }
 
-function KanbanCard({ lead, dragging, canEdit }: { lead: Lead; dragging?: boolean; canEdit: boolean }) {
-  const { attributes, listeners, setNodeRef, isDragging } = useDraggable({ id: lead.id, disabled: !canEdit });
+function KanbanCard({
+  lead,
+  dragging,
+  canEdit,
+}: {
+  lead: Lead;
+  dragging?: boolean;
+  canEdit: boolean;
+}) {
+  const { attributes, listeners, setNodeRef, isDragging } = useDraggable({
+    id: lead.id,
+    disabled: !canEdit,
+  });
   return (
     <Card
       ref={setNodeRef}
@@ -139,15 +209,23 @@ function KanbanCard({ lead, dragging, canEdit }: { lead: Lead; dragging?: boolea
       )}
     >
       <div className="flex items-start justify-between gap-2 mb-2">
-        <Link to="/leads/$id" params={{ id: lead.id }} onClick={(e) => e.stopPropagation()}
-          className="font-semibold text-sm leading-tight hover:text-primary line-clamp-2">
+        <Link
+          to="/leads/$id"
+          params={{ id: lead.id }}
+          onClick={(e) => e.stopPropagation()}
+          className="font-semibold text-sm leading-tight hover:text-primary line-clamp-2"
+        >
           {lead.client_name}
         </Link>
         {canEdit && <GripVertical className="h-4 w-4 text-muted-foreground/50 flex-shrink-0" />}
       </div>
       <div className="flex items-center justify-between">
-        <span className={cn("text-[10px] font-bold px-1.5 py-0.5 rounded",
-          lead.client_type === "PJ" ? "bg-primary/10 text-primary" : "bg-gold/15 text-gold")}>
+        <span
+          className={cn(
+            "text-[10px] font-bold px-1.5 py-0.5 rounded",
+            lead.client_type === "PJ" ? "bg-primary/10 text-primary" : "bg-gold/15 text-gold",
+          )}
+        >
           {lead.client_type}
         </span>
         <span className="text-xs font-bold text-primary">{fmtBRL(lead.desired_credit)}</span>
