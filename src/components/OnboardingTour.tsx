@@ -1,11 +1,16 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useAuth } from "@/hooks/useAuth";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Button } from "@/components/ui/button";
-import { useNavigate } from "@tanstack/react-router";
 import {
-  Sparkles, Users, Calculator, FileText, Bell, Search,
-} from "lucide-react";
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
+import { Button } from "@/components/ui/button";
+import { CircleHelp, Sparkles, Users, Calculator, FileText, Bell, Search } from "lucide-react";
 
 const STORAGE_PREFIX = "fc.onboarding.done.";
 
@@ -43,23 +48,10 @@ const STEPS = [
 ];
 
 export function OnboardingTour() {
-  const { user, role, loading } = useAuth();
+  const { user, role } = useAuth();
   const [open, setOpen] = useState(false);
   const [step, setStep] = useState(0);
 
-  useEffect(() => {
-    if (loading || !user) return;
-    // Tour focado em corretor (admin/gerente já conhecem fluxos)
-    if (role !== "corretor") return;
-    const key = STORAGE_PREFIX + user.id;
-    if (typeof window === "undefined") return;
-    if (window.localStorage.getItem(key)) return;
-    // Pequeno delay para não estourar junto com o login
-    const t = setTimeout(() => setOpen(true), 800);
-    return () => clearTimeout(t);
-  }, [loading, user, role]);
-
-  const navigate = useNavigate();
   const finish = () => {
     if (user && typeof window !== "undefined") {
       window.localStorage.setItem(STORAGE_PREFIX + user.id, "1");
@@ -68,13 +60,23 @@ export function OnboardingTour() {
     setStep(0);
   };
 
-  if (!open) return null;
+  if (role !== "corretor") return null;
   const Step = STEPS[step];
   const Icon = Step.icon;
   const isLast = step === STEPS.length - 1;
 
   return (
-    <Dialog open={open} onOpenChange={(v) => { if (!v) finish(); }}>
+    <Dialog open={open} onOpenChange={setOpen}>
+      <DialogTrigger asChild>
+        <Button
+          size="icon"
+          variant="ghost"
+          className="size-11 text-muted-foreground lg:size-9"
+          aria-label="Guia do CRM"
+        >
+          <CircleHelp className="size-4" />
+        </Button>
+      </DialogTrigger>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
           <div className="mx-auto mb-3 h-14 w-14 rounded-2xl gradient-gold flex items-center justify-center shadow-gold">
@@ -96,17 +98,17 @@ export function OnboardingTour() {
         </div>
 
         <DialogFooter className="flex-row sm:justify-between gap-2">
-          <Button variant="ghost" onClick={finish} className="text-muted-foreground">
-            Pular tour
+          <Button variant="ghost" onClick={() => setOpen(false)} className="text-muted-foreground">
+            Ver mais tarde
           </Button>
           <div className="flex gap-2">
             {step > 0 && (
-              <Button variant="outline" onClick={() => setStep((s) => s - 1)}>Voltar</Button>
+              <Button variant="outline" onClick={() => setStep((s) => s - 1)}>
+                Voltar
+              </Button>
             )}
             {isLast ? (
-              <Button onClick={() => { finish(); navigate({ to: "/leads" }); }}>
-                Começar agora
-              </Button>
+              <Button onClick={finish}>Concluir guia</Button>
             ) : (
               <Button onClick={() => setStep((s) => s + 1)}>Próximo</Button>
             )}

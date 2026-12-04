@@ -353,6 +353,7 @@ function AppLayout() {
               <BrandLogo variant="auto" className="h-6 max-w-[min(34vw,8rem)] object-contain" />
             </div>
             <CmdKHint />
+            <OnboardingTour />
             <ThemeToggle />
             <NotificationBell />
           </header>
@@ -361,7 +362,6 @@ function AppLayout() {
           </div>
         </main>
         <CommandPalette />
-        <OnboardingTour />
         <AccessLogger />
       </div>
     </TooltipProvider>
