@@ -80,6 +80,7 @@ function LeadsPage() {
 
   const list = useQuery({
     retry: false,
+    networkMode: "always",
     queryKey: [
       "leads-list",
       user?.id,

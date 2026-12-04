@@ -42,6 +42,7 @@ function ReportsPage() {
   const [exporting, setExporting] = useState(false);
   const report = useQuery({
     retry: false,
+    networkMode: "always",
     queryKey: ["reports-leads"],
     queryFn: ({ signal }) =>
       readAllRows((after, limit) => {

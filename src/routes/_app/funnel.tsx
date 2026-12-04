@@ -43,6 +43,7 @@ function FunnelPage() {
 
   const funnel = useQuery({
     retry: false,
+    networkMode: "always",
     queryKey: ["funnel"],
     queryFn: async ({ signal }): Promise<Lead[]> => {
       const rows = await readAllRows((after, limit) => {

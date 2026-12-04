@@ -48,6 +48,7 @@ function Dashboard() {
 function ManagerDashboard() {
   const totals = useQuery({
     retry: false,
+    networkMode: "always",
     queryKey: ["dashboard-totals"],
     queryFn: async ({ signal }) => {
       const [leads, brokers, commissions, pendingDocs] = await Promise.all([
@@ -256,6 +257,7 @@ function BrokerDashboard() {
 
   const summary = useQuery({
     retry: false,
+    networkMode: "always",
     queryKey: ["broker-dashboard", user?.id],
     enabled: !!user,
     queryFn: async ({ signal }) => {

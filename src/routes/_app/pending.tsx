@@ -17,6 +17,7 @@ export const Route = createFileRoute("/_app/pending")({ component: PendingCenter
 function PendingCenter() {
   const pending = useQuery({
     retry: false,
+    networkMode: "always",
     queryKey: ["pending-center"],
     queryFn: async ({ signal }) => {
       const [leads, docs, reqs, slas] = await Promise.all([

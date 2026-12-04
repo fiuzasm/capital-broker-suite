@@ -22,6 +22,7 @@ const statusMeta = {
 function CommissionsPage() {
   const query = useQuery({
     retry: false,
+    networkMode: "always",
     queryKey: ["commissions-page"],
     queryFn: async ({ signal }) => {
       const rows = await readAllRows((after, limit) => {

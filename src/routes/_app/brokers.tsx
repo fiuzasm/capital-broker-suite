@@ -58,6 +58,7 @@ function BrokersPage() {
 
   const roster = useQuery({
     retry: false,
+    networkMode: "always",
     queryKey: ["brokers-page"],
     queryFn: async ({ signal }) => {
       const [brokers, leads, commissions] = await Promise.all([

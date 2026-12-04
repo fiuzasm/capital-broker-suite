@@ -165,6 +165,7 @@ function LeadDetail() {
 
   const leadQuery = useQuery({
     retry: false,
+    networkMode: "always",
     queryKey: ["lead-detail", id],
     queryFn: async ({ signal }) =>
       assertQuery(
