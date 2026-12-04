@@ -2,7 +2,7 @@ import { ScrollRegion } from "@/components/ui/scroll-region";
 import { leadProducts } from "@/lib/legacy-credit/lead-operation-fields";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { useAuth } from "@/hooks/useAuth";
 import { QueryFeedback } from "@/components/QueryFeedback";
 import { assertQuery } from "@/lib/query-failure";
@@ -24,7 +24,10 @@ import {
 } from "@/components/ui/select";
 import { STATUS_LABELS, STATUS_ORDER } from "@/lib/format";
 import { LeadImport } from "@/components/LeadImport";
-import { NewLeadDialog } from "@/components/NewLeadDialog";
+const loadLeadDialog = () => import("@/components/NewLeadDialog");
+const NewLeadDialog = lazy(() =>
+  loadLeadDialog().then((module) => ({ default: module.NewLeadDialog })),
+);
 
 export const Route = createFileRoute("/_app/leads/")({ component: LeadsPage });
 
@@ -118,13 +121,7 @@ function LeadsPage() {
         actions={
           <div className="flex flex-wrap gap-2">
             <LeadImport />
-            <NewLeadDialog
-              trigger={
-                <Button className="gradient-primary text-primary-foreground shadow-elegant">
-                  <Plus className="h-4 w-4" /> Novo Lead
-                </Button>
-              }
-            />
+            <NewLeadAction />
           </div>
         }
       />
@@ -356,5 +353,47 @@ function LeadsPage() {
         </nav>
       )}
     </PageContainer>
+  );
+}
+
+function NewLeadAction() {
+  const [open, setOpen] = useState(false);
+  const [requested, setRequested] = useState(false);
+  const trigger = useRef<HTMLButtonElement>(null);
+  const warm = () => {
+    void loadLeadDialog().catch(() => {});
+  };
+
+  return (
+    <>
+      <Button
+        ref={trigger}
+        onFocus={warm}
+        onPointerEnter={warm}
+        aria-haspopup="dialog"
+        className="gradient-primary text-primary-foreground shadow-elegant"
+        onClick={() => {
+          setRequested(true);
+          setOpen(true);
+        }}
+      >
+        <Plus className="h-4 w-4" /> Novo Lead
+      </Button>
+      {requested && (
+        <Suspense
+          fallback={
+            <p role="status" className="sr-only">
+              Carregando formulário…
+            </p>
+          }
+        >
+          <NewLeadDialog
+            open={open}
+            onOpenChange={setOpen}
+            returnFocus={() => trigger.current?.focus()}
+          />
+        </Suspense>
+      )}
+    </>
   );
 }

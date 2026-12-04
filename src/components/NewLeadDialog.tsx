@@ -9,7 +9,6 @@ import { supabase } from "@/integrations/supabase/client";
 import {
   Dialog,
   DialogContent,
-  DialogTrigger,
   DialogHeader,
   DialogTitle,
   DialogFooter,
@@ -238,7 +237,7 @@ function formatCEP(v: string) {
   return d.length > 5 ? `${d.slice(0, 5)}-${d.slice(5)}` : d;
 }
 
-type Props = { trigger: React.ReactElement };
+type Props = { open: boolean; onOpenChange: (open: boolean) => void; returnFocus: () => void };
 
 const STEPS = [
   { id: 1, label: "Contato", icon: User, desc: "Quem é o cliente" },
@@ -525,8 +524,7 @@ function sanitizeDraft(
   return { form: f, fixes };
 }
 
-export function NewLeadDialog({ trigger }: Props) {
-  const [open, onOpenChange] = useState(false);
+export function NewLeadDialog({ open, onOpenChange, returnFocus }: Props) {
   const { user, role } = useAuth();
   const qc = useQueryClient();
   const navigate = useNavigate();
@@ -959,8 +957,13 @@ export function NewLeadDialog({ trigger }: Props) {
         onOpenChange(o);
       }}
     >
-      <DialogTrigger asChild>{trigger}</DialogTrigger>
-      <DialogContent className="flex max-w-2xl flex-col gap-0 overflow-y-auto p-0 sm:p-0">
+      <DialogContent
+        className="flex max-w-2xl flex-col gap-0 overflow-y-auto p-0 sm:p-0"
+        onCloseAutoFocus={(event) => {
+          event.preventDefault();
+          returnFocus();
+        }}
+      >
         {/* Header */}
         <div className="shrink-0 px-3 pt-3 pb-2 sm:px-6 sm:pt-6 sm:pb-4 border-b border-border/60 bg-gradient-to-b from-muted/30 to-transparent">
           <DialogHeader className="space-y-1">

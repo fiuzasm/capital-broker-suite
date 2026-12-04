@@ -41,6 +41,7 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/comp
 import { NotificationBell } from "@/components/NotificationBell";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { OnboardingTour } from "@/components/OnboardingTour";
+import { checkOperationalAccess } from "@/lib/operational-access";
 import { AccessLogger } from "@/components/AccessLogger";
 import { Search } from "lucide-react";
 
@@ -59,7 +60,7 @@ export const Route = createFileRoute("/_app")({
       data: { session },
     } = await supabase.auth.getSession();
     if (!session) throw redirect({ to: "/login" });
-    const { data: active, error } = await supabase.rpc("is_operational_user");
+    const { data: active, error } = await checkOperationalAccess(session.access_token);
     if (error || active !== true) throw redirect({ to: "/login" });
   },
   component: AppLayout,
