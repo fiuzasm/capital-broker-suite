@@ -1,3 +1,5 @@
+import { readAllRows } from "@/lib/read-all-rows";
+import { QueryFeedback } from "@/components/QueryFeedback";
 import * as reactExports from "react";
 import { useSensors } from "@dnd-kit/core";
 import { useSensor } from "@dnd-kit/core";
@@ -296,39 +298,35 @@ function TasksBoard() {
   const [search, setSearch] = reactExports.useState("");
   const tasksQuery = useQuery({
     queryKey: ["internal-tasks"],
-    queryFn: async () => {
-      const { data, error } = await supabase.from("tasks").select("*").order("due_at", {
-        ascending: true,
-        nullsFirst: false,
+    queryFn: async ({ signal }) => {
+      const rows = await readAllRows((after, limit) => {
+        const query = supabase.from("tasks").select("*");
+        return (after ? query.gt("id", after) : query).order("id").limit(limit).abortSignal(signal);
       });
-      if (error) throw error;
-      return data ?? [];
+      return rows.sort((a, b) => (a.due_at ?? "9999").localeCompare(b.due_at ?? "9999"));
     },
   });
   const peopleQuery = useQuery({
     queryKey: ["internal-task-people"],
-    queryFn: async () => {
-      const { data, error } = await supabase
-        .from("profiles")
-        .select("id, full_name")
-        .eq("approval_status", "approved")
-        .order("full_name");
-      if (error) throw error;
-      return data ?? [];
+    queryFn: async ({ signal }) => {
+      const rows = await readAllRows((after, limit) => {
+        const query = supabase
+          .from("profiles")
+          .select("id, full_name")
+          .eq("approval_status", "approved");
+        return (after ? query.gt("id", after) : query).order("id").limit(limit).abortSignal(signal);
+      });
+      return rows.sort((a, b) => (a.full_name ?? "").localeCompare(b.full_name ?? "", "pt-BR"));
     },
   });
   const leadsQuery = useQuery({
     queryKey: ["internal-task-leads"],
-    queryFn: async () => {
-      const { data, error } = await supabase
-        .from("leads")
-        .select("id, client_name, tax_id, client_type")
-        .order("created_at", {
-          ascending: false,
-        })
-        .limit(1e3);
-      if (error) throw error;
-      return data ?? [];
+    queryFn: async ({ signal }) => {
+      const rows = await readAllRows((after, limit) => {
+        const query = supabase.from("leads").select("id,client_name,tax_id,client_type,created_at");
+        return (after ? query.gt("id", after) : query).order("id").limit(limit).abortSignal(signal);
+      });
+      return rows.sort((a, b) => b.created_at.localeCompare(a.created_at));
     },
   });
   const people = reactExports.useMemo(
@@ -477,6 +475,16 @@ function TasksBoard() {
       isBefore(new Date(task.due_at), startOfDay(new Date())) &&
       !["concluida", "cancelada"].includes(task.status),
   ).length;
+  const failedQuery = [tasksQuery, peopleQuery, leadsQuery].find((query) => query.isError);
+  if (failedQuery) {
+    return (
+      <div className="p-4">
+        <h1 className="text-3xl font-bold">Agenda e tarefas</h1>
+        <QueryFeedback error={failedQuery.error} onRetry={() => void failedQuery.refetch()} />
+      </div>
+    );
+  }
+
   return (
     <div className="mx-auto max-w-[1800px] space-y-6 p-4 sm:p-6 lg:p-8">
       <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
@@ -718,7 +726,7 @@ function TasksBoard() {
                   />
                 </div>
                 <div className="space-y-1.5">
-                  <Label>Responsável</Label>
+                  <Label htmlFor="task-assignee">Responsável</Label>
                   <Select
                     value={draft.assigned_to}
                     onValueChange={(value) =>
@@ -728,7 +736,7 @@ function TasksBoard() {
                       }))
                     }
                   >
-                    <SelectTrigger>
+                    <SelectTrigger id="task-assignee">
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
@@ -743,12 +751,13 @@ function TasksBoard() {
                 </div>
               </div>
               <div className="space-y-1.5">
-                <Label>Cliente relacionado</Label>
+                <Label htmlFor="task-client">Cliente relacionado</Label>
                 <Popover open={clientPickerOpen} onOpenChange={setClientPickerOpen}>
                   <PopoverTrigger asChild>
                     <Button
                       type="button"
                       variant="outline"
+                      id="task-client"
                       role="combobox"
                       aria-expanded={clientPickerOpen}
                       className="h-auto min-h-10 w-full justify-between px-3 py-2 text-left font-normal"
