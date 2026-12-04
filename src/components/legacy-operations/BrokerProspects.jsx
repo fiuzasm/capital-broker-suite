@@ -160,6 +160,9 @@ function BrokerProspectsPage() {
   const [interestFilter, setInterestFilter] = reactExports.useState("todos");
   const [detailsProspect, setDetailsProspect] = reactExports.useState(null);
   const [viewMode, setViewMode] = reactExports.useState("kanban");
+  reactExports.useEffect(() => {
+    if (window.matchMedia("(max-width: 767px)").matches) setViewMode("list");
+  }, []);
   const {
     data: prospects = [],
     isLoading,

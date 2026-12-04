@@ -1,3 +1,4 @@
+import { ScrollRegion } from "@/components/ui/scroll-region";
 import { readAllRows } from "@/lib/read-all-rows";
 import { QueryFeedback } from "@/components/QueryFeedback";
 import { createFileRoute } from "@tanstack/react-router";
@@ -230,30 +231,32 @@ function ReportsPage() {
 
         <Card className="p-6 lg:col-span-2 border-border/60 shadow-card">
           <h2 className="font-bold text-primary mb-4">Performance por Corretor</h2>
-          <table className="w-full text-sm">
-            <thead className="text-xs uppercase tracking-wider text-muted-foreground">
-              <tr className="border-b">
-                <th className="text-left py-2 font-semibold">Corretor</th>
-                <th className="text-right py-2 font-semibold">Leads</th>
-                <th className="text-right py-2 font-semibold">Aprovadas</th>
-                <th className="text-right py-2 font-semibold">Volume</th>
-                <th className="text-right py-2 font-semibold">Conversão</th>
-              </tr>
-            </thead>
-            <tbody>
-              {byBroker.map((b) => (
-                <tr key={b.key} className="border-b last:border-0 hover:bg-accent/40">
-                  <td className="py-2 font-medium">{b.name}</td>
-                  <td className="py-2 text-right">{b.leads}</td>
-                  <td className="py-2 text-right text-success font-bold">{b.aprov}</td>
-                  <td className="py-2 text-right font-bold text-primary">{fmtBRL(b.volume)}</td>
-                  <td className="py-2 text-right text-gold font-bold">
-                    {b.leads ? ((b.aprov / b.leads) * 100).toFixed(0) : 0}%
-                  </td>
+          <ScrollRegion label="Performance por corretor">
+            <table className="w-full text-sm">
+              <thead className="text-xs uppercase tracking-wider text-muted-foreground">
+                <tr className="border-b">
+                  <th className="text-left py-2 font-semibold">Corretor</th>
+                  <th className="text-right py-2 font-semibold">Leads</th>
+                  <th className="text-right py-2 font-semibold">Aprovadas</th>
+                  <th className="text-right py-2 font-semibold">Volume</th>
+                  <th className="text-right py-2 font-semibold">Conversão</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {byBroker.map((b) => (
+                  <tr key={b.key} className="border-b last:border-0 hover:bg-accent/40">
+                    <td className="py-2 font-medium">{b.name}</td>
+                    <td className="py-2 text-right">{b.leads}</td>
+                    <td className="py-2 text-right text-success font-bold">{b.aprov}</td>
+                    <td className="py-2 text-right font-bold text-primary">{fmtBRL(b.volume)}</td>
+                    <td className="py-2 text-right text-gold font-bold">
+                      {b.leads ? ((b.aprov / b.leads) * 100).toFixed(0) : 0}%
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </ScrollRegion>
         </Card>
       </div>
     </PageContainer>

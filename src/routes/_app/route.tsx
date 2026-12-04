@@ -31,7 +31,9 @@ import {
   PanelLeftOpen,
   FileText,
   Bell,
+  Menu,
 } from "lucide-react";
+import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { BrandLogo } from "@/components/BrandLogo";
@@ -60,7 +62,10 @@ export const Route = createFileRoute("/_app")({
   component: AppLayout,
 });
 
+const NAV_GROUPS = ["Operação", "Parcerias e crédito", "Administração", "Conta e ajuda"] as const;
+
 type NavItem = {
+  group: (typeof NAV_GROUPS)[number];
   to: string;
   label: string;
   icon: typeof LayoutDashboard;
@@ -70,38 +75,76 @@ type NavItem = {
   commercial?: boolean;
 };
 const NAV: NavItem[] = [
-  { to: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
-  { to: "/commercial-leads", label: "Leads comerciais", icon: BriefcaseBusiness, commercial: true },
+  { to: "/dashboard", group: NAV_GROUPS[0], label: "Dashboard", icon: LayoutDashboard },
+  {
+    to: "/commercial-leads",
+    group: NAV_GROUPS[0],
+    label: "Leads comerciais",
+    icon: BriefcaseBusiness,
+    commercial: true,
+  },
   {
     to: "/credit-opportunities",
+    group: NAV_GROUPS[1],
     label: "Oportunidades de crédito",
     icon: BriefcaseBusiness,
     admin: true,
   },
-  { to: "/leads", label: "Leads", icon: Users },
-  { to: "/funnel", label: "Funil Kanban", icon: KanbanSquare },
+  { to: "/leads", group: NAV_GROUPS[0], label: "Leads", icon: Users },
+  { to: "/funnel", group: NAV_GROUPS[0], label: "Funil Kanban", icon: KanbanSquare },
   {
     to: "/admin/acessos-clientes",
+    group: NAV_GROUPS[2],
     label: "Acessos de clientes",
     icon: ShieldCheck,
     adminOnly: true,
   },
-  { to: "/admin/contratos", label: "Contratos e documentos", icon: FileText, adminOnly: true },
-  { to: "/tasks", label: "Tarefas e prazos", icon: AlertTriangle, admin: true },
-  { to: "/broker-prospects", label: "Prospecção de corretores", icon: UserCog, admin: true },
-  { to: "/pending", label: "Central de Pendências", icon: AlertTriangle },
-  { to: "/simulacao", label: "Simulação", icon: Calculator },
-  { to: "/banks", label: "Bancos Parceiros", icon: Building2, admin: true },
-  { to: "/brokers", label: "Corretores", icon: UserCog, admin: true },
-  { to: "/team", label: "Minha equipe", icon: Users2, brokerOnly: true },
-  { to: "/commissions", label: "Comissões", icon: DollarSign },
-  { to: "/support", label: "Materiais de Apoio", icon: BookOpen },
-  { to: "/reports", label: "Relatórios", icon: BarChart3, admin: true },
-  { to: "/users", label: "Usuários & Acessos", icon: ShieldCheck, adminOnly: true },
-  { to: "/settings/access-logs", label: "Auditoria & LGPD", icon: ShieldCheck, adminOnly: true },
-  { to: "/settings", label: "Configurações", icon: Settings, admin: true },
-  { to: "/settings/account", label: "Minha conta", icon: UserCog },
-  { to: "/settings/notifications", label: "Notificações", icon: Bell },
+  {
+    to: "/admin/contratos",
+    group: NAV_GROUPS[2],
+    label: "Contratos e documentos",
+    icon: FileText,
+    adminOnly: true,
+  },
+  {
+    to: "/tasks",
+    group: NAV_GROUPS[0],
+    label: "Tarefas e prazos",
+    icon: AlertTriangle,
+    admin: true,
+  },
+  {
+    to: "/broker-prospects",
+    group: NAV_GROUPS[1],
+    label: "Prospecção de corretores",
+    icon: UserCog,
+    admin: true,
+  },
+  { to: "/pending", group: NAV_GROUPS[0], label: "Central de Pendências", icon: AlertTriangle },
+  { to: "/simulacao", group: NAV_GROUPS[0], label: "Simulação", icon: Calculator },
+  { to: "/banks", group: NAV_GROUPS[1], label: "Bancos Parceiros", icon: Building2, admin: true },
+  { to: "/brokers", group: NAV_GROUPS[1], label: "Corretores", icon: UserCog, admin: true },
+  { to: "/team", group: NAV_GROUPS[1], label: "Minha equipe", icon: Users2, brokerOnly: true },
+  { to: "/commissions", group: NAV_GROUPS[1], label: "Comissões", icon: DollarSign },
+  { to: "/support", group: NAV_GROUPS[3], label: "Materiais de Apoio", icon: BookOpen },
+  { to: "/reports", group: NAV_GROUPS[2], label: "Relatórios", icon: BarChart3, admin: true },
+  {
+    to: "/users",
+    group: NAV_GROUPS[2],
+    label: "Usuários & Acessos",
+    icon: ShieldCheck,
+    adminOnly: true,
+  },
+  {
+    to: "/settings/access-logs",
+    group: NAV_GROUPS[2],
+    label: "Auditoria & LGPD",
+    icon: ShieldCheck,
+    adminOnly: true,
+  },
+  { to: "/settings", group: NAV_GROUPS[2], label: "Configurações", icon: Settings, admin: true },
+  { to: "/settings/account", group: NAV_GROUPS[3], label: "Minha conta", icon: UserCog },
+  { to: "/settings/notifications", group: NAV_GROUPS[3], label: "Notificações", icon: Bell },
 ];
 
 function AppLayout() {
@@ -120,6 +163,16 @@ function AppLayout() {
   });
   const brandLink = useLinkProps({ to: "/dashboard" });
   delete brandLink["aria-current"];
+
+  const [menuOpen, setMenuOpen] = useState(false);
+  useEffect(() => {
+    const desktop = window.matchMedia("(min-width: 1024px)");
+    function closeOnDesktop() {
+      if (desktop.matches) setMenuOpen(false);
+    }
+    desktop.addEventListener("change", closeOnDesktop);
+    return () => desktop.removeEventListener("change", closeOnDesktop);
+  }, []);
 
   const [collapsed, setCollapsed] = useState<boolean>(() => {
     if (typeof window === "undefined") return false;
@@ -145,14 +198,21 @@ function AppLayout() {
   }
 
   const isAdminOrManager = role === "admin" || role === "gerente";
+  const items = NAV.filter((item) => {
+    if (item.commercial) return isAdminOrManager && commercialAccess.data === true;
+    if (item.adminOnly) return role === "admin";
+    if (item.admin) return isAdminOrManager;
+    if (item.brokerOnly) return role === "corretor";
+    return true;
+  });
 
   return (
     <TooltipProvider delayDuration={200}>
-      <div className="min-h-screen flex bg-background">
+      <div className="flex min-h-dvh bg-background">
         <aside
           className={cn(
-            "gradient-sidebar text-sidebar-foreground flex shrink-0 flex-col border-r border-sidebar-border relative transition-[width] duration-300 ease-out",
-            collapsed ? "w-14 sm:w-16" : "w-14 sm:w-64",
+            "gradient-sidebar text-sidebar-foreground sticky top-0 hidden h-dvh shrink-0 flex-col border-r border-sidebar-border transition-[width] duration-300 ease-out lg:flex",
+            collapsed ? "w-16" : "w-64",
           )}
         >
           <div
@@ -195,68 +255,7 @@ function AppLayout() {
             </a>
           </div>
 
-          {/* Nav */}
-          <nav
-            className={cn(
-              "flex-1 overflow-y-auto pb-4 scrollbar-refined",
-              collapsed ? "px-2" : "px-2 sm:px-3",
-            )}
-          >
-            {!collapsed && (
-              <div className="hidden px-3 pb-2 text-[10px] uppercase tracking-[0.18em] text-muted-foreground/70 font-semibold sm:block">
-                Operação
-              </div>
-            )}
-            <div className="space-y-px">
-              {NAV.filter((i) => {
-                if (i.commercial) return isAdminOrManager && commercialAccess.data === true;
-                if (i.adminOnly) return role === "admin";
-                if (i.admin) return isAdminOrManager;
-                if (i.brokerOnly) return role === "corretor";
-                return true;
-              }).map((item) => {
-                const detailActive = item.to === "/leads" && leadDetail;
-                const Icon = item.icon;
-                const linkEl = (
-                  <Link
-                    to={item.to}
-                    aria-label={item.label}
-                    aria-current={detailActive ? "page" : undefined}
-                    activeOptions={{ exact: true, includeSearch: false }}
-                    activeProps={{ className: "bg-gold/15 font-semibold text-foreground" }}
-                    className={cn(
-                      "relative flex items-center gap-3 rounded-md text-[13px] font-medium transition-colors group",
-                      collapsed
-                        ? "justify-center px-2 py-2.5"
-                        : "justify-center px-2 py-2.5 sm:justify-start sm:px-3 sm:py-2",
-                      "text-foreground/70 hover:bg-sidebar-accent/70 hover:text-foreground",
-                      detailActive && "bg-gold/15 font-semibold text-foreground",
-                    )}
-                  >
-                    <span
-                      className="absolute inset-y-2 left-0 hidden w-0.5 rounded-r-full bg-gold group-aria-[current=page]:block"
-                      aria-hidden
-                    />
-                    <Icon className="h-[15px] w-[15px] shrink-0" strokeWidth={1.75} />
-                    {!collapsed && <span className="hidden truncate sm:inline">{item.label}</span>}
-                  </Link>
-                );
-
-                if (collapsed) {
-                  return (
-                    <Tooltip key={item.to}>
-                      <TooltipTrigger asChild>{linkEl}</TooltipTrigger>
-                      <TooltipContent side="right" className="text-xs">
-                        {item.label}
-                      </TooltipContent>
-                    </Tooltip>
-                  );
-                }
-                return <div key={item.to}>{linkEl}</div>;
-              })}
-            </div>
-          </nav>
-
+          <AppNavigation items={items} collapsed={collapsed} leadDetail={leadDetail} />
           {/* User */}
           <div className={cn("border-t border-sidebar-border", collapsed ? "p-2" : "p-2 sm:p-3")}>
             {collapsed ? (
@@ -278,6 +277,7 @@ function AppLayout() {
                   <TooltipTrigger asChild>
                     <Button
                       onClick={signOut}
+                      aria-label="Sair"
                       variant="ghost"
                       size="icon"
                       className="h-8 w-8 text-muted-foreground hover:bg-sidebar-accent hover:text-foreground"
@@ -320,13 +320,43 @@ function AppLayout() {
           </div>
         </aside>
 
-        <main className="min-w-0 flex-1 overflow-auto scrollbar-refined flex flex-col">
-          <div className="sticky top-0 z-30 h-12 bg-background/85 backdrop-blur border-b border-border flex items-center justify-end px-4 gap-1">
+        <main id="conteudo-principal" className="min-w-0 flex-1 flex flex-col">
+          <header className="sticky top-0 z-30 flex min-h-12 items-center gap-1 border-b border-border bg-background/95 px-2 pt-[env(safe-area-inset-top)] backdrop-blur lg:justify-end lg:px-4">
+            <div className="mr-auto flex min-w-0 items-center gap-2 lg:hidden">
+              <Sheet open={menuOpen} onOpenChange={setMenuOpen}>
+                <SheetTrigger asChild>
+                  <Button size="sm" variant="ghost" className="h-11 gap-1.5 px-2">
+                    <Menu className="size-5" /> Menu
+                  </Button>
+                </SheetTrigger>
+                <SheetContent
+                  side="left"
+                  aria-describedby={undefined}
+                  className="flex h-dvh w-[min(21rem,calc(100vw-1rem))] flex-col gap-0 p-0 pl-[env(safe-area-inset-left)] pt-[env(safe-area-inset-top)]"
+                >
+                  <SheetTitle className="px-4 py-5 pr-16">Menu principal</SheetTitle>
+                  <AppNavigation
+                    items={items}
+                    leadDetail={leadDetail}
+                    mobile
+                    onSelect={() => setMenuOpen(false)}
+                  />
+                  <div className="border-t px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+                    <p className="truncate text-sm font-medium">{user.email}</p>
+                    <p className="text-xs capitalize text-muted-foreground">{role}</p>
+                    <Button variant="ghost" onClick={signOut} className="mt-1 h-11 px-2">
+                      <LogOut className="size-4" /> Sair
+                    </Button>
+                  </div>
+                </SheetContent>
+              </Sheet>
+              <BrandLogo variant="auto" className="h-6 max-w-[min(34vw,8rem)] object-contain" />
+            </div>
             <CmdKHint />
             <ThemeToggle />
             <NotificationBell />
-          </div>
-          <div className="flex-1">
+          </header>
+          <div className="min-w-0 flex-1">
             <Outlet />
           </div>
         </main>
@@ -335,6 +365,76 @@ function AppLayout() {
         <AccessLogger />
       </div>
     </TooltipProvider>
+  );
+}
+
+function AppNavigation({
+  items,
+  collapsed = false,
+  leadDetail,
+  mobile = false,
+  onSelect,
+}: {
+  items: NavItem[];
+  collapsed?: boolean;
+  leadDetail: boolean;
+  mobile?: boolean;
+  onSelect?: () => void;
+}) {
+  return (
+    <nav
+      aria-label="Navegação principal"
+      className={cn(
+        "min-h-0 flex-1 overflow-y-auto overscroll-contain pb-4 scrollbar-refined",
+        collapsed ? "px-2" : "px-3",
+      )}
+    >
+      {NAV_GROUPS.map((group) => {
+        const destinations = items.filter((item) => item.group === group);
+        if (!destinations.length) return null;
+        return (
+          <div key={group} className="mb-3 space-y-px">
+            {!collapsed && (
+              <p className="px-3 pb-1 text-[11px] font-semibold text-muted-foreground">{group}</p>
+            )}
+            {destinations.map(({ to, label, icon: Icon }) => {
+              const link = (
+                <Link
+                  to={to}
+                  aria-label={label}
+                  aria-current={to === "/leads" && leadDetail ? "page" : undefined}
+                  activeOptions={{ exact: true, includeSearch: false }}
+                  onClick={(event) => {
+                    if (!event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey)
+                      onSelect?.();
+                  }}
+                  className={cn(
+                    "group relative flex items-center gap-3 rounded-md px-3 py-2 text-[13px] font-medium text-foreground/80 transition-colors hover:bg-sidebar-accent focus-visible:outline-2 focus-visible:outline-ring aria-[current=page]:bg-gold/15 aria-[current=page]:font-semibold aria-[current=page]:text-foreground",
+                    collapsed && "justify-center px-2 py-2.5",
+                    mobile && "min-h-11 text-sm",
+                  )}
+                >
+                  <span
+                    className="absolute inset-y-2 left-0 hidden w-0.5 rounded-r-full bg-gold group-aria-[current=page]:block"
+                    aria-hidden
+                  />
+                  <Icon className="size-4 shrink-0" strokeWidth={1.75} />
+                  {!collapsed && <span>{label}</span>}
+                </Link>
+              );
+              return collapsed ? (
+                <Tooltip key={to}>
+                  <TooltipTrigger asChild>{link}</TooltipTrigger>
+                  <TooltipContent side="right">{label}</TooltipContent>
+                </Tooltip>
+              ) : (
+                <div key={to}>{link}</div>
+              );
+            })}
+          </div>
+        );
+      })}
+    </nav>
   );
 }
 
