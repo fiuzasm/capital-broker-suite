@@ -1,3 +1,4 @@
+import { ScrollRegion } from "@/components/ui/scroll-region";
 import { readAllRows } from "@/lib/read-all-rows";
 import { assertQuery } from "@/lib/query-failure";
 import { QueryFeedback } from "@/components/QueryFeedback";
@@ -189,7 +190,7 @@ function ManagerDashboard() {
           </div>
         </div>
 
-        <div className="overflow-x-auto">
+        <ScrollRegion label="Ranking de corretores">
           <table className="w-full text-sm">
             <thead>
               <tr className="border-b text-xs uppercase text-muted-foreground tracking-wider">
@@ -233,7 +234,7 @@ function ManagerDashboard() {
               ))}
             </tbody>
           </table>
-        </div>
+        </ScrollRegion>
       </Card>
     </PageContainer>
   );

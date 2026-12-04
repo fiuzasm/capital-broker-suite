@@ -6,16 +6,56 @@ import {
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription } from "@/components/ui/dialog";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogFooter,
+  DialogDescription,
+} from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { toast } from "sonner";
 import { useAuth } from "@/hooks/useAuth";
 import { useNavigate } from "@tanstack/react-router";
 import { cn } from "@/lib/utils";
-import { User, Building2, Phone, Mail, MapPin, Home, Wallet, TrendingUp, UserCheck, ArrowRight, ArrowLeft, Check, Sparkles, Save, Trash2, FileClock, IdCard, AlertCircle, CheckCircle2, FileUp, X, Loader2, Paperclip, Heart, Briefcase, MapPinned } from "lucide-react";
+import {
+  User,
+  Building2,
+  Phone,
+  Mail,
+  MapPin,
+  Home,
+  Wallet,
+  TrendingUp,
+  UserCheck,
+  ArrowRight,
+  ArrowLeft,
+  Check,
+  Sparkles,
+  Save,
+  Trash2,
+  FileClock,
+  IdCard,
+  AlertCircle,
+  CheckCircle2,
+  FileUp,
+  X,
+  Loader2,
+  Paperclip,
+  Heart,
+  Briefcase,
+  MapPinned,
+} from "lucide-react";
 import { formatTaxId, onlyDigits as digitsOnly, validateTaxId } from "@/lib/taxId";
 
 const MARITAL_OPTIONS = [
@@ -26,9 +66,7 @@ const MARITAL_OPTIONS = [
   { v: "viuvo", label: "Viúvo(a)" },
 ] as const;
 
-const PROPERTY_TYPES = [
-  "Casa", "Apartamento", "Comercial", "Terreno", "Rural", "Galpão",
-] as const;
+const PROPERTY_TYPES = ["Casa", "Apartamento", "Comercial", "Terreno", "Rural", "Galpão"] as const;
 
 const CREDIT_PURPOSES = [
   { v: "capital_giro", label: "Capital de giro" },
@@ -51,7 +89,35 @@ const PROFESSIONAL_SITUATIONS = [
   { v: "outro", label: "Outro" },
 ] as const;
 
-const UF_LIST = ["AC","AL","AP","AM","BA","CE","DF","ES","GO","MA","MT","MS","MG","PA","PB","PR","PE","PI","RJ","RN","RS","RO","RR","SC","SP","SE","TO"];
+const UF_LIST = [
+  "AC",
+  "AL",
+  "AP",
+  "AM",
+  "BA",
+  "CE",
+  "DF",
+  "ES",
+  "GO",
+  "MA",
+  "MT",
+  "MS",
+  "MG",
+  "PA",
+  "PB",
+  "PR",
+  "PE",
+  "PI",
+  "RJ",
+  "RN",
+  "RS",
+  "RO",
+  "RR",
+  "SC",
+  "SP",
+  "SE",
+  "TO",
+];
 
 // Categorias de documentos exigidos no cadastro inicial
 type DocSection = "titular" | "conjuge" | "imovel" | "empresa";
@@ -65,29 +131,110 @@ type DocCategory = {
 };
 const DOC_CATEGORIES_BASE: DocCategory[] = [
   // Pessoais — titular
-  { key: "rg_cnh",        label: "RG ou CNH",                     hint: "Documento de identidade do titular",                section: "titular", forClientType: "PF" },
-  { key: "comp_residencia", label: "Comprovante de residência",   hint: "Conta de luz, água ou telefone (até 90 dias)",      section: "titular", forClientType: "PF" },
-  { key: "irpf",          label: "Declaração de IRPF",            hint: "Última declaração entregue à Receita",              section: "titular", forClientType: "PF" },
-  { key: "recibo_irpf",   label: "Recibo de entrega do IRPF",     hint: "Recibo correspondente à declaração",                section: "titular", forClientType: "PF" },
+  {
+    key: "rg_cnh",
+    label: "RG ou CNH",
+    hint: "Documento de identidade do titular",
+    section: "titular",
+    forClientType: "PF",
+  },
+  {
+    key: "comp_residencia",
+    label: "Comprovante de residência",
+    hint: "Conta de luz, água ou telefone (até 90 dias)",
+    section: "titular",
+    forClientType: "PF",
+  },
+  {
+    key: "irpf",
+    label: "Declaração de IRPF",
+    hint: "Última declaração entregue à Receita",
+    section: "titular",
+    forClientType: "PF",
+  },
+  {
+    key: "recibo_irpf",
+    label: "Recibo de entrega do IRPF",
+    hint: "Recibo correspondente à declaração",
+    section: "titular",
+    forClientType: "PF",
+  },
   // Cônjuge (condicional)
-  { key: "rg_cnh_conjuge", label: "RG ou CNH",                    hint: "Documento de identidade do(a) cônjuge",             section: "conjuge", conditional: "spouse" },
-  { key: "comp_renda_conjuge", label: "Comprovante de renda",     hint: "Holerite, IRPF ou extrato bancário",                section: "conjuge", conditional: "spouse" },
+  {
+    key: "rg_cnh_conjuge",
+    label: "RG ou CNH",
+    hint: "Documento de identidade do(a) cônjuge",
+    section: "conjuge",
+    conditional: "spouse",
+  },
+  {
+    key: "comp_renda_conjuge",
+    label: "Comprovante de renda",
+    hint: "Holerite, IRPF ou extrato bancário",
+    section: "conjuge",
+    conditional: "spouse",
+  },
   // Imóvel
-  { key: "matricula",     label: "Matrícula do imóvel",           hint: "Atualizada (até 30 dias)",                          section: "imovel" },
-  { key: "iptu",          label: "Capa do IPTU",                  hint: "Página principal do carnê do ano vigente",          section: "imovel" },
-  { key: "cnd_imovel",    label: "Certidão Negativa do Imóvel",   hint: "Emitida pela prefeitura",                           section: "imovel" },
+  {
+    key: "matricula",
+    label: "Matrícula do imóvel",
+    hint: "Atualizada (até 30 dias)",
+    section: "imovel",
+  },
+  {
+    key: "iptu",
+    label: "Capa do IPTU",
+    hint: "Página principal do carnê do ano vigente",
+    section: "imovel",
+  },
+  {
+    key: "cnd_imovel",
+    label: "Certidão Negativa do Imóvel",
+    hint: "Emitida pela prefeitura",
+    section: "imovel",
+  },
   // Imóvel não quitado
-  { key: "saldo_devedor_doc", label: "Comprovante do saldo devedor", hint: "Extrato do banco com o valor restante",          section: "imovel", conditional: "not_paid_off" },
+  {
+    key: "saldo_devedor_doc",
+    label: "Comprovante do saldo devedor",
+    hint: "Extrato do banco com o valor restante",
+    section: "imovel",
+    conditional: "not_paid_off",
+  },
   // Empresa (PJ)
-  { key: "contrato_social", label: "Contrato Social",             hint: "Última alteração consolidada",                      section: "empresa", forClientType: "PJ" },
-  { key: "cartao_cnpj",   label: "Cartão CNPJ",                   hint: "Emitido pela Receita Federal",                      section: "empresa", forClientType: "PJ" },
-  { key: "balanco",       label: "Balanço / DRE",                 hint: "Últimos 12 meses",                                  section: "empresa", forClientType: "PJ" },
-  { key: "faturamento",   label: "Comprovante de faturamento",    hint: "Últimos 6 meses",                                   section: "empresa", forClientType: "PJ" },
+  {
+    key: "contrato_social",
+    label: "Contrato Social",
+    hint: "Última alteração consolidada",
+    section: "empresa",
+    forClientType: "PJ",
+  },
+  {
+    key: "cartao_cnpj",
+    label: "Cartão CNPJ",
+    hint: "Emitido pela Receita Federal",
+    section: "empresa",
+    forClientType: "PJ",
+  },
+  {
+    key: "balanco",
+    label: "Balanço / DRE",
+    hint: "Últimos 12 meses",
+    section: "empresa",
+    forClientType: "PJ",
+  },
+  {
+    key: "faturamento",
+    label: "Comprovante de faturamento",
+    hint: "Últimos 6 meses",
+    section: "empresa",
+    forClientType: "PJ",
+  },
 ];
 
 function formatCEP(v: string) {
   const d = (v ?? "").replace(/\D/g, "").slice(0, 8);
-  return d.length > 5 ? `${d.slice(0,5)}-${d.slice(5)}` : d;
+  return d.length > 5 ? `${d.slice(0, 5)}-${d.slice(5)}` : d;
 }
 
 type Props = { open: boolean; onOpenChange: (o: boolean) => void };
@@ -102,15 +249,27 @@ const STEPS = [
 // ---------- helpers ----------
 function formatPhone(v: string) {
   const d = v.replace(/\D/g, "").slice(0, 11);
-  if (d.length <= 10) return d.replace(/(\d{0,2})(\d{0,4})(\d{0,4}).*/, (_, a, b, c) => [a && `(${a}`, a && a.length === 2 ? ") " : "", b, c && `-${c}`].filter(Boolean).join("").trim());
+  if (d.length <= 10)
+    return d.replace(/(\d{0,2})(\d{0,4})(\d{0,4}).*/, (_, a, b, c) =>
+      [a && `(${a}`, a && a.length === 2 ? ") " : "", b, c && `-${c}`]
+        .filter(Boolean)
+        .join("")
+        .trim(),
+    );
   return d.replace(/(\d{2})(\d{5})(\d{0,4}).*/, "($1) $2-$3");
 }
-function onlyDigits(v: string) { return v.replace(/\D/g, ""); }
+function onlyDigits(v: string) {
+  return v.replace(/\D/g, "");
+}
 const ZERO_BRL = "R$ 0,00";
 function formatCurrency(v: string) {
   const d = onlyDigits(v);
-  const num = (Number(d || "0")) / 100;
-  return num.toLocaleString("pt-BR", { style: "currency", currency: "BRL", maximumFractionDigits: 2 });
+  const num = Number(d || "0") / 100;
+  return num.toLocaleString("pt-BR", {
+    style: "currency",
+    currency: "BRL",
+    maximumFractionDigits: 2,
+  });
 }
 function parseCurrency(v: string): number | null {
   const d = onlyDigits(v);
@@ -126,23 +285,35 @@ function isCurrencyEmpty(v: string) {
 const initialForm = {
   operation: "cgi" as keyof typeof leadProducts,
   operationFields: {} as Record<string, string>,
-  client_name: "", phone: "", email: "", city: "",
+  client_name: "",
+  phone: "",
+  email: "",
+  city: "",
   client_type: "PF" as "PF" | "PJ",
   tax_id: "",
   marital_status: "" as "" | "solteiro" | "casado" | "uniao_estavel" | "divorciado" | "viuvo",
   professional_situation: "",
   occupation: "",
   // cônjuge
-  spouse_name: "", spouse_tax_id: "", spouse_phone: "", spouse_email: "",
+  spouse_name: "",
+  spouse_tax_id: "",
+  spouse_phone: "",
+  spouse_email: "",
   // imóvel
   property_type: "",
   property_paid_off: true,
   property_remaining_balance: ZERO_BRL,
   credit_purpose: "",
   property_cep: "",
-  property_street: "", property_number: "", property_complement: "",
-  property_neighborhood: "", property_city: "", property_state: "",
-  property_value: ZERO_BRL, desired_credit: ZERO_BRL, monthly_income: ZERO_BRL,
+  property_street: "",
+  property_number: "",
+  property_complement: "",
+  property_neighborhood: "",
+  property_city: "",
+  property_state: "",
+  property_value: ZERO_BRL,
+  desired_credit: ZERO_BRL,
+  monthly_income: ZERO_BRL,
   broker_id: "" as string,
 };
 
@@ -160,15 +331,25 @@ function loadDraft(uid?: string): DraftPayload | null {
     // backwards-compat: garante tax_id presente
     parsed.form = { ...initialForm, ...parsed.form };
     return parsed;
-  } catch { return null; }
+  } catch {
+    return null;
+  }
 }
 function saveDraft(uid: string | undefined, data: DraftPayload) {
   if (typeof window === "undefined") return;
-  try { window.localStorage.setItem(draftKey(uid), JSON.stringify(data)); } catch { /* quota */ }
+  try {
+    window.localStorage.setItem(draftKey(uid), JSON.stringify(data));
+  } catch {
+    /* quota */
+  }
 }
 function clearDraft(uid?: string) {
   if (typeof window === "undefined") return;
-  try { window.localStorage.removeItem(draftKey(uid)); } catch { /* ignore */ }
+  try {
+    window.localStorage.removeItem(draftKey(uid));
+  } catch {
+    /* ignore */
+  }
 }
 function isFormDirty(f: typeof initialForm) {
   return (
@@ -178,14 +359,30 @@ function isFormDirty(f: typeof initialForm) {
     f.phone !== "" ||
     f.email !== "" ||
     f.city !== "" ||
-    !isCurrencyEmpty(f.property_value) || !isCurrencyEmpty(f.desired_credit) || !isCurrencyEmpty(f.monthly_income) ||
-    f.broker_id !== "" || f.client_type !== "PF" || f.tax_id !== "" ||
-    f.marital_status !== "" || f.professional_situation !== "" || f.occupation !== "" ||
-    f.spouse_name !== "" || f.spouse_tax_id !== "" || f.spouse_phone !== "" || f.spouse_email !== "" ||
-    f.property_type !== "" || f.credit_purpose !== "" || f.property_paid_off !== true ||
+    !isCurrencyEmpty(f.property_value) ||
+    !isCurrencyEmpty(f.desired_credit) ||
+    !isCurrencyEmpty(f.monthly_income) ||
+    f.broker_id !== "" ||
+    f.client_type !== "PF" ||
+    f.tax_id !== "" ||
+    f.marital_status !== "" ||
+    f.professional_situation !== "" ||
+    f.occupation !== "" ||
+    f.spouse_name !== "" ||
+    f.spouse_tax_id !== "" ||
+    f.spouse_phone !== "" ||
+    f.spouse_email !== "" ||
+    f.property_type !== "" ||
+    f.credit_purpose !== "" ||
+    f.property_paid_off !== true ||
     !isCurrencyEmpty(f.property_remaining_balance) ||
-    f.property_cep !== "" || f.property_street !== "" || f.property_number !== "" ||
-    f.property_complement !== "" || f.property_neighborhood !== "" || f.property_city !== "" || f.property_state !== ""
+    f.property_cep !== "" ||
+    f.property_street !== "" ||
+    f.property_number !== "" ||
+    f.property_complement !== "" ||
+    f.property_neighborhood !== "" ||
+    f.property_city !== "" ||
+    f.property_state !== ""
   );
 }
 function timeAgo(ts: number) {
@@ -202,18 +399,39 @@ function timeAgo(ts: number) {
 // Sanitiza/normaliza um rascunho restaurado, ajustando inconsistências
 function sanitizeDraft(
   raw: Partial<typeof initialForm> | undefined | null,
-  opts: { validBrokerIds?: string[] } = {}
+  opts: { validBrokerIds?: string[] } = {},
 ): { form: typeof initialForm; fixes: string[] } {
   const fixes: string[] = [];
   const f: typeof initialForm = { ...initialForm, ...(raw ?? {}) };
 
-  for (const k of ["client_name", "phone", "email", "city", "tax_id", "broker_id",
-    "marital_status", "professional_situation", "occupation",
-    "spouse_name", "spouse_tax_id", "spouse_phone", "spouse_email",
-    "property_type", "credit_purpose",
-    "property_cep", "property_street", "property_number", "property_complement",
-    "property_neighborhood", "property_city", "property_state"] as const) {
-    if (typeof f[k] !== "string") { (f as any)[k] = ""; fixes.push(`Campo ${k} restaurado`); }
+  for (const k of [
+    "client_name",
+    "phone",
+    "email",
+    "city",
+    "tax_id",
+    "broker_id",
+    "marital_status",
+    "professional_situation",
+    "occupation",
+    "spouse_name",
+    "spouse_tax_id",
+    "spouse_phone",
+    "spouse_email",
+    "property_type",
+    "credit_purpose",
+    "property_cep",
+    "property_street",
+    "property_number",
+    "property_complement",
+    "property_neighborhood",
+    "property_city",
+    "property_state",
+  ] as const) {
+    if (typeof f[k] !== "string") {
+      (f as any)[k] = "";
+      fixes.push(`Campo ${k} restaurado`);
+    }
   }
   f.operation = leadOperation(f.operation) ?? "cgi";
   f.operationFields = Object.fromEntries(
@@ -272,7 +490,10 @@ function sanitizeDraft(
   // Cônjuge: se estado civil não é casado/união estável, limpa
   const isMarried = f.marital_status === "casado" || f.marital_status === "uniao_estavel";
   if (!isMarried && (f.spouse_name || f.spouse_tax_id || f.spouse_phone || f.spouse_email)) {
-    f.spouse_name = ""; f.spouse_tax_id = ""; f.spouse_phone = ""; f.spouse_email = "";
+    f.spouse_name = "";
+    f.spouse_tax_id = "";
+    f.spouse_phone = "";
+    f.spouse_email = "";
     fixes.push("Dados do cônjuge removidos (estado civil não é casado)");
   }
   if (f.spouse_tax_id) {
@@ -331,8 +552,8 @@ export function NewLeadDialog({ open, onOpenChange }: Props) {
     enabled: open,
   });
 
-  const defaultBrokerId = brokers.find((broker) => broker.is_owned)?.id ??
-    (brokers.length === 1 ? brokers[0].id : "");
+  const defaultBrokerId =
+    brokers.find((broker) => broker.is_owned)?.id ?? (brokers.length === 1 ? brokers[0].id : "");
 
   const ltv = useMemo(() => {
     if (form.operation !== "cgi") return null;
@@ -344,9 +565,17 @@ export function NewLeadDialog({ open, onOpenChange }: Props) {
 
   const ltvBadge = useMemo(() => {
     if (ltv == null) return null;
-    if (ltv > 60) return { label: "LTV alto", tone: "bg-destructive/10 text-destructive border-destructive/20" };
-    if (ltv > 50) return { label: "LTV moderado", tone: "bg-amber-500/10 text-amber-700 border-amber-500/20" };
-    return { label: "LTV saudável", tone: "bg-emerald-500/10 text-emerald-700 border-emerald-500/20" };
+    if (ltv > 60)
+      return {
+        label: "LTV alto",
+        tone: "bg-destructive/10 text-destructive border-destructive/20",
+      };
+    if (ltv > 50)
+      return { label: "LTV moderado", tone: "bg-amber-500/10 text-amber-700 border-amber-500/20" };
+    return {
+      label: "LTV saudável",
+      tone: "bg-emerald-500/10 text-emerald-700 border-emerald-500/20",
+    };
   }, [ltv]);
 
   // ----- CPF/CNPJ -----
@@ -372,7 +601,11 @@ export function NewLeadDialog({ open, onOpenChange }: Props) {
         tax_id: formatTaxId(digits),
         client_type: digits.length === 11 ? "PF" : "PJ",
       }));
-      toast.message(digits.length === 11 ? "CPF detectado e preenchido automaticamente" : "CNPJ detectado e preenchido automaticamente");
+      toast.message(
+        digits.length === 11
+          ? "CPF detectado e preenchido automaticamente"
+          : "CNPJ detectado e preenchido automaticamente",
+      );
       return;
     }
     setForm((f) => ({ ...f, client_name: raw }));
@@ -387,7 +620,10 @@ export function NewLeadDialog({ open, onOpenChange }: Props) {
   const isMarried = form.marital_status === "casado" || form.marital_status === "uniao_estavel";
 
   // CPF cônjuge
-  const spouseTaxValidation = useMemo(() => validateTaxId(form.spouse_tax_id), [form.spouse_tax_id]);
+  const spouseTaxValidation = useMemo(
+    () => validateTaxId(form.spouse_tax_id),
+    [form.spouse_tax_id],
+  );
 
   // Lookup ViaCEP
   const [cepLoading, setCepLoading] = useState(false);
@@ -419,15 +655,30 @@ export function NewLeadDialog({ open, onOpenChange }: Props) {
 
   // Quando estado civil deixa de ser casado/união, limpa cônjuge
   useEffect(() => {
-    if (!isMarried && (form.spouse_name || form.spouse_tax_id || form.spouse_phone || form.spouse_email)) {
-      setForm((f) => ({ ...f, spouse_name: "", spouse_tax_id: "", spouse_phone: "", spouse_email: "" }));
+    if (
+      !isMarried &&
+      (form.spouse_name || form.spouse_tax_id || form.spouse_phone || form.spouse_email)
+    ) {
+      setForm((f) => ({
+        ...f,
+        spouse_name: "",
+        spouse_tax_id: "",
+        spouse_phone: "",
+        spouse_email: "",
+      }));
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isMarried]);
 
   const reset = () => {
-    setForm(initialForm); setStep(1); setDraftMeta(null); setResumed(false); setHasPendingDraft(false);
-    setPendingFiles({}); setCreatedLeadId(null); setUploading(false);
+    setForm(initialForm);
+    setStep(1);
+    setDraftMeta(null);
+    setResumed(false);
+    setHasPendingDraft(false);
+    setPendingFiles({});
+    setCreatedLeadId(null);
+    setUploading(false);
     setProductSelected(false);
   };
 
@@ -454,7 +705,9 @@ export function NewLeadDialog({ open, onOpenChange }: Props) {
       saveDraft(user?.id, payload);
       setDraftMeta({ savedAt: payload.savedAt });
     }, 600);
-    return () => { if (saveTimer.current) clearTimeout(saveTimer.current); };
+    return () => {
+      if (saveTimer.current) clearTimeout(saveTimer.current);
+    };
   }, [form, step, open, user?.id, createdLeadId]);
 
   const restoreDraft = () => {
@@ -612,7 +865,10 @@ export function NewLeadDialog({ open, onOpenChange }: Props) {
       const merged = [...current];
       for (const f of arr) {
         const k = `${f.name}::${f.size}`;
-        if (!seen.has(k)) { merged.push(f); seen.add(k); }
+        if (!seen.has(k)) {
+          merged.push(f);
+          seen.add(k);
+        }
       }
       return { ...prev, [categoryKey]: merged };
     });
@@ -655,8 +911,12 @@ export function NewLeadDialog({ open, onOpenChange }: Props) {
         for (const cat of visibleDocCategories) {
           const files = pendingFiles[cat.key] ?? [];
           for (const f of files) {
-            try { await uploadOneToLead(createdLeadId, f, cat.label); ok++; }
-            catch (e: any) { toast.error(`Falha em ${f.name}`, { description: e.message }); }
+            try {
+              await uploadOneToLead(createdLeadId, f, cat.label);
+              ok++;
+            } catch (e: any) {
+              toast.error(`Falha em ${f.name}`, { description: e.message });
+            }
           }
         }
         if (ok > 0) toast.success(`${ok} documento(s) enviado(s)`);
@@ -678,25 +938,28 @@ export function NewLeadDialog({ open, onOpenChange }: Props) {
   const canSubmit = canNextStep1 && !create.isPending;
 
   return (
-    <Dialog open={open} onOpenChange={(o) => {
-      if (!o && uploading) return; // não fechar no meio do upload
-      if (!o && createdLeadId) {
-        // já criou: ao fechar manualmente, vai pra ficha
-        const id = createdLeadId;
-        onOpenChange(false);
-        reset();
-        navigate({ to: "/leads/$id", params: { id } });
-        return;
-      }
-      if (!o && !createdLeadId && isFormDirty(form)) {
-        const payload = { form, step, savedAt: Date.now() };
-        saveDraft(user?.id, payload);
-      }
-      onOpenChange(o);
-    }}>
-      <DialogContent className="max-w-2xl p-0 gap-0 overflow-hidden">
+    <Dialog
+      open={open}
+      onOpenChange={(o) => {
+        if (!o && uploading) return; // não fechar no meio do upload
+        if (!o && createdLeadId) {
+          // já criou: ao fechar manualmente, vai pra ficha
+          const id = createdLeadId;
+          onOpenChange(false);
+          reset();
+          navigate({ to: "/leads/$id", params: { id } });
+          return;
+        }
+        if (!o && !createdLeadId && isFormDirty(form)) {
+          const payload = { form, step, savedAt: Date.now() };
+          saveDraft(user?.id, payload);
+        }
+        onOpenChange(o);
+      }}
+    >
+      <DialogContent className="flex max-w-2xl flex-col gap-0 overflow-y-auto p-0 sm:p-0">
         {/* Header */}
-        <div className="px-6 pt-6 pb-4 border-b border-border/60 bg-gradient-to-b from-muted/30 to-transparent">
+        <div className="shrink-0 px-3 pt-3 pb-2 sm:px-6 sm:pt-6 sm:pb-4 border-b border-border/60 bg-gradient-to-b from-muted/30 to-transparent">
           <DialogHeader className="space-y-1">
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2">
@@ -706,7 +969,9 @@ export function NewLeadDialog({ open, onOpenChange }: Props) {
                 <div>
                   <DialogTitle className="text-xl tracking-tight">Novo lead</DialogTitle>
                   <DialogDescription className="text-xs">
-                    {resumed ? "Continuando rascunho salvo." : "Cadastre um cliente em poucos passos."}
+                    {resumed
+                      ? "Continuando rascunho salvo."
+                      : "Cadastre um cliente em poucos passos."}
                   </DialogDescription>
                 </div>
               </div>
@@ -725,14 +990,27 @@ export function NewLeadDialog({ open, onOpenChange }: Props) {
                 <FileClock className="h-4 w-4 text-gold-foreground" strokeWidth={1.75} />
               </div>
               <div className="flex-1 min-w-0">
-                <p className="text-sm font-medium leading-tight">Você tem um cadastro em andamento</p>
-                <p className="text-[11px] text-muted-foreground">Salvo {timeAgo(draftMeta.savedAt)} — deseja continuar de onde parou?</p>
+                <p className="text-sm font-medium leading-tight">
+                  Você tem um cadastro em andamento
+                </p>
+                <p className="text-[11px] text-muted-foreground">
+                  Salvo {timeAgo(draftMeta.savedAt)} — deseja continuar de onde parou?
+                </p>
               </div>
               <div className="flex items-center gap-1.5 shrink-0">
-                <Button size="sm" variant="ghost" className="h-8 px-2 text-muted-foreground hover:text-destructive" onClick={discardDraft}>
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  className="h-8 px-2 text-muted-foreground hover:text-destructive"
+                  onClick={discardDraft}
+                >
                   <Trash2 className="h-3.5 w-3.5 mr-1" /> Descartar
                 </Button>
-                <Button size="sm" className="h-8 bg-gold text-gold-foreground hover:bg-gold/90" onClick={restoreDraft}>
+                <Button
+                  size="sm"
+                  className="h-8 bg-gold text-gold-foreground hover:bg-gold/90"
+                  onClick={restoreDraft}
+                >
                   Continuar
                 </Button>
               </div>
@@ -741,32 +1019,52 @@ export function NewLeadDialog({ open, onOpenChange }: Props) {
 
           {/* Stepper */}
           {productSelected && (
-          <div className="mt-5 flex items-center gap-2">
-            {STEPS.map((s, i) => {
-              const Icon = s.icon;
-              const active = step === s.id;
-              const done = step > s.id;
-              return (
-                <div key={s.id} className="flex items-center gap-2 flex-1">
-                  <div className={cn(
-                    "h-8 w-8 shrink-0 rounded-full flex items-center justify-center border transition-all",
-                    done && "bg-gold/20 border-gold text-gold-foreground",
-                    active && "bg-foreground text-background border-foreground shadow-elegant",
-                    !active && !done && "bg-background border-border text-muted-foreground"
-                  )}>
-                    {done ? <Check className="h-4 w-4" /> : <Icon className="h-4 w-4" strokeWidth={1.75} />}
+            <div className="mt-5 flex items-center gap-2">
+              {STEPS.map((s, i) => {
+                const Icon = s.icon;
+                const active = step === s.id;
+                const done = step > s.id;
+                return (
+                  <div key={s.id} className="flex items-center gap-2 flex-1">
+                    <div
+                      className={cn(
+                        "h-8 w-8 shrink-0 rounded-full flex items-center justify-center border transition-all",
+                        done && "bg-gold/20 border-gold text-gold-foreground",
+                        active && "bg-foreground text-background border-foreground shadow-elegant",
+                        !active && !done && "bg-background border-border text-muted-foreground",
+                      )}
+                    >
+                      {done ? (
+                        <Check className="h-4 w-4" />
+                      ) : (
+                        <Icon className="h-4 w-4" strokeWidth={1.75} />
+                      )}
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <p
+                        className={cn(
+                          "text-xs font-medium truncate",
+                          active ? "text-foreground" : "text-muted-foreground",
+                        )}
+                      >
+                        {s.label}
+                      </p>
+                      <p className="text-[10px] text-muted-foreground truncate hidden sm:block">
+                        {s.desc}
+                      </p>
+                    </div>
+                    {i < STEPS.length - 1 && (
+                      <div
+                        className={cn(
+                          "h-px flex-1 transition-colors",
+                          done ? "bg-gold/60" : "bg-border",
+                        )}
+                      />
+                    )}
                   </div>
-                  <div className="min-w-0 flex-1">
-                    <p className={cn("text-xs font-medium truncate", active ? "text-foreground" : "text-muted-foreground")}>{s.label}</p>
-                    <p className="text-[10px] text-muted-foreground truncate hidden sm:block">{s.desc}</p>
-                  </div>
-                  {i < STEPS.length - 1 && (
-                    <div className={cn("h-px flex-1 transition-colors", done ? "bg-gold/60" : "bg-border")} />
-                  )}
-                </div>
-              );
-            })}
-          </div>
+                );
+              })}
+            </div>
           )}
         </div>
 
@@ -774,8 +1072,12 @@ export function NewLeadDialog({ open, onOpenChange }: Props) {
         {!productSelected && (
           <div className="px-6 py-8">
             <div className="text-center mb-6">
-              <h3 className="text-lg font-semibold tracking-tight">Qual produto deseja oferecer?</h3>
-              <p className="text-xs text-muted-foreground mt-1">Selecione a modalidade do empréstimo antes de cadastrar o cliente.</p>
+              <h3 className="text-lg font-semibold tracking-tight">
+                Qual produto deseja oferecer?
+              </h3>
+              <p className="text-xs text-muted-foreground mt-1">
+                Selecione a modalidade do empréstimo antes de cadastrar o cliente.
+              </p>
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 max-w-2xl mx-auto">
               {Object.entries(leadProducts).map(([key, label]) => (
@@ -804,236 +1106,277 @@ export function NewLeadDialog({ open, onOpenChange }: Props) {
         )}
 
         {productSelected && (
-        <>
-
-
-        {/* Body */}
-        <div className="px-6 py-6 max-h-[60vh] overflow-y-auto">
-          {step === 1 && (
-            <div className="space-y-5 animate-in fade-in-50 duration-200">
-              {/* Tipo PF/PJ – cards */}
-              <div>
-                <Label className="text-xs uppercase tracking-wider text-muted-foreground">Tipo de cliente</Label>
-                <div className="mt-2 grid grid-cols-2 gap-2">
-                  {[
-                    { v: "PF", label: "Pessoa Física", icon: User },
-                    { v: "PJ", label: "Pessoa Jurídica", icon: Building2 },
-                  ].map((opt) => {
-                    const Icon = opt.icon;
-                    const active = form.client_type === opt.v;
-                    return (
-                      <button
-                        type="button"
-                        key={opt.v}
-                        onClick={() => setForm({ ...form, client_type: opt.v as "PF" | "PJ" })}
-                        className={cn(
-                          "flex items-center gap-3 rounded-lg border p-3 text-left transition-all hover:bg-muted/40",
-                          active ? "border-gold bg-gold/10 shadow-gold" : "border-border"
-                        )}
-                      >
-                        <div className={cn("h-9 w-9 rounded-md flex items-center justify-center", active ? "bg-gold/20" : "bg-muted")}>
-                          <Icon className="h-4 w-4" strokeWidth={1.75} />
-                        </div>
-                        <div>
-                          <p className="text-sm font-medium">{opt.label}</p>
-                          <p className="text-[11px] text-muted-foreground">{opt.v === "PF" ? "CPF e renda pessoal" : "CNPJ e faturamento"}</p>
-                        </div>
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-
-              <Field label="Nome completo" required icon={User}>
-                <Input
-                  autoFocus
-                  placeholder={form.client_type === "PF" ? "Ex.: Mariana Almeida" : "Ex.: Almeida Construtora LTDA"}
-                  value={form.client_name}
-                  onChange={(e) => onChangeName(e.target.value)}
-                />
-              </Field>
-
-              <Field
-                label={taxValidation.kind === "CNPJ" ? "CNPJ" : taxValidation.kind === "CPF" ? "CPF" : "CPF / CNPJ"}
-                icon={IdCard}
-                hint="Detecta PF ou PJ automaticamente"
-              >
-                <div className="relative">
-                  <Input
-                    inputMode="numeric"
-                    placeholder="000.000.000-00 ou 00.000.000/0000-00"
-                    value={form.tax_id}
-                    onChange={(e) => onChangeTaxId(e.target.value)}
-                    maxLength={18}
-                    aria-invalid={taxValidation.isComplete && !taxValidation.isValid}
-                    className={cn(
-                      "pr-9 tabular-nums",
-                      taxValidation.isComplete && !taxValidation.isValid && "border-destructive focus-visible:ring-destructive/40",
-                      taxValidation.isValid && "border-emerald-500/60 focus-visible:ring-emerald-500/30"
-                    )}
-                  />
-                  {taxValidation.isComplete && taxValidation.isValid && (
-                    <CheckCircle2 className="absolute right-2.5 top-1/2 -translate-y-1/2 h-4 w-4 text-emerald-600" />
-                  )}
-                  {taxValidation.isComplete && !taxValidation.isValid && (
-                    <AlertCircle className="absolute right-2.5 top-1/2 -translate-y-1/2 h-4 w-4 text-destructive" />
-                  )}
-                </div>
-                {form.tax_id && taxValidation.message && (
-                  <p className={cn(
-                    "mt-1 text-[11px] flex items-center gap-1",
-                    taxValidation.isComplete ? "text-destructive" : "text-muted-foreground"
-                  )}>
-                    <AlertCircle className="h-3 w-3" /> {taxValidation.message}
-                  </p>
-                )}
-                {taxValidation.isValid && (
-                  <p className="mt-1 text-[11px] text-emerald-700 flex items-center gap-1">
-                    <CheckCircle2 className="h-3 w-3" /> {taxValidation.kind} válido — tipo {taxValidation.kind === "CPF" ? "Pessoa Física" : "Pessoa Jurídica"} selecionado.
-                  </p>
-                )}
-              </Field>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <Field label="Telefone / WhatsApp" icon={Phone}>
-                  <Input
-                    inputMode="tel"
-                    placeholder="(11) 91234-5678"
-                    value={form.phone}
-                    onChange={(e) => setForm({ ...form, phone: formatPhone(e.target.value) })}
-                  />
-                </Field>
-                <Field label="E-mail" icon={Mail}>
-                  <Input
-                    type="email"
-                    placeholder="cliente@email.com"
-                    value={form.email}
-                    onChange={(e) => setForm({ ...form, email: e.target.value })}
-                  />
-                </Field>
-              </div>
-
-              <Field label="Cidade do cliente" icon={MapPin}>
-                <Input
-                  placeholder="Recife / PE"
-                  value={form.city}
-                  onChange={(e) => setForm({ ...form, city: e.target.value })}
-                />
-              </Field>
-
-              {/* Estado civil */}
-              {form.client_type === "PF" && (
-                <Field label="Estado civil" icon={Heart}>
-                  <Select
-                    value={form.marital_status}
-                    onValueChange={(v) => setForm({ ...form, marital_status: v as any })}
-                  >
-                    <SelectTrigger><SelectValue placeholder="Selecione..." /></SelectTrigger>
-                    <SelectContent>
-                      {MARITAL_OPTIONS.map((m) => (
-                        <SelectItem key={m.v} value={m.v}>{m.label}</SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </Field>
-              )}
-
-              {/* Bloco do cônjuge */}
-              {form.client_type === "PF" && isMarried && (
-                <div className="rounded-xl border border-gold/30 bg-gold/5 p-4 space-y-4 animate-in fade-in-50 slide-in-from-top-1">
-                  <div className="flex items-center gap-2">
-                    <div className="h-7 w-7 rounded-md bg-gold/20 flex items-center justify-center">
-                      <Heart className="h-3.5 w-3.5 text-gold-foreground" strokeWidth={1.75} />
-                    </div>
-                    <div>
-                      <p className="text-sm font-semibold leading-tight">Dados do(a) cônjuge</p>
-                      <p className="text-[11px] text-muted-foreground">Necessário para análise — documentos do(a) cônjuge serão exigidos no checklist.</p>
+          <>
+            {/* Body */}
+            <div className="min-h-24 flex-1 overflow-y-auto overscroll-contain px-3 py-3 sm:px-6 sm:py-6">
+              {step === 1 && (
+                <div className="space-y-5 animate-in fade-in-50 duration-200">
+                  {/* Tipo PF/PJ – cards */}
+                  <div>
+                    <Label className="text-xs uppercase tracking-wider text-muted-foreground">
+                      Tipo de cliente
+                    </Label>
+                    <div className="mt-2 grid grid-cols-2 gap-2">
+                      {[
+                        { v: "PF", label: "Pessoa Física", icon: User },
+                        { v: "PJ", label: "Pessoa Jurídica", icon: Building2 },
+                      ].map((opt) => {
+                        const Icon = opt.icon;
+                        const active = form.client_type === opt.v;
+                        return (
+                          <button
+                            type="button"
+                            key={opt.v}
+                            onClick={() => setForm({ ...form, client_type: opt.v as "PF" | "PJ" })}
+                            className={cn(
+                              "flex items-center gap-3 rounded-lg border p-3 text-left transition-all hover:bg-muted/40",
+                              active ? "border-gold bg-gold/10 shadow-gold" : "border-border",
+                            )}
+                          >
+                            <div
+                              className={cn(
+                                "h-9 w-9 rounded-md flex items-center justify-center",
+                                active ? "bg-gold/20" : "bg-muted",
+                              )}
+                            >
+                              <Icon className="h-4 w-4" strokeWidth={1.75} />
+                            </div>
+                            <div>
+                              <p className="text-sm font-medium">{opt.label}</p>
+                              <p className="text-[11px] text-muted-foreground">
+                                {opt.v === "PF" ? "CPF e renda pessoal" : "CNPJ e faturamento"}
+                              </p>
+                            </div>
+                          </button>
+                        );
+                      })}
                     </div>
                   </div>
 
-                  <Field label="Nome completo do(a) cônjuge" icon={User}>
+                  <Field label="Nome completo" required icon={User}>
                     <Input
-                      placeholder="Ex.: Ana Souza"
-                      value={form.spouse_name}
-                      onChange={(e) => setForm({ ...form, spouse_name: e.target.value })}
+                      autoFocus
+                      placeholder={
+                        form.client_type === "PF"
+                          ? "Ex.: Mariana Almeida"
+                          : "Ex.: Almeida Construtora LTDA"
+                      }
+                      value={form.client_name}
+                      onChange={(e) => onChangeName(e.target.value)}
                     />
                   </Field>
 
-                  <Field label="CPF do(a) cônjuge" icon={IdCard}>
+                  <Field
+                    label={
+                      taxValidation.kind === "CNPJ"
+                        ? "CNPJ"
+                        : taxValidation.kind === "CPF"
+                          ? "CPF"
+                          : "CPF / CNPJ"
+                    }
+                    icon={IdCard}
+                    hint="Detecta PF ou PJ automaticamente"
+                  >
                     <div className="relative">
                       <Input
                         inputMode="numeric"
-                        placeholder="000.000.000-00"
-                        value={form.spouse_tax_id}
-                        onChange={(e) => {
-                          const d = digitsOnly(e.target.value).slice(0, 11);
-                          setForm({ ...form, spouse_tax_id: d ? formatTaxId(d) : "" });
-                        }}
-                        maxLength={14}
+                        placeholder="000.000.000-00 ou 00.000.000/0000-00"
+                        value={form.tax_id}
+                        onChange={(e) => onChangeTaxId(e.target.value)}
+                        maxLength={18}
+                        aria-invalid={taxValidation.isComplete && !taxValidation.isValid}
                         className={cn(
                           "pr-9 tabular-nums",
-                          spouseTaxValidation.isComplete && !spouseTaxValidation.isValid && "border-destructive focus-visible:ring-destructive/40",
-                          spouseTaxValidation.isValid && spouseTaxValidation.kind === "CPF" && "border-emerald-500/60 focus-visible:ring-emerald-500/30"
+                          taxValidation.isComplete &&
+                            !taxValidation.isValid &&
+                            "border-destructive focus-visible:ring-destructive/40",
+                          taxValidation.isValid &&
+                            "border-emerald-500/60 focus-visible:ring-emerald-500/30",
                         )}
                       />
-                      {spouseTaxValidation.isComplete && spouseTaxValidation.isValid && (
+                      {taxValidation.isComplete && taxValidation.isValid && (
                         <CheckCircle2 className="absolute right-2.5 top-1/2 -translate-y-1/2 h-4 w-4 text-emerald-600" />
                       )}
-                      {spouseTaxValidation.isComplete && !spouseTaxValidation.isValid && (
+                      {taxValidation.isComplete && !taxValidation.isValid && (
                         <AlertCircle className="absolute right-2.5 top-1/2 -translate-y-1/2 h-4 w-4 text-destructive" />
                       )}
                     </div>
-                    {form.spouse_tax_id && spouseTaxValidation.message && (
-                      <p className={cn(
-                        "mt-1 text-[11px] flex items-center gap-1",
-                        spouseTaxValidation.isComplete ? "text-destructive" : "text-muted-foreground"
-                      )}>
-                        <AlertCircle className="h-3 w-3" /> {spouseTaxValidation.message}
+                    {form.tax_id && taxValidation.message && (
+                      <p
+                        className={cn(
+                          "mt-1 text-[11px] flex items-center gap-1",
+                          taxValidation.isComplete ? "text-destructive" : "text-muted-foreground",
+                        )}
+                      >
+                        <AlertCircle className="h-3 w-3" /> {taxValidation.message}
+                      </p>
+                    )}
+                    {taxValidation.isValid && (
+                      <p className="mt-1 text-[11px] text-emerald-700 flex items-center gap-1">
+                        <CheckCircle2 className="h-3 w-3" /> {taxValidation.kind} válido — tipo{" "}
+                        {taxValidation.kind === "CPF" ? "Pessoa Física" : "Pessoa Jurídica"}{" "}
+                        selecionado.
                       </p>
                     )}
                   </Field>
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <Field label="Telefone do(a) cônjuge" icon={Phone}>
+                    <Field label="Telefone / WhatsApp" icon={Phone}>
                       <Input
                         inputMode="tel"
                         placeholder="(11) 91234-5678"
-                        value={form.spouse_phone}
-                        onChange={(e) => setForm({ ...form, spouse_phone: formatPhone(e.target.value) })}
+                        value={form.phone}
+                        onChange={(e) => setForm({ ...form, phone: formatPhone(e.target.value) })}
                       />
                     </Field>
-                    <Field label="E-mail do(a) cônjuge" icon={Mail}>
+                    <Field label="E-mail" icon={Mail}>
                       <Input
                         type="email"
-                        placeholder="conjuge@email.com"
-                        value={form.spouse_email}
-                        onChange={(e) => setForm({ ...form, spouse_email: e.target.value })}
+                        placeholder="cliente@email.com"
+                        value={form.email}
+                        onChange={(e) => setForm({ ...form, email: e.target.value })}
                       />
                     </Field>
                   </div>
+
+                  <Field label="Cidade do cliente" icon={MapPin}>
+                    <Input
+                      placeholder="Recife / PE"
+                      value={form.city}
+                      onChange={(e) => setForm({ ...form, city: e.target.value })}
+                    />
+                  </Field>
+
+                  {/* Estado civil */}
+                  {form.client_type === "PF" && (
+                    <Field label="Estado civil" icon={Heart}>
+                      <Select
+                        value={form.marital_status}
+                        onValueChange={(v) => setForm({ ...form, marital_status: v as any })}
+                      >
+                        <SelectTrigger>
+                          <SelectValue placeholder="Selecione..." />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {MARITAL_OPTIONS.map((m) => (
+                            <SelectItem key={m.v} value={m.v}>
+                              {m.label}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </Field>
+                  )}
+
+                  {/* Bloco do cônjuge */}
+                  {form.client_type === "PF" && isMarried && (
+                    <div className="rounded-xl border border-gold/30 bg-gold/5 p-4 space-y-4 animate-in fade-in-50 slide-in-from-top-1">
+                      <div className="flex items-center gap-2">
+                        <div className="h-7 w-7 rounded-md bg-gold/20 flex items-center justify-center">
+                          <Heart className="h-3.5 w-3.5 text-gold-foreground" strokeWidth={1.75} />
+                        </div>
+                        <div>
+                          <p className="text-sm font-semibold leading-tight">Dados do(a) cônjuge</p>
+                          <p className="text-[11px] text-muted-foreground">
+                            Necessário para análise — documentos do(a) cônjuge serão exigidos no
+                            checklist.
+                          </p>
+                        </div>
+                      </div>
+
+                      <Field label="Nome completo do(a) cônjuge" icon={User}>
+                        <Input
+                          placeholder="Ex.: Ana Souza"
+                          value={form.spouse_name}
+                          onChange={(e) => setForm({ ...form, spouse_name: e.target.value })}
+                        />
+                      </Field>
+
+                      <Field label="CPF do(a) cônjuge" icon={IdCard}>
+                        <div className="relative">
+                          <Input
+                            inputMode="numeric"
+                            placeholder="000.000.000-00"
+                            value={form.spouse_tax_id}
+                            onChange={(e) => {
+                              const d = digitsOnly(e.target.value).slice(0, 11);
+                              setForm({ ...form, spouse_tax_id: d ? formatTaxId(d) : "" });
+                            }}
+                            maxLength={14}
+                            className={cn(
+                              "pr-9 tabular-nums",
+                              spouseTaxValidation.isComplete &&
+                                !spouseTaxValidation.isValid &&
+                                "border-destructive focus-visible:ring-destructive/40",
+                              spouseTaxValidation.isValid &&
+                                spouseTaxValidation.kind === "CPF" &&
+                                "border-emerald-500/60 focus-visible:ring-emerald-500/30",
+                            )}
+                          />
+                          {spouseTaxValidation.isComplete && spouseTaxValidation.isValid && (
+                            <CheckCircle2 className="absolute right-2.5 top-1/2 -translate-y-1/2 h-4 w-4 text-emerald-600" />
+                          )}
+                          {spouseTaxValidation.isComplete && !spouseTaxValidation.isValid && (
+                            <AlertCircle className="absolute right-2.5 top-1/2 -translate-y-1/2 h-4 w-4 text-destructive" />
+                          )}
+                        </div>
+                        {form.spouse_tax_id && spouseTaxValidation.message && (
+                          <p
+                            className={cn(
+                              "mt-1 text-[11px] flex items-center gap-1",
+                              spouseTaxValidation.isComplete
+                                ? "text-destructive"
+                                : "text-muted-foreground",
+                            )}
+                          >
+                            <AlertCircle className="h-3 w-3" /> {spouseTaxValidation.message}
+                          </p>
+                        )}
+                      </Field>
+
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <Field label="Telefone do(a) cônjuge" icon={Phone}>
+                          <Input
+                            inputMode="tel"
+                            placeholder="(11) 91234-5678"
+                            value={form.spouse_phone}
+                            onChange={(e) =>
+                              setForm({ ...form, spouse_phone: formatPhone(e.target.value) })
+                            }
+                          />
+                        </Field>
+                        <Field label="E-mail do(a) cônjuge" icon={Mail}>
+                          <Input
+                            type="email"
+                            placeholder="conjuge@email.com"
+                            value={form.spouse_email}
+                            onChange={(e) => setForm({ ...form, spouse_email: e.target.value })}
+                          />
+                        </Field>
+                      </div>
+                    </div>
+                  )}
                 </div>
               )}
-            </div>
-          )}
 
-          {step === 2 && (
-            <div className="space-y-5 animate-in fade-in-50 duration-200">
-              {/* Resumo do produto escolhido */}
-              <div className="rounded-lg border border-gold/30 bg-gold/5 px-3 py-2 flex items-center justify-between">
-                <div className="flex items-center gap-2">
-                  <Sparkles className="h-3.5 w-3.5 text-gold" />
+              {step === 2 && (
+                <div className="space-y-5 animate-in fade-in-50 duration-200">
+                  {/* Resumo do produto escolhido */}
+                  <div className="rounded-lg border border-gold/30 bg-gold/5 px-3 py-2 flex items-center justify-between">
+                    <div className="flex items-center gap-2">
+                      <Sparkles className="h-3.5 w-3.5 text-gold" />
                       <span className="text-xs">
                         <strong>Produto:</strong> {leadProducts[form.operation]}
                       </span>
-                </div>
-                <button
-                  type="button"
-                  className="text-[11px] text-muted-foreground hover:text-foreground underline underline-offset-2"
-                  onClick={() => setProductSelected(false)}
-                >
-                  alterar
-                </button>
-              </div>
+                    </div>
+                    <button
+                      type="button"
+                      className="text-[11px] text-muted-foreground hover:text-foreground underline underline-offset-2"
+                      onClick={() => setProductSelected(false)}
+                    >
+                      alterar
+                    </button>
+                  </div>
 
                   {form.operation !== "cgi" ? (
                     <div className="grid gap-4 sm:grid-cols-2">
@@ -1097,530 +1440,729 @@ export function NewLeadDialog({ open, onOpenChange }: Props) {
                     </div>
                   ) : (
                     <>
-              {/* Situação profissional */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <Field label="Situação profissional" icon={Briefcase}>
-                  <Select
-                    value={form.professional_situation}
-                    onValueChange={(v) => setForm({ ...form, professional_situation: v })}
-                  >
-                    <SelectTrigger><SelectValue placeholder="Selecione..." /></SelectTrigger>
-                    <SelectContent>
-                      {PROFESSIONAL_SITUATIONS.map((p) => (
-                        <SelectItem key={p.v} value={p.v}>{p.label}</SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </Field>
-                <Field label="Profissão / Ocupação" icon={Briefcase}>
-                  <Input
-                    placeholder="Ex.: Engenheiro civil"
-                    value={form.occupation}
-                    onChange={(e) => setForm({ ...form, occupation: e.target.value })}
-                  />
-                </Field>
-              </div>
+                      {/* Situação profissional */}
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <Field label="Situação profissional" icon={Briefcase}>
+                          <Select
+                            value={form.professional_situation}
+                            onValueChange={(v) => setForm({ ...form, professional_situation: v })}
+                          >
+                            <SelectTrigger>
+                              <SelectValue placeholder="Selecione..." />
+                            </SelectTrigger>
+                            <SelectContent>
+                              {PROFESSIONAL_SITUATIONS.map((p) => (
+                                <SelectItem key={p.v} value={p.v}>
+                                  {p.label}
+                                </SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
+                        </Field>
+                        <Field label="Profissão / Ocupação" icon={Briefcase}>
+                          <Input
+                            placeholder="Ex.: Engenheiro civil"
+                            value={form.occupation}
+                            onChange={(e) => setForm({ ...form, occupation: e.target.value })}
+                          />
+                        </Field>
+                      </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <Field label="Renda mensal" icon={TrendingUp} hint={form.client_type === "PJ" ? "Faturamento médio" : "Renda do titular"}>
-                  <Input
-                    inputMode="numeric"
-                    placeholder="R$ 0,00"
-                    value={form.monthly_income}
-                    onFocus={(e) => e.currentTarget.select()}
-                    onChange={(e) => setForm({ ...form, monthly_income: formatCurrency(e.target.value) })}
-                  />
-                </Field>
-                <Field label="Finalidade do crédito" icon={Wallet} hint="Para qual objetivo o cliente vai usar">
-                  <Select
-                    value={form.credit_purpose}
-                    onValueChange={(v) => setForm({ ...form, credit_purpose: v })}
-                  >
-                    <SelectTrigger><SelectValue placeholder="Selecione..." /></SelectTrigger>
-                    <SelectContent>
-                      {CREDIT_PURPOSES.map((o) => (
-                        <SelectItem key={o.v} value={o.v}>{o.label}</SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </Field>
-              </div>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <Field
+                          label="Renda mensal"
+                          icon={TrendingUp}
+                          hint={
+                            form.client_type === "PJ" ? "Faturamento médio" : "Renda do titular"
+                          }
+                        >
+                          <Input
+                            inputMode="numeric"
+                            placeholder="R$ 0,00"
+                            value={form.monthly_income}
+                            onFocus={(e) => e.currentTarget.select()}
+                            onChange={(e) =>
+                              setForm({ ...form, monthly_income: formatCurrency(e.target.value) })
+                            }
+                          />
+                        </Field>
+                        <Field
+                          label="Finalidade do crédito"
+                          icon={Wallet}
+                          hint="Para qual objetivo o cliente vai usar"
+                        >
+                          <Select
+                            value={form.credit_purpose}
+                            onValueChange={(v) => setForm({ ...form, credit_purpose: v })}
+                          >
+                            <SelectTrigger>
+                              <SelectValue placeholder="Selecione..." />
+                            </SelectTrigger>
+                            <SelectContent>
+                              {CREDIT_PURPOSES.map((o) => (
+                                <SelectItem key={o.v} value={o.v}>
+                                  {o.label}
+                                </SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
+                        </Field>
+                      </div>
 
-              {/* Bloco do imóvel */}
-              <div className="rounded-xl border border-border bg-muted/20 p-4 space-y-4">
-                <div className="flex items-center gap-2">
-                  <div className="h-7 w-7 rounded-md bg-foreground/5 flex items-center justify-center">
-                    <Home className="h-3.5 w-3.5" strokeWidth={1.75} />
-                  </div>
-                  <div>
-                    <p className="text-sm font-semibold leading-tight">Imóvel em garantia</p>
-                    <p className="text-[11px] text-muted-foreground">Dados do imóvel que será dado como garantia da operação</p>
-                  </div>
-                </div>
+                      {/* Bloco do imóvel */}
+                      <div className="rounded-xl border border-border bg-muted/20 p-4 space-y-4">
+                        <div className="flex items-center gap-2">
+                          <div className="h-7 w-7 rounded-md bg-foreground/5 flex items-center justify-center">
+                            <Home className="h-3.5 w-3.5" strokeWidth={1.75} />
+                          </div>
+                          <div>
+                            <p className="text-sm font-semibold leading-tight">
+                              Imóvel em garantia
+                            </p>
+                            <p className="text-[11px] text-muted-foreground">
+                              Dados do imóvel que será dado como garantia da operação
+                            </p>
+                          </div>
+                        </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <Field label="Tipo do imóvel" icon={Home}>
-                    <Select
-                      value={form.property_type}
-                      onValueChange={(v) => setForm({ ...form, property_type: v })}
-                    >
-                      <SelectTrigger><SelectValue placeholder="Selecione..." /></SelectTrigger>
-                      <SelectContent>
-                        {PROPERTY_TYPES.map((t) => (
-                          <SelectItem key={t} value={t}>{t}</SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  </Field>
-                  <Field label="Situação do imóvel" icon={IdCard}>
-                    <Select
-                      value={form.property_paid_off ? "quitado" : "alienado"}
-                      onValueChange={(v) => setForm({ ...form, property_paid_off: v === "quitado" })}
-                    >
-                      <SelectTrigger><SelectValue /></SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="quitado">Quitado</SelectItem>
-                        <SelectItem value="alienado">Alienado / Financiado</SelectItem>
-                      </SelectContent>
-                    </Select>
-                  </Field>
-                </div>
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                          <Field label="Tipo do imóvel" icon={Home}>
+                            <Select
+                              value={form.property_type}
+                              onValueChange={(v) => setForm({ ...form, property_type: v })}
+                            >
+                              <SelectTrigger>
+                                <SelectValue placeholder="Selecione..." />
+                              </SelectTrigger>
+                              <SelectContent>
+                                {PROPERTY_TYPES.map((t) => (
+                                  <SelectItem key={t} value={t}>
+                                    {t}
+                                  </SelectItem>
+                                ))}
+                              </SelectContent>
+                            </Select>
+                          </Field>
+                          <Field label="Situação do imóvel" icon={IdCard}>
+                            <Select
+                              value={form.property_paid_off ? "quitado" : "alienado"}
+                              onValueChange={(v) =>
+                                setForm({ ...form, property_paid_off: v === "quitado" })
+                              }
+                            >
+                              <SelectTrigger>
+                                <SelectValue />
+                              </SelectTrigger>
+                              <SelectContent>
+                                <SelectItem value="quitado">Quitado</SelectItem>
+                                <SelectItem value="alienado">Alienado / Financiado</SelectItem>
+                              </SelectContent>
+                            </Select>
+                          </Field>
+                        </div>
 
-                {/* Saldo devedor — só aparece se não for quitado */}
-                {!form.property_paid_off && (
-                  <Field label="Saldo devedor restante" icon={Wallet} hint="Valor que ainda falta pagar do imóvel">
-                    <Input
-                      inputMode="numeric"
-                      placeholder="R$ 0,00"
-                      value={form.property_remaining_balance}
-                      onFocus={(e) => e.currentTarget.select()}
-                      onChange={(e) => setForm({ ...form, property_remaining_balance: formatCurrency(e.target.value) })}
-                    />
-                  </Field>
-                )}
+                        {/* Saldo devedor — só aparece se não for quitado */}
+                        {!form.property_paid_off && (
+                          <Field
+                            label="Saldo devedor restante"
+                            icon={Wallet}
+                            hint="Valor que ainda falta pagar do imóvel"
+                          >
+                            <Input
+                              inputMode="numeric"
+                              placeholder="R$ 0,00"
+                              value={form.property_remaining_balance}
+                              onFocus={(e) => e.currentTarget.select()}
+                              onChange={(e) =>
+                                setForm({
+                                  ...form,
+                                  property_remaining_balance: formatCurrency(e.target.value),
+                                })
+                              }
+                            />
+                          </Field>
+                        )}
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <Field label="Valor do imóvel" icon={Home} hint="Garantia">
-                    <Input
-                      inputMode="numeric"
-                      placeholder="R$ 0,00"
-                      value={form.property_value}
-                      onFocus={(e) => e.currentTarget.select()}
-                      onChange={(e) => setForm({ ...form, property_value: formatCurrency(e.target.value) })}
-                    />
-                  </Field>
-                  <Field label="Crédito desejado" icon={Wallet} hint="Valor solicitado">
-                    <Input
-                      inputMode="numeric"
-                      placeholder="R$ 0,00"
-                      value={form.desired_credit}
-                      onFocus={(e) => e.currentTarget.select()}
-                      onChange={(e) => setForm({ ...form, desired_credit: formatCurrency(e.target.value) })}
-                    />
-                  </Field>
-                </div>
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                          <Field label="Valor do imóvel" icon={Home} hint="Garantia">
+                            <Input
+                              inputMode="numeric"
+                              placeholder="R$ 0,00"
+                              value={form.property_value}
+                              onFocus={(e) => e.currentTarget.select()}
+                              onChange={(e) =>
+                                setForm({ ...form, property_value: formatCurrency(e.target.value) })
+                              }
+                            />
+                          </Field>
+                          <Field label="Crédito desejado" icon={Wallet} hint="Valor solicitado">
+                            <Input
+                              inputMode="numeric"
+                              placeholder="R$ 0,00"
+                              value={form.desired_credit}
+                              onFocus={(e) => e.currentTarget.select()}
+                              onChange={(e) =>
+                                setForm({ ...form, desired_credit: formatCurrency(e.target.value) })
+                              }
+                            />
+                          </Field>
+                        </div>
 
-                {/* Endereço do imóvel */}
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                  <Field label="CEP do imóvel" icon={MapPinned} hint="Auto-preenche endereço">
-                    <div className="relative">
-                      <Input
-                        inputMode="numeric"
-                        placeholder="00000-000"
-                        value={form.property_cep}
-                        maxLength={9}
-                        onChange={(e) => {
-                          const cep = formatCEP(e.target.value);
-                          setForm({ ...form, property_cep: cep });
-                          if (cep.replace(/\D/g, "").length === 8) lookupCep(cep);
-                        }}
-                        onBlur={(e) => {
-                          if (e.target.value.replace(/\D/g, "").length === 8) lookupCep(e.target.value);
-                        }}
-                        className="pr-9"
-                      />
-                      {cepLoading && (
-                        <Loader2 className="absolute right-2.5 top-1/2 -translate-y-1/2 h-4 w-4 animate-spin text-muted-foreground" />
+                        {/* Endereço do imóvel */}
+                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                          <Field
+                            label="CEP do imóvel"
+                            icon={MapPinned}
+                            hint="Auto-preenche endereço"
+                          >
+                            <div className="relative">
+                              <Input
+                                inputMode="numeric"
+                                placeholder="00000-000"
+                                value={form.property_cep}
+                                maxLength={9}
+                                onChange={(e) => {
+                                  const cep = formatCEP(e.target.value);
+                                  setForm({ ...form, property_cep: cep });
+                                  if (cep.replace(/\D/g, "").length === 8) lookupCep(cep);
+                                }}
+                                onBlur={(e) => {
+                                  if (e.target.value.replace(/\D/g, "").length === 8)
+                                    lookupCep(e.target.value);
+                                }}
+                                className="pr-9"
+                              />
+                              {cepLoading && (
+                                <Loader2 className="absolute right-2.5 top-1/2 -translate-y-1/2 h-4 w-4 animate-spin text-muted-foreground" />
+                              )}
+                            </div>
+                          </Field>
+                          <Field label="Logradouro" icon={MapPin}>
+                            <Input
+                              placeholder="Rua / Avenida"
+                              value={form.property_street}
+                              onChange={(e) =>
+                                setForm({ ...form, property_street: e.target.value })
+                              }
+                            />
+                          </Field>
+                          <Field label="Número">
+                            <Input
+                              placeholder="123"
+                              value={form.property_number}
+                              onChange={(e) =>
+                                setForm({ ...form, property_number: e.target.value })
+                              }
+                            />
+                          </Field>
+                        </div>
+
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                          <Field label="Complemento">
+                            <Input
+                              placeholder="Apto, bloco, sala..."
+                              value={form.property_complement}
+                              onChange={(e) =>
+                                setForm({ ...form, property_complement: e.target.value })
+                              }
+                            />
+                          </Field>
+                          <Field label="Bairro">
+                            <Input
+                              placeholder="Centro"
+                              value={form.property_neighborhood}
+                              onChange={(e) =>
+                                setForm({ ...form, property_neighborhood: e.target.value })
+                              }
+                            />
+                          </Field>
+                        </div>
+
+                        <div className="grid grid-cols-[1fr_120px] gap-4">
+                          <Field label="Cidade do imóvel">
+                            <Input
+                              placeholder="Recife"
+                              value={form.property_city}
+                              onChange={(e) => setForm({ ...form, property_city: e.target.value })}
+                            />
+                          </Field>
+                          <Field label="UF">
+                            <Select
+                              value={form.property_state}
+                              onValueChange={(v) => setForm({ ...form, property_state: v })}
+                            >
+                              <SelectTrigger>
+                                <SelectValue placeholder="UF" />
+                              </SelectTrigger>
+                              <SelectContent className="max-h-72">
+                                {UF_LIST.map((uf) => (
+                                  <SelectItem key={uf} value={uf}>
+                                    {uf}
+                                  </SelectItem>
+                                ))}
+                              </SelectContent>
+                            </Select>
+                          </Field>
+                        </div>
+                      </div>
+
+                      {/* LTV preview */}
+                      {ltv != null && (
+                        <div className="rounded-lg border border-border bg-muted/30 p-4 flex items-center justify-between">
+                          <div>
+                            <p className="text-xs uppercase tracking-wider text-muted-foreground">
+                              LTV estimado
+                            </p>
+                            <p className="text-2xl font-semibold tabular-nums mt-1">
+                              {ltv.toFixed(1)}%
+                            </p>
+                            <p className="text-[11px] text-muted-foreground mt-1">
+                              Crédito ÷ valor do imóvel
+                            </p>
+                          </div>
+                          {ltvBadge && (
+                            <span
+                              className={cn(
+                                "text-xs px-2.5 py-1 rounded-full border font-medium",
+                                ltvBadge.tone,
+                              )}
+                            >
+                              {ltvBadge.label}
+                            </span>
+                          )}
+                        </div>
                       )}
-                    </div>
-                  </Field>
-                  <Field label="Logradouro" icon={MapPin}>
-                    <Input
-                      placeholder="Rua / Avenida"
-                      value={form.property_street}
-                      onChange={(e) => setForm({ ...form, property_street: e.target.value })}
-                    />
-                  </Field>
-                  <Field label="Número">
-                    <Input
-                      placeholder="123"
-                      value={form.property_number}
-                      onChange={(e) => setForm({ ...form, property_number: e.target.value })}
-                    />
-                  </Field>
-                </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <Field label="Complemento">
-                    <Input
-                      placeholder="Apto, bloco, sala..."
-                      value={form.property_complement}
-                      onChange={(e) => setForm({ ...form, property_complement: e.target.value })}
-                    />
-                  </Field>
-                  <Field label="Bairro">
-                    <Input
-                      placeholder="Centro"
-                      value={form.property_neighborhood}
-                      onChange={(e) => setForm({ ...form, property_neighborhood: e.target.value })}
-                    />
-                  </Field>
-                </div>
-
-                <div className="grid grid-cols-[1fr_120px] gap-4">
-                  <Field label="Cidade do imóvel">
-                    <Input
-                      placeholder="Recife"
-                      value={form.property_city}
-                      onChange={(e) => setForm({ ...form, property_city: e.target.value })}
-                    />
-                  </Field>
-                  <Field label="UF">
-                    <Select
-                      value={form.property_state}
-                      onValueChange={(v) => setForm({ ...form, property_state: v })}
-                    >
-                      <SelectTrigger><SelectValue placeholder="UF" /></SelectTrigger>
-                      <SelectContent className="max-h-72">
-                        {UF_LIST.map((uf) => (
-                          <SelectItem key={uf} value={uf}>{uf}</SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  </Field>
-                </div>
-              </div>
-
-              {/* LTV preview */}
-              {ltv != null && (
-                <div className="rounded-lg border border-border bg-muted/30 p-4 flex items-center justify-between">
-                  <div>
-                    <p className="text-xs uppercase tracking-wider text-muted-foreground">LTV estimado</p>
-                    <p className="text-2xl font-semibold tabular-nums mt-1">{ltv.toFixed(1)}%</p>
-                    <p className="text-[11px] text-muted-foreground mt-1">Crédito ÷ valor do imóvel</p>
-                  </div>
-                  {ltvBadge && (
-                    <span className={cn("text-xs px-2.5 py-1 rounded-full border font-medium", ltvBadge.tone)}>
-                      {ltvBadge.label}
-                    </span>
-                  )}
-                </div>
-              )}
                     </>
                   )}
-            </div>
-          )}
-
-          {step === 3 && (
-            <div className="space-y-5 animate-in fade-in-50 duration-200">
-              {isAdminOrManager || brokers.length > 1 ? (
-                <Field label={isAdminOrManager ? "Atribuir ao corretor" : "Equipe"} icon={UserCheck} hint={isAdminOrManager ? "Opcional — pode atribuir depois" : undefined}>
-                  <Select value={form.broker_id || (isAdminOrManager ? "" : defaultBrokerId)} onValueChange={(v) => setForm({ ...form, broker_id: v })}>
-                    <SelectTrigger><SelectValue placeholder="Selecione um corretor..." /></SelectTrigger>
-                    <SelectContent>
-                      {brokers.map((b) => <SelectItem key={b.id} value={b.id}>{b.full_name}</SelectItem>)}
-                    </SelectContent>
-                  </Select>
-                </Field>
-              ) : (
-                <div className="rounded-lg border border-gold/30 bg-gold/5 p-3 text-sm flex items-start gap-2">
-                  <UserCheck className="h-4 w-4 text-gold-foreground mt-0.5 shrink-0" strokeWidth={1.75} />
-                  <p className="text-muted-foreground">{defaultBrokerId
-                    ? `O lead será atribuído a ${brokers.find((broker) => broker.id === defaultBrokerId)?.full_name}.`
-                    : "Nenhuma equipe disponível para atribuição."}</p>
                 </div>
               )}
 
-              {/* Resumo */}
-              <div className="rounded-xl border border-border bg-card overflow-hidden">
-                <div className="px-4 py-2.5 border-b border-border bg-muted/30 text-xs uppercase tracking-wider text-muted-foreground">
-                  Resumo
-                </div>
-                <dl className="divide-y divide-border/60">
-                  <Row label="Cliente" value={form.client_name || "—"} />
-                  <Row label="Tipo" value={form.client_type === "PF" ? "Pessoa Física" : "Pessoa Jurídica"} />
-                  {form.tax_id && <Row label={taxValidation.kind === "CNPJ" ? "CNPJ" : "CPF"} value={form.tax_id} />}
-                  {form.phone && <Row label="Telefone" value={form.phone} />}
-                  {form.email && <Row label="E-mail" value={form.email} />}
-                  {form.city && <Row label="Cidade" value={form.city} />}
-                  {form.marital_status && (
-                    <Row label="Estado civil" value={MARITAL_OPTIONS.find((m) => m.v === form.marital_status)?.label ?? form.marital_status} />
+              {step === 3 && (
+                <div className="space-y-5 animate-in fade-in-50 duration-200">
+                  {isAdminOrManager || brokers.length > 1 ? (
+                    <Field
+                      label={isAdminOrManager ? "Atribuir ao corretor" : "Equipe"}
+                      icon={UserCheck}
+                      hint={isAdminOrManager ? "Opcional — pode atribuir depois" : undefined}
+                    >
+                      <Select
+                        value={form.broker_id || (isAdminOrManager ? "" : defaultBrokerId)}
+                        onValueChange={(v) => setForm({ ...form, broker_id: v })}
+                      >
+                        <SelectTrigger>
+                          <SelectValue placeholder="Selecione um corretor..." />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {brokers.map((b) => (
+                            <SelectItem key={b.id} value={b.id}>
+                              {b.full_name}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </Field>
+                  ) : (
+                    <div className="rounded-lg border border-gold/30 bg-gold/5 p-3 text-sm flex items-start gap-2">
+                      <UserCheck
+                        className="h-4 w-4 text-gold-foreground mt-0.5 shrink-0"
+                        strokeWidth={1.75}
+                      />
+                      <p className="text-muted-foreground">
+                        {defaultBrokerId
+                          ? `O lead será atribuído a ${brokers.find((broker) => broker.id === defaultBrokerId)?.full_name}.`
+                          : "Nenhuma equipe disponível para atribuição."}
+                      </p>
+                    </div>
                   )}
-                  {isMarried && form.spouse_name && <Row label="Cônjuge" value={form.spouse_name} />}
-                  {isMarried && form.spouse_tax_id && <Row label="CPF cônjuge" value={form.spouse_tax_id} />}
-                  {form.professional_situation && (
-                    <Row label="Situação profissional" value={PROFESSIONAL_SITUATIONS.find((p) => p.v === form.professional_situation)?.label ?? form.professional_situation} />
-                  )}
-                  {form.occupation && <Row label="Ocupação" value={form.occupation} />}
-                  {form.credit_purpose && (
-                    <Row label="Finalidade" value={CREDIT_PURPOSES.find((o) => o.v === form.credit_purpose)?.label ?? form.credit_purpose} />
-                  )}
-                  {form.property_type && <Row label="Tipo do imóvel" value={form.property_type} />}
-                  <Row label="Situação imóvel" value={form.property_paid_off ? "Quitado" : "Alienado / Financiado"} />
-                  {!form.property_paid_off && !isCurrencyEmpty(form.property_remaining_balance) && (
-                    <Row label="Saldo devedor" value={form.property_remaining_balance} />
-                  )}
-                  {form.property_cep && <Row label="CEP imóvel" value={form.property_cep} />}
-                  {(form.property_street || form.property_number) && (
-                    <Row label="Endereço" value={[form.property_street, form.property_number].filter(Boolean).join(", ")} />
-                  )}
-                  {(form.property_city || form.property_state) && (
-                    <Row label="Cidade imóvel" value={[form.property_city, form.property_state].filter(Boolean).join(" / ")} />
-                  )}
-                  {!isCurrencyEmpty(form.property_value) && <Row label="Imóvel" value={form.property_value} />}
-                  {!isCurrencyEmpty(form.desired_credit) && <Row label="Crédito" value={form.desired_credit} />}
-                  {!isCurrencyEmpty(form.monthly_income) && <Row label="Renda" value={form.monthly_income} />}
-                  {ltv != null && <Row label="LTV" value={`${ltv.toFixed(1)}%`} />}
-                </dl>
-              </div>
-            </div>
-          )}
 
-          {step === 4 && (
-            <div className="space-y-4 animate-in fade-in-50 duration-200">
-              <div className="rounded-lg border border-emerald-500/30 bg-emerald-500/5 p-3 flex items-start gap-2">
-                <CheckCircle2 className="h-4 w-4 text-emerald-600 mt-0.5 shrink-0" />
-                <div className="text-sm">
-                  <p className="font-medium leading-tight">Lead criado com sucesso</p>
-                  <p className="text-[11px] text-muted-foreground mt-0.5">
-                    Agora você pode anexar documentos do cliente. Esse passo é opcional — você poderá enviar mais arquivos depois na ficha do lead.
-                  </p>
-                </div>
-              </div>
-
-              {/* Checklist por categoria — agrupada por setor */}
-              {(() => {
-                const titularName = (form.client_name || "").trim();
-                const spouseName = (form.spouse_name || "").trim();
-                const sectionMeta: Record<DocSection, { title: string; subtitle: string; icon: any }> = {
-                  titular: {
-                    title: titularName
-                      ? `Documentos de ${titularName}`
-                      : form.client_type === "PJ" ? "Documentos do responsável" : "Documentos do titular",
-                    subtitle: "Identificação e renda do titular da operação",
-                    icon: User,
-                  },
-                  conjuge: {
-                    title: spouseName ? `Documentos de ${spouseName} (cônjuge)` : "Documentos do(a) cônjuge",
-                    subtitle: "Necessários por causa do regime de casamento",
-                    icon: Heart,
-                  },
-                  imovel: {
-                    title: "Documentos do imóvel",
-                    subtitle: "Comprovações da garantia oferecida",
-                    icon: Home,
-                  },
-                  empresa: {
-                    title: "Documentos da empresa",
-                    subtitle: "Documentação societária e financeira (PJ)",
-                    icon: Building2,
-                  },
-                };
-                const order: DocSection[] = ["titular", "conjuge", "imovel", "empresa"];
-                const grouped = order
-                  .map((sec) => ({ sec, items: visibleDocCategories.filter((c) => c.section === sec) }))
-                  .filter((g) => g.items.length > 0);
-
-                return (
-                  <div className="space-y-6">
-                    {grouped.map(({ sec, items }) => {
-                      const meta = sectionMeta[sec];
-                      const Icon = meta.icon;
-                      const sentCount = items.filter((c) => (pendingFiles[c.key] ?? []).length > 0).length;
-                      return (
-                        <section key={sec} className="space-y-3">
-                          <div className="flex items-center gap-3">
-                            <div className="h-9 w-9 rounded-lg bg-gold/15 flex items-center justify-center shrink-0">
-                              <Icon className="h-4 w-4 text-gold" strokeWidth={2} />
-                            </div>
-                            <div className="min-w-0 flex-1">
-                              <h4 className="text-sm font-semibold leading-tight">{meta.title}</h4>
-                              <p className="text-[11px] text-muted-foreground mt-0.5">{meta.subtitle}</p>
-                            </div>
-                            <span className="text-[11px] text-muted-foreground tabular-nums shrink-0">
-                              {sentCount}/{items.length}
-                            </span>
-                          </div>
-
-                          <div className="space-y-2 pl-1">
-                            {items.map((cat) => {
-                              const files = pendingFiles[cat.key] ?? [];
-                              const hasFiles = files.length > 0;
-                              return (
-                                <div
-                                  key={cat.key}
-                                  className={cn(
-                                    "rounded-xl border bg-card overflow-hidden transition-colors",
-                                    hasFiles ? "border-emerald-500/40" : "border-border"
-                                  )}
-                                >
-                                  <div className="px-4 py-3 flex items-center gap-3">
-                                    <div className={cn(
-                                      "h-8 w-8 rounded-md flex items-center justify-center shrink-0",
-                                      hasFiles ? "bg-emerald-500/15" : "bg-muted"
-                                    )}>
-                                      {hasFiles
-                                        ? <CheckCircle2 className="h-4 w-4 text-emerald-600" />
-                                        : <Paperclip className="h-4 w-4 text-muted-foreground" strokeWidth={1.75} />}
-                                    </div>
-                                    <div className="min-w-0 flex-1">
-                                      <p className="text-sm font-medium leading-tight">{cat.label}</p>
-                                      {cat.hint && <p className="text-[11px] text-muted-foreground mt-0.5">{cat.hint}</p>}
-                                    </div>
-                                    <Button
-                                      variant="outline"
-                                      size="sm"
-                                      disabled={uploading}
-                                      onClick={() => fileInputRefs.current[cat.key]?.click()}
-                                      className="shrink-0"
-                                    >
-                                      <FileUp className="h-3.5 w-3.5 mr-1" />
-                                      {hasFiles ? "Adicionar" : "Anexar"}
-                                    </Button>
-                                    <input
-                                      ref={(el) => { fileInputRefs.current[cat.key] = el; }}
-                                      type="file"
-                                      multiple
-                                      className="hidden"
-                                      onChange={(e) => {
-                                        addFilesToCategory(cat.key, e.target.files);
-                                        const ref = fileInputRefs.current[cat.key];
-                                        if (ref) ref.value = "";
-                                      }}
-                                    />
-                                  </div>
-                                  {hasFiles && (
-                                    <ul className="divide-y divide-border/60 border-t border-border/60 bg-muted/20">
-                                      {files.map((f, i) => (
-                                        <li key={`${cat.key}-${f.name}-${i}`} className="px-4 py-2 flex items-center gap-3 text-sm">
-                                          <Paperclip className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
-                                          <div className="min-w-0 flex-1">
-                                            <p className="truncate font-medium">{f.name}</p>
-                                            <p className="text-[11px] text-muted-foreground">{(f.size / 1024).toFixed(1)} KB</p>
-                                          </div>
-                                          <Button
-                                            variant="ghost"
-                                            size="sm"
-                                            className="h-7 w-7 p-0 text-muted-foreground hover:text-destructive"
-                                            disabled={uploading}
-                                            onClick={() => removeFileFromCategory(cat.key, i)}
-                                            title="Remover da lista"
-                                          >
-                                            <X className="h-4 w-4" />
-                                          </Button>
-                                        </li>
-                                      ))}
-                                    </ul>
-                                  )}
-                                </div>
-                              );
-                            })}
-                          </div>
-                        </section>
-                      );
-                    })}
+                  {/* Resumo */}
+                  <div className="rounded-xl border border-border bg-card overflow-hidden">
+                    <div className="px-4 py-2.5 border-b border-border bg-muted/30 text-xs uppercase tracking-wider text-muted-foreground">
+                      Resumo
+                    </div>
+                    <dl className="divide-y divide-border/60">
+                      <Row label="Cliente" value={form.client_name || "—"} />
+                      <Row
+                        label="Tipo"
+                        value={form.client_type === "PF" ? "Pessoa Física" : "Pessoa Jurídica"}
+                      />
+                      {form.tax_id && (
+                        <Row
+                          label={taxValidation.kind === "CNPJ" ? "CNPJ" : "CPF"}
+                          value={form.tax_id}
+                        />
+                      )}
+                      {form.phone && <Row label="Telefone" value={form.phone} />}
+                      {form.email && <Row label="E-mail" value={form.email} />}
+                      {form.city && <Row label="Cidade" value={form.city} />}
+                      {form.marital_status && (
+                        <Row
+                          label="Estado civil"
+                          value={
+                            MARITAL_OPTIONS.find((m) => m.v === form.marital_status)?.label ??
+                            form.marital_status
+                          }
+                        />
+                      )}
+                      {isMarried && form.spouse_name && (
+                        <Row label="Cônjuge" value={form.spouse_name} />
+                      )}
+                      {isMarried && form.spouse_tax_id && (
+                        <Row label="CPF cônjuge" value={form.spouse_tax_id} />
+                      )}
+                      {form.professional_situation && (
+                        <Row
+                          label="Situação profissional"
+                          value={
+                            PROFESSIONAL_SITUATIONS.find((p) => p.v === form.professional_situation)
+                              ?.label ?? form.professional_situation
+                          }
+                        />
+                      )}
+                      {form.occupation && <Row label="Ocupação" value={form.occupation} />}
+                      {form.credit_purpose && (
+                        <Row
+                          label="Finalidade"
+                          value={
+                            CREDIT_PURPOSES.find((o) => o.v === form.credit_purpose)?.label ??
+                            form.credit_purpose
+                          }
+                        />
+                      )}
+                      {form.property_type && (
+                        <Row label="Tipo do imóvel" value={form.property_type} />
+                      )}
+                      <Row
+                        label="Situação imóvel"
+                        value={form.property_paid_off ? "Quitado" : "Alienado / Financiado"}
+                      />
+                      {!form.property_paid_off &&
+                        !isCurrencyEmpty(form.property_remaining_balance) && (
+                          <Row label="Saldo devedor" value={form.property_remaining_balance} />
+                        )}
+                      {form.property_cep && <Row label="CEP imóvel" value={form.property_cep} />}
+                      {(form.property_street || form.property_number) && (
+                        <Row
+                          label="Endereço"
+                          value={[form.property_street, form.property_number]
+                            .filter(Boolean)
+                            .join(", ")}
+                        />
+                      )}
+                      {(form.property_city || form.property_state) && (
+                        <Row
+                          label="Cidade imóvel"
+                          value={[form.property_city, form.property_state]
+                            .filter(Boolean)
+                            .join(" / ")}
+                        />
+                      )}
+                      {!isCurrencyEmpty(form.property_value) && (
+                        <Row label="Imóvel" value={form.property_value} />
+                      )}
+                      {!isCurrencyEmpty(form.desired_credit) && (
+                        <Row label="Crédito" value={form.desired_credit} />
+                      )}
+                      {!isCurrencyEmpty(form.monthly_income) && (
+                        <Row label="Renda" value={form.monthly_income} />
+                      )}
+                      {ltv != null && <Row label="LTV" value={`${ltv.toFixed(1)}%`} />}
+                    </dl>
                   </div>
-                );
-              })()}
+                </div>
+              )}
 
-              {totalPendingFiles > 0 && (
-                <div className="rounded-lg border border-gold/30 bg-gold/5 px-3 py-2 text-xs text-muted-foreground">
-                  <strong className="text-foreground">{totalPendingFiles}</strong> arquivo(s) prontos para envio em <strong className="text-foreground">{Object.keys(pendingFiles).length}</strong> categoria(s).
+              {step === 4 && (
+                <div className="space-y-4 animate-in fade-in-50 duration-200">
+                  <div className="rounded-lg border border-emerald-500/30 bg-emerald-500/5 p-3 flex items-start gap-2">
+                    <CheckCircle2 className="h-4 w-4 text-emerald-600 mt-0.5 shrink-0" />
+                    <div className="text-sm">
+                      <p className="font-medium leading-tight">Lead criado com sucesso</p>
+                      <p className="text-[11px] text-muted-foreground mt-0.5">
+                        Agora você pode anexar documentos do cliente. Esse passo é opcional — você
+                        poderá enviar mais arquivos depois na ficha do lead.
+                      </p>
+                    </div>
+                  </div>
+
+                  {/* Checklist por categoria — agrupada por setor */}
+                  {(() => {
+                    const titularName = (form.client_name || "").trim();
+                    const spouseName = (form.spouse_name || "").trim();
+                    const sectionMeta: Record<
+                      DocSection,
+                      { title: string; subtitle: string; icon: any }
+                    > = {
+                      titular: {
+                        title: titularName
+                          ? `Documentos de ${titularName}`
+                          : form.client_type === "PJ"
+                            ? "Documentos do responsável"
+                            : "Documentos do titular",
+                        subtitle: "Identificação e renda do titular da operação",
+                        icon: User,
+                      },
+                      conjuge: {
+                        title: spouseName
+                          ? `Documentos de ${spouseName} (cônjuge)`
+                          : "Documentos do(a) cônjuge",
+                        subtitle: "Necessários por causa do regime de casamento",
+                        icon: Heart,
+                      },
+                      imovel: {
+                        title: "Documentos do imóvel",
+                        subtitle: "Comprovações da garantia oferecida",
+                        icon: Home,
+                      },
+                      empresa: {
+                        title: "Documentos da empresa",
+                        subtitle: "Documentação societária e financeira (PJ)",
+                        icon: Building2,
+                      },
+                    };
+                    const order: DocSection[] = ["titular", "conjuge", "imovel", "empresa"];
+                    const grouped = order
+                      .map((sec) => ({
+                        sec,
+                        items: visibleDocCategories.filter((c) => c.section === sec),
+                      }))
+                      .filter((g) => g.items.length > 0);
+
+                    return (
+                      <div className="space-y-6">
+                        {grouped.map(({ sec, items }) => {
+                          const meta = sectionMeta[sec];
+                          const Icon = meta.icon;
+                          const sentCount = items.filter(
+                            (c) => (pendingFiles[c.key] ?? []).length > 0,
+                          ).length;
+                          return (
+                            <section key={sec} className="space-y-3">
+                              <div className="flex items-center gap-3">
+                                <div className="h-9 w-9 rounded-lg bg-gold/15 flex items-center justify-center shrink-0">
+                                  <Icon className="h-4 w-4 text-gold" strokeWidth={2} />
+                                </div>
+                                <div className="min-w-0 flex-1">
+                                  <h4 className="text-sm font-semibold leading-tight">
+                                    {meta.title}
+                                  </h4>
+                                  <p className="text-[11px] text-muted-foreground mt-0.5">
+                                    {meta.subtitle}
+                                  </p>
+                                </div>
+                                <span className="text-[11px] text-muted-foreground tabular-nums shrink-0">
+                                  {sentCount}/{items.length}
+                                </span>
+                              </div>
+
+                              <div className="space-y-2 pl-1">
+                                {items.map((cat) => {
+                                  const files = pendingFiles[cat.key] ?? [];
+                                  const hasFiles = files.length > 0;
+                                  return (
+                                    <div
+                                      key={cat.key}
+                                      className={cn(
+                                        "rounded-xl border bg-card overflow-hidden transition-colors",
+                                        hasFiles ? "border-emerald-500/40" : "border-border",
+                                      )}
+                                    >
+                                      <div className="px-4 py-3 flex items-center gap-3">
+                                        <div
+                                          className={cn(
+                                            "h-8 w-8 rounded-md flex items-center justify-center shrink-0",
+                                            hasFiles ? "bg-emerald-500/15" : "bg-muted",
+                                          )}
+                                        >
+                                          {hasFiles ? (
+                                            <CheckCircle2 className="h-4 w-4 text-emerald-600" />
+                                          ) : (
+                                            <Paperclip
+                                              className="h-4 w-4 text-muted-foreground"
+                                              strokeWidth={1.75}
+                                            />
+                                          )}
+                                        </div>
+                                        <div className="min-w-0 flex-1">
+                                          <p className="text-sm font-medium leading-tight">
+                                            {cat.label}
+                                          </p>
+                                          {cat.hint && (
+                                            <p className="text-[11px] text-muted-foreground mt-0.5">
+                                              {cat.hint}
+                                            </p>
+                                          )}
+                                        </div>
+                                        <Button
+                                          variant="outline"
+                                          size="sm"
+                                          disabled={uploading}
+                                          onClick={() => fileInputRefs.current[cat.key]?.click()}
+                                          className="shrink-0"
+                                        >
+                                          <FileUp className="h-3.5 w-3.5 mr-1" />
+                                          {hasFiles ? "Adicionar" : "Anexar"}
+                                        </Button>
+                                        <input
+                                          ref={(el) => {
+                                            fileInputRefs.current[cat.key] = el;
+                                          }}
+                                          type="file"
+                                          multiple
+                                          className="hidden"
+                                          onChange={(e) => {
+                                            addFilesToCategory(cat.key, e.target.files);
+                                            const ref = fileInputRefs.current[cat.key];
+                                            if (ref) ref.value = "";
+                                          }}
+                                        />
+                                      </div>
+                                      {hasFiles && (
+                                        <ul className="divide-y divide-border/60 border-t border-border/60 bg-muted/20">
+                                          {files.map((f, i) => (
+                                            <li
+                                              key={`${cat.key}-${f.name}-${i}`}
+                                              className="px-4 py-2 flex items-center gap-3 text-sm"
+                                            >
+                                              <Paperclip className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
+                                              <div className="min-w-0 flex-1">
+                                                <p className="truncate font-medium">{f.name}</p>
+                                                <p className="text-[11px] text-muted-foreground">
+                                                  {(f.size / 1024).toFixed(1)} KB
+                                                </p>
+                                              </div>
+                                              <Button
+                                                variant="ghost"
+                                                size="sm"
+                                                className="h-7 w-7 p-0 text-muted-foreground hover:text-destructive"
+                                                disabled={uploading}
+                                                onClick={() => removeFileFromCategory(cat.key, i)}
+                                                title="Remover da lista"
+                                              >
+                                                <X className="h-4 w-4" />
+                                              </Button>
+                                            </li>
+                                          ))}
+                                        </ul>
+                                      )}
+                                    </div>
+                                  );
+                                })}
+                              </div>
+                            </section>
+                          );
+                        })}
+                      </div>
+                    );
+                  })()}
+
+                  {totalPendingFiles > 0 && (
+                    <div className="rounded-lg border border-gold/30 bg-gold/5 px-3 py-2 text-xs text-muted-foreground">
+                      <strong className="text-foreground">{totalPendingFiles}</strong> arquivo(s)
+                      prontos para envio em{" "}
+                      <strong className="text-foreground">
+                        {Object.keys(pendingFiles).length}
+                      </strong>{" "}
+                      categoria(s).
+                    </div>
+                  )}
                 </div>
               )}
             </div>
-          )}
-        </div>
 
-        {/* Footer */}
-        <DialogFooter className="px-6 py-4 border-t border-border/60 bg-muted/20 flex-row sm:justify-between gap-2">
-          <div className="flex items-center gap-2">
-            {step > 1 && step < 4 && (
-              <Button variant="ghost" size="sm" onClick={() => setStep(step - 1)}>
-                <ArrowLeft className="h-4 w-4 mr-1" /> Voltar
-              </Button>
-            )}
-            {step < 4 && (isFormDirty(form) || draftMeta) && (
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={discardDraft}
-                className="text-muted-foreground hover:text-destructive"
-                title="Descartar rascunho e limpar o formulário"
-              >
-                <Trash2 className="h-4 w-4 mr-1" /> Descartar
-              </Button>
-            )}
-          </div>
-          <div className="flex items-center gap-2">
-            {step < 4 && (
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={saveAndClose}
-                disabled={!isFormDirty(form)}
-                title="Salvar como rascunho e fechar"
-              >
-                <Save className="h-4 w-4 mr-1" /> Salvar e fechar
-              </Button>
-            )}
-            {step < 3 && (
-              <Button
-                size="sm"
-                disabled={step === 1 && !canNextStep1}
-                onClick={() => setStep(step + 1)}
-                className="bg-foreground text-background hover:bg-foreground/90"
-              >
-                Continuar <ArrowRight className="h-4 w-4 ml-1" />
-              </Button>
-            )}
-            {step === 3 && (
-              <Button
-                size="sm"
-                disabled={!canSubmit}
-                onClick={() => create.mutate()}
-                className="bg-gold text-gold-foreground hover:bg-gold/90 shadow-gold"
-              >
-                {create.isPending ? "Criando..." : (<>Criar lead <Check className="h-4 w-4 ml-1" /></>)}
-              </Button>
-            )}
-            {step === 4 && (
-              <>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  disabled={uploading}
-                  onClick={() => finishAndGo(true)}
-                >
-                  Pular e abrir lead
-                </Button>
-                <Button
-                  size="sm"
-                  disabled={uploading}
-                  onClick={() => finishAndGo(false)}
-                  className="bg-gold text-gold-foreground hover:bg-gold/90 shadow-gold"
-                >
-                  {uploading ? (<><Loader2 className="h-4 w-4 mr-1 animate-spin" /> Enviando...</>) : (
-                    totalPendingFiles > 0
-                      ? <>Enviar {totalPendingFiles} e concluir <Check className="h-4 w-4 ml-1" /></>
-                      : <>Concluir <Check className="h-4 w-4 ml-1" /></>
-                  )}
-                </Button>
-              </>
-            )}
-          </div>
-        </DialogFooter>
-        </>
+            {/* Footer */}
+            <DialogFooter className="shrink-0 justify-between gap-2 border-t border-border/60 bg-background px-3 py-2 sm:px-6 sm:py-4 [&_button]:whitespace-normal">
+              <div className="flex flex-wrap items-center gap-1.5">
+                {step > 1 && step < 4 && (
+                  <Button variant="ghost" size="sm" onClick={() => setStep(step - 1)}>
+                    <ArrowLeft className="h-4 w-4 mr-1" /> Voltar
+                  </Button>
+                )}
+                {step < 4 && (isFormDirty(form) || draftMeta) && (
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={discardDraft}
+                    className="text-muted-foreground hover:text-destructive"
+                    title="Descartar rascunho e limpar o formulário"
+                  >
+                    <Trash2 className="h-4 w-4 mr-1" /> Descartar
+                  </Button>
+                )}
+              </div>
+              <div className="flex flex-wrap items-center gap-1.5">
+                {step < 4 && (
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={saveAndClose}
+                    disabled={!isFormDirty(form)}
+                    title="Salvar como rascunho e fechar"
+                  >
+                    <Save className="h-4 w-4 mr-1" /> Salvar e fechar
+                  </Button>
+                )}
+                {step < 3 && (
+                  <Button
+                    size="sm"
+                    disabled={step === 1 && !canNextStep1}
+                    onClick={() => setStep(step + 1)}
+                    className="bg-foreground text-background hover:bg-foreground/90"
+                  >
+                    Continuar <ArrowRight className="h-4 w-4 ml-1" />
+                  </Button>
+                )}
+                {step === 3 && (
+                  <Button
+                    size="sm"
+                    disabled={!canSubmit}
+                    onClick={() => create.mutate()}
+                    className="bg-gold text-gold-foreground hover:bg-gold/90 shadow-gold"
+                  >
+                    {create.isPending ? (
+                      "Criando..."
+                    ) : (
+                      <>
+                        Criar lead <Check className="h-4 w-4 ml-1" />
+                      </>
+                    )}
+                  </Button>
+                )}
+                {step === 4 && (
+                  <>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      disabled={uploading}
+                      onClick={() => finishAndGo(true)}
+                    >
+                      Pular e abrir lead
+                    </Button>
+                    <Button
+                      size="sm"
+                      disabled={uploading}
+                      onClick={() => finishAndGo(false)}
+                      className="bg-gold text-gold-foreground hover:bg-gold/90 shadow-gold"
+                    >
+                      {uploading ? (
+                        <>
+                          <Loader2 className="h-4 w-4 mr-1 animate-spin" /> Enviando...
+                        </>
+                      ) : totalPendingFiles > 0 ? (
+                        <>
+                          Enviar {totalPendingFiles} e concluir <Check className="h-4 w-4 ml-1" />
+                        </>
+                      ) : (
+                        <>
+                          Concluir <Check className="h-4 w-4 ml-1" />
+                        </>
+                      )}
+                    </Button>
+                  </>
+                )}
+              </div>
+            </DialogFooter>
+          </>
         )}
       </DialogContent>
     </Dialog>
@@ -1628,7 +2170,19 @@ export function NewLeadDialog({ open, onOpenChange }: Props) {
 }
 
 // ---------- subcomponents ----------
-function Field({ label, required, icon: Icon, hint, children }: { label: string; required?: boolean; icon?: any; hint?: string; children: React.ReactNode }) {
+function Field({
+  label,
+  required,
+  icon: Icon,
+  hint,
+  children,
+}: {
+  label: string;
+  required?: boolean;
+  icon?: any;
+  hint?: string;
+  children: React.ReactNode;
+}) {
   return (
     <div className="space-y-1.5">
       <div className="flex items-center justify-between">
