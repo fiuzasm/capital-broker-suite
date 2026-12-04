@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { cn } from "@/lib/utils";
 
 export function ScrollRegion({
@@ -13,7 +13,7 @@ export function ScrollRegion({
   const region = useRef<HTMLDivElement>(null);
   const [overflow, setOverflow] = useState(false);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const element = region.current;
     if (!element) return;
     const measure = () => setOverflow(element.scrollWidth > element.clientWidth + 1);

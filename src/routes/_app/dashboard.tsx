@@ -487,7 +487,7 @@ function BrokerDashboard() {
         {recentes.length === 0 ? (
           <div className="text-sm text-muted-foreground py-4 text-center">Nenhum lead ainda.</div>
         ) : (
-          <div className="overflow-x-auto">
+          <ScrollRegion label="Leads recentes">
             <table className="w-full text-sm">
               <thead>
                 <tr className="border-b text-xs uppercase text-muted-foreground tracking-wider">
@@ -518,7 +518,7 @@ function BrokerDashboard() {
                 ))}
               </tbody>
             </table>
-          </div>
+          </ScrollRegion>
         )}
       </Card>
     </PageContainer>
