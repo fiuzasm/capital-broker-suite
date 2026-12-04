@@ -1,4 +1,3 @@
-import { jsPDF } from "jspdf";
 import { VEHICLE_FINANCING_DEFAULT_CONFIG } from "./vehicle-financing.js";
 const formatBRL = (v) =>
   v.toLocaleString("pt-BR", {
@@ -31,7 +30,7 @@ async function loadLogo() {
   }
 }
 async function generateVehicleFinancingSimulationPdf(input) {
-  const logoData = await loadLogo();
+  const [logoData, { jsPDF }] = await Promise.all([loadLogo(), import("jspdf")]);
   const doc = new jsPDF("p", "mm", "a4");
   const W = 210;
   const H = 297;

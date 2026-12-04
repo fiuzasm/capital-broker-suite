@@ -44,7 +44,6 @@ import { TableRow } from "@/components/ui/table";
 import { TableHead } from "@/components/ui/table";
 import { TableBody } from "@/components/ui/table";
 import { TableCell } from "@/components/ui/table";
-import JSZip from "jszip";
 import { toast } from "sonner";
 import { FileUp } from "lucide-react";
 import { MoveHorizontal } from "lucide-react";
@@ -1914,6 +1913,7 @@ function parseCsv(text) {
   );
 }
 async function parseXlsx(buffer) {
+  const { default: JSZip } = await import("jszip");
   const zip = await JSZip.loadAsync(buffer);
   const sharedStrings = await readSharedStrings(zip);
   const sheetPath = await getFirstWorksheetPath(zip);
