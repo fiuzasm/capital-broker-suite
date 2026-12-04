@@ -1058,8 +1058,9 @@ function BrokerProspectsPage() {
           <div className="grid gap-4">
             <div className="grid md:grid-cols-2 gap-4">
               <div className="md:col-span-2">
-                <Label>Nome completo *</Label>
+                <Label htmlFor="prospect-name">Nome completo *</Label>
                 <Input
+                  id="prospect-name"
                   value={editing.full_name}
                   onChange={(event) =>
                     setEditing({
@@ -1071,8 +1072,9 @@ function BrokerProspectsPage() {
                 />
               </div>
               <div>
-                <Label>E-mail</Label>
+                <Label htmlFor="prospect-email">E-mail</Label>
                 <Input
+                  id="prospect-email"
                   type="email"
                   value={editing.email}
                   onChange={(event) =>
@@ -1085,8 +1087,9 @@ function BrokerProspectsPage() {
                 />
               </div>
               <div>
-                <Label>Telefone / WhatsApp</Label>
+                <Label htmlFor="prospect-phone">Telefone / WhatsApp</Label>
                 <Input
+                  id="prospect-phone"
                   value={editing.phone}
                   onChange={(event) =>
                     setEditing({

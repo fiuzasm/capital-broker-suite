@@ -20,3 +20,4 @@ test -n "$public_key"
 cd "$repo_dir"
 CAPITAL_TEST_ANON_KEY="$public_key" node --test tests/supabase.integration.mjs
 docker exec -i "supabase_db_$project_id" psql -X -U postgres -d postgres -v ON_ERROR_STOP=1 < "$repo_dir/tests/phase6-partners.sql"
+docker exec -i "supabase_db_$project_id" psql -X -U postgres -d postgres -v ON_ERROR_STOP=1 < "$repo_dir/tests/quality-operations.sql"

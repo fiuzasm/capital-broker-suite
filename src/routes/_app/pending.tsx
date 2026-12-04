@@ -16,6 +16,8 @@ export const Route = createFileRoute("/_app/pending")({ component: PendingCenter
 
 function PendingCenter() {
   const pending = useQuery({
+    retry: false,
+    networkMode: "always",
     queryKey: ["pending-center"],
     queryFn: async ({ signal }) => {
       const [leads, docs, reqs, slas] = await Promise.all([
@@ -28,7 +30,8 @@ function PendingCenter() {
           return (after ? query.gt("id", after) : query)
             .order("id")
             .limit(limit)
-            .abortSignal(signal);
+            .abortSignal(signal)
+            .retry(false);
         }),
         readAllRows((after, limit) => {
           const query = supabase
@@ -39,21 +42,24 @@ function PendingCenter() {
           return (after ? query.gt("id", after) : query)
             .order("id")
             .limit(limit)
-            .abortSignal(signal);
+            .abortSignal(signal)
+            .retry(false);
         }),
         readAllRows((after, limit) => {
           const query = supabase.from("document_requirements").select("*").eq("active", true);
           return (after ? query.gt("id", after) : query)
             .order("id")
             .limit(limit)
-            .abortSignal(signal);
+            .abortSignal(signal)
+            .retry(false);
         }),
         readAllRows((after, limit) => {
           const query = supabase.from("stage_sla").select("*");
           return (after ? query.gt("id", after) : query)
             .order("id")
             .limit(limit)
-            .abortSignal(signal);
+            .abortSignal(signal)
+            .retry(false);
         }),
       ]);
       return { leads, docs, reqs: reqs as DocReq[], slas: slas as StageSla[] };

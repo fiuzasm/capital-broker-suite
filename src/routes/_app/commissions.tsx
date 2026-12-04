@@ -21,13 +21,19 @@ const statusMeta = {
 
 function CommissionsPage() {
   const query = useQuery({
+    retry: false,
+    networkMode: "always",
     queryKey: ["commissions-page"],
     queryFn: async ({ signal }) => {
       const rows = await readAllRows((after, limit) => {
         const page = supabase
           .from("commissions")
           .select("*, brokers(full_name), leads(client_name)");
-        return (after ? page.gt("id", after) : page).order("id").limit(limit).abortSignal(signal);
+        return (after ? page.gt("id", after) : page)
+          .order("id")
+          .limit(limit)
+          .abortSignal(signal)
+          .retry(false);
       });
       return rows.sort((a, b) => b.created_at.localeCompare(a.created_at));
     },
