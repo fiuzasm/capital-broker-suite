@@ -23,6 +23,11 @@ const financing: Field[] = [
   { section: "financing", key: "term_months", label: "Prazo solicitado (meses)", type: "integer" },
 ];
 
+const customer: Field[] = [
+  { section: "customer", key: "professional_time", label: "Tempo de atuação profissional" },
+  { section: "customer", key: "state", label: "UF do proponente" },
+];
+
 const vehicle: Field[] = [
   { section: "vehicle", key: "brand", label: "Marca" },
   { section: "vehicle", key: "model", label: "Modelo" },
@@ -36,6 +41,8 @@ const vehicle: Field[] = [
 export const operationFields: Record<LeadOperation, Field[]> = {
   cgi: [],
   real_estate_financing: [
+    ...customer,
+    { section: "income_composition", key: "enabled", label: "Composição de renda", type: "yesno" },
     ...financing,
     {
       section: "property",
@@ -52,6 +59,7 @@ export const operationFields: Record<LeadOperation, Field[]> = {
     { section: "property", key: "active_financing", label: "Financiamento ativo", type: "yesno" },
   ],
   auto_equity: [
+    ...customer,
     ...vehicle,
     financing[0],
     { section: "vehicle", key: "plate", label: "Placa" },
@@ -64,6 +72,9 @@ export const operationFields: Record<LeadOperation, Field[]> = {
     { section: "vehicle", key: "outstanding_balance", label: "Saldo devedor", type: "money" },
   ],
   vehicle_financing: [
+    ...customer,
+    { section: "customer", key: "employer", label: "Empresa onde trabalha ou atividade" },
+    { section: "customer", key: "address_zip", label: "CEP do proponente" },
     ...vehicle,
     ...financing,
     { section: "vehicle", key: "chosen", label: "Veículo escolhido", type: "yesno" },

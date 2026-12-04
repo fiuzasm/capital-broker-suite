@@ -224,7 +224,23 @@ begin
     or (select snapshot from capital_private.partner_commissions where id=commission) is distinct from v_snapshot
   then raise exception 'compensating entries'; end if;
 
-  perform public.partner_funnel_action(lead,11,'stage','{"note":"Suspensão sintética da parceria","stage":"suspended"}');
+  v_event := lead;
+  perform public.partner_funnel_action(v_event,(select revision from capital_private.partner_funnel where lead_id=v_event),'contact_effective',
+    '{"note":"Resposta sintética confirmada","channel":"email"}');
+  begin
+    perform public.partner_funnel_action(v_event,(select revision from capital_private.partner_funnel where lead_id=v_event),'service_end',
+      '{"note":"Encerramento sem abertura"}');
+    raise exception 'completed without service start';
+  exception when invalid_parameter_value then null; end;
+  perform public.partner_funnel_action(v_event,(select revision from capital_private.partner_funnel where lead_id=v_event),'service_start',
+    '{"note":"Atendimento sintético iniciado"}');
+  update capital_private.partner_history set occurred_at=clock_timestamp()-interval '2 hours'
+    where lead_id=v_event and action='service_start';
+  if (public.partner_funnel_read(null,null,null,0,v_event)#>>'{items,0,service_in_progress}')::boolean is not true
+  then raise exception 'service not marked in progress'; end if;
+  perform public.partner_funnel_action(v_event,(select revision from capital_private.partner_funnel where lead_id=v_event),'service_end',
+    '{"note":"Atendimento sintético concluído"}');
+  perform public.partner_funnel_action(lead,(select revision from capital_private.partner_funnel where lead_id=lead),'stage','{"note":"Suspensão sintética da parceria","stage":"suspended"}');
   if public.partner_external_can_refer('local',organization,subject) or
     public.partner_external_projection('local',organization,subject,false) is not null or
     public.partner_external_projection('local',organization,subject,true) is null
@@ -242,7 +258,10 @@ begin
   if (v_projection->>'eligible')::int<>1 or (v_projection->>'approved')::int<>1
     or (v_projection->>'requested_credit')::numeric<>500000
     or (v_projection->>'average_first_attempt_days')::numeric is null
-    or (v_projection->>'overdue_followups')::int<>0 then raise exception 'dashboard totals'; end if;
+    or (v_projection->>'overdue_followups')::int<>0
+    or (v_projection->>'effective_contacts')::int<>1
+    or (v_projection->>'services_completed')::int<>1
+    or (v_projection->>'average_completed_service_hours')::numeric<>2 then raise exception 'dashboard totals'; end if;
 end $$;
 
 -- A version created before the current Storage path constraint represents a historical Nextcloud file.
@@ -275,4 +294,38 @@ begin
     raise exception 'archive changed the historical path or lost audit';
   end if;
 end $$;
+do $test$
+declare
+  sample jsonb := '[{"client_name":"Importação teste","phone":"(11) 99999-9888"},
+    {"client_name":"Repetição teste","phone":"+55 11 99999-9888"},
+    {"client_name":"","email":"inválido","desired_credit":"malformado"}]';
+  result jsonb;
+  count_before int;
+begin
+  if has_function_privilege('anon','public.legacy_lead_import(jsonb,boolean)','EXECUTE') then
+    raise exception 'anonymous spreadsheet import allowed';
+  end if;
+  perform set_config('request.jwt.claims','{"sub":"11111111-0000-4000-8000-000000000001","aal":"aal1"}',true);
+  begin
+    perform public.legacy_lead_import(sample,false);
+    raise exception 'spreadsheet import allowed without MFA';
+  exception when insufficient_privilege then null; end;
+  perform set_config('request.jwt.claims','{"sub":"11111111-0000-4000-8000-000000000001","aal":"aal2"}',true);
+  select count(*) into count_before from public.leads;
+  result := public.legacy_lead_import(sample,false);
+  if result#>'{rows,0,errors}'<>'[]'::jsonb or result#>>'{rows,1,errors,0}'<>'duplicado'
+    or jsonb_array_length(result#>'{rows,2,errors}')<>3 or (select count(*) from public.leads)<>count_before then
+    raise exception 'wrong spreadsheet preview';
+  end if;
+  if (public.legacy_lead_import(sample,true)->>'inserted')::int<>1 then
+    raise exception 'wrong spreadsheet commit';
+  end if;
+  if (public.legacy_lead_import(sample,true)->>'inserted')::int<>0
+    or (select count(*) from public.leads)<>count_before+1
+    or (select count(*) from public.proposal_history h join public.leads l on l.id=h.lead_id
+        where l.client_name='Importação teste' and h.action='lead_imported')<>1 then
+    raise exception 'spreadsheet replay or audit invalid';
+  end if;
+end $test$;
+
 rollback;

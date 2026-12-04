@@ -85,6 +85,12 @@ begin
     join receipts r on r.id=e.commission_id where e.recorded_at>=p_from and e.recorded_at<p_to
   ), cohort as (
     select * from scope where acquired_at>=p_from and acquired_at<p_to
+  ), service_timeline as (
+    select h.action,h.occurred_at,
+      lag(h.action) over (partition by h.lead_id order by h.id) as previous_action,
+      lag(h.occurred_at) over (partition by h.lead_id order by h.id) as previous_at
+    from capital_private.partner_history h join scope s using(lead_id)
+    where h.action in ('service_start','service_end') and h.occurred_at<p_to
   ), financial_cases as (
     select distinct on (opportunity_id) opportunity_id,snapshot from receipts
     where recognized_at>=p_from and recognized_at<p_to order by opportunity_id,recognized_at,id
@@ -94,6 +100,13 @@ begin
     'potential',(select count(*) from cohort where stage is null or stage='potential'),
     'contact_attempts',(select count(*) from capital_private.partner_history h join scope s using(lead_id)
       where action='attempt' and occurred_at>=p_from and occurred_at<p_to),
+    'effective_contacts',(select count(*) from capital_private.partner_history h join scope s using(lead_id)
+      where action='contact_effective' and occurred_at>=p_from and occurred_at<p_to),
+    'services_started',(select count(*) from service_timeline where action='service_start' and occurred_at>=p_from),
+    'services_completed',(select count(*) from service_timeline where action='service_end'
+      and previous_action='service_start' and occurred_at>=p_from),
+    'average_completed_service_hours',(select round(avg(extract(epoch from occurred_at-previous_at)/3600),2)
+      from service_timeline where action='service_end' and previous_action='service_start' and occurred_at>=p_from),
     'average_first_attempt_days',(select round(avg(extract(epoch from first_attempt.at-c.acquired_at)/86400),2)
       from cohort c join lateral (select min(occurred_at) as at from capital_private.partner_history h
         where h.lead_id=c.lead_id and h.action='attempt' and h.occurred_at>=c.acquired_at and h.occurred_at<p_to
@@ -151,7 +164,8 @@ begin
       s.suppressed or coalesce(f.local_suppression,false) as suppressed,
       coalesce(f.stage,'potential') as stage,coalesce(f.revision,1) as revision,f.responsible,
       f.next_action,f.next_at,f.last_activity,p.id as partner_id, activity.last_referral, activity.recent_referrals,
-      exists(select from capital_private.partner_history h where h.lead_id=l.id and h.action='attempt') as approached,
+      exists(select from capital_private.partner_history h where h.lead_id=l.id and h.action in ('attempt','contact_effective')) as approached,
+      coalesce(service.action='service_start',false) as service_in_progress,
       meetings.last_scheduled>coalesce(meetings.last_held,'-infinity'::timestamptz) as meeting_pending,
       meetings.last_held is not null as meeting_held,
       array_remove(array[
@@ -177,6 +191,10 @@ begin
         and action in ('meeting_scheduled','meeting_held')
     ) meetings on true
     left join lateral (
+      select action from capital_private.partner_history h where h.lead_id=l.id
+        and h.action in ('service_start','service_end') order by h.id desc limit 1
+    ) service on true
+    left join lateral (
       select max(o.created_at) as last_referral,
         count(*) filter (where o.created_at>=now()-interval '30 days') as recent_referrals,
         count(*) filter (where not exists(select from capital_private.partner_economic_events e
@@ -189,6 +207,7 @@ begin
   ), matched as (
     select * from queue where (p_stage is null or stage=p_stage
       or (p_stage='unapproached' and stage='potential' and not approached and not suppressed)
+      or (p_stage='return_pending' and next_at>statement_timestamp() and stage not in ('ended','lost','suspended') and not suppressed)
       or (p_stage='due' and 'return_due'=any(reasons) and stage not in ('ended','lost','suspended'))
       or (p_stage='meeting_pending' and meeting_pending and stage not in ('ended','lost','suspended'))
       or (p_stage='meeting_held' and meeting_held)
@@ -277,3 +296,102 @@ create or replace function public.partner_operations_read(p_search text default 
 returns jsonb language sql stable set search_path = '' as $$
   select public.partner_operations_read(null::text,p_search,p_offset,p_opportunity)
 $$;
+
+create or replace function public.partner_funnel_action(p_lead uuid,p_revision integer,p_action text,p_data jsonb) returns uuid
+language plpgsql security definer set search_path = '' as $$
+declare
+  v_actor uuid := capital_private.partner_actor(p_action in ('stage','approve','access','suppress','assign'));
+  v_source capital_private.commercial_lead_sources;
+  v_funnel capital_private.partner_funnel;
+  v_before text;
+  v_target text := p_data->>'stage';
+  v_note text := btrim(p_data->>'note');
+  v_due timestamptz := (p_data->>'due')::timestamptz;
+  v_responsible uuid := (p_data->>'responsible')::uuid;
+  v_partner uuid;
+  v_last_service_action text;
+begin
+  if p_action is null or p_action not in ('stage','approve','access','suppress','assign','attempt',
+      'meeting_scheduled','meeting_held','contact_effective','service_start','service_end','objection','note','next_action','document','preference')
+      or v_note is null or char_length(v_note) not between 1 and 1000 then
+    raise invalid_parameter_value; end if;
+  select * into strict v_source from capital_private.commercial_lead_sources where lead_id=p_lead for update;
+  insert into capital_private.partner_funnel(lead_id,responsible)
+  select id,assigned_to from capital_private.commercial_leads where id=p_lead on conflict do nothing;
+  select * into strict v_funnel from capital_private.partner_funnel where lead_id=p_lead for update;
+  if v_funnel.revision<>p_revision then raise exception 'stale_revision' using errcode='PT409'; end if;
+  v_before := v_funnel.stage;
+  if p_action='stage' then
+    if v_target is null or not (
+      (v_before='potential' and v_target in ('contacted','lost','ended'))
+      or (v_before='contacted' and v_target in ('interested','lost','ended'))
+      or (v_before='interested' and v_target in ('qualifying','lost','ended'))
+      or (v_before='qualifying' and v_target in ('documents_pending','review','lost','ended'))
+      or (v_before='documents_pending' and v_target in ('qualifying','review','lost','ended'))
+      or (v_before='review' and v_target in ('documents_pending','lost','ended'))
+      or (v_before='active' and v_target in ('suspended','ended'))
+      or (v_before='suspended' and v_target in ('active','ended'))
+      or (v_before='lost' and v_target='potential')
+    ) then raise invalid_parameter_value; end if;
+    v_funnel.stage := v_target;
+    if v_target='interested' then v_funnel.relationship_interest := true; end if;
+    if v_target='review' then v_funnel.qualified_at := clock_timestamp(); end if;
+  elsif p_action='approve' then
+    if v_before<>'review' or char_length(v_note)>240 or v_funnel.responsible is null
+       or v_funnel.responsible=v_actor then raise insufficient_privilege; end if;
+    insert into capital_private.commercial_partners(lead_id,issuer,organization,environment,display_name,
+      partner_type,legal_type,approved_by,approval_reference)
+    values(p_lead,v_source.issuer,v_source.organization_id,v_source.environment,p_data->>'display_name',
+      p_data->>'partner_type',p_data->>'legal_type',v_actor,v_note) returning id into v_partner;
+    insert into capital_private.partner_products(partner_id,product)
+      select v_partner,value from jsonb_array_elements_text(p_data->'products');
+    if not found then raise invalid_parameter_value; end if;
+    v_funnel.stage := 'active';
+    v_funnel.approved_at := clock_timestamp();
+  elsif p_action='access' then
+    select id into strict v_partner from capital_private.commercial_partners where lead_id=p_lead;
+    if v_before not in ('active','suspended') then raise insufficient_privilege; end if;
+    insert into capital_private.partner_access values(v_partner,(p_data->>'subject')::uuid,
+      coalesce((p_data->>'refer')::boolean,false),coalesce((p_data->>'read')::boolean,false),
+      coalesce((p_data->>'statement')::boolean,false))
+    on conflict(partner_id,subject) do update set can_refer=excluded.can_refer,
+      can_read=excluded.can_read,can_statement=excluded.can_statement;
+    v_note := left(format('%s | %s',p_data-'note',v_note),1000);
+  elsif p_action='suppress' then
+    v_funnel.local_suppression := (p_data->>'suppressed')::boolean;
+  elsif p_action='assign' then
+    if not capital_private.partner_is_operator(v_responsible) then raise invalid_parameter_value; end if;
+    v_funnel.responsible := v_responsible;
+  elsif p_action in ('attempt','contact_effective') then
+    if v_source.suppressed or v_funnel.local_suppression or
+      (p_data->>'channel') is null or not ((p_data->>'channel')=any(v_source.channels))
+      or (v_funnel.preferred_channels is not null and not ((p_data->>'channel')=any(v_funnel.preferred_channels)))
+    then raise insufficient_privilege; end if;
+    v_note := left((p_data->>'channel') || ' | ' || v_note,1000);
+  elsif p_action in ('service_start','service_end') then
+    select action into v_last_service_action from capital_private.partner_history
+      where lead_id=p_lead and action in ('service_start','service_end') order by id desc limit 1;
+    if (p_action='service_start' and (v_before in ('ended','lost','suspended') or v_last_service_action='service_start'))
+      or (p_action='service_end' and v_last_service_action is distinct from 'service_start')
+    then raise invalid_parameter_value; end if;
+  elsif p_action in ('next_action','meeting_scheduled') then
+    if v_due is null then raise invalid_parameter_value; end if;
+    v_funnel.next_action := left(v_note,240);
+    v_funnel.next_at := v_due;
+  elsif p_action='preference' then
+    v_funnel.preferred_channels := array(select jsonb_array_elements_text(p_data->'channels'));
+    if not v_funnel.preferred_channels <@ v_source.channels then raise invalid_parameter_value; end if;
+    v_note := left(format('%s | %s',v_funnel.preferred_channels,v_note),1000);
+  elsif p_action='meeting_held' then
+    v_funnel.next_action := null;
+    v_funnel.next_at := null;
+  end if;
+  update capital_private.partner_funnel set stage=v_funnel.stage,responsible=v_funnel.responsible,
+    next_action=v_funnel.next_action,next_at=v_funnel.next_at,last_activity=clock_timestamp(),
+    local_suppression=v_funnel.local_suppression,preferred_channels=v_funnel.preferred_channels,
+    relationship_interest=v_funnel.relationship_interest,
+    qualified_at=v_funnel.qualified_at,approved_at=v_funnel.approved_at,revision=revision+1 where lead_id=p_lead;
+  insert into capital_private.partner_history(lead_id,actor,action,previous_stage,stage,note,scheduled_for)
+    values(p_lead,v_actor,p_action,v_before,v_funnel.stage,v_note,v_due);
+  return coalesce(v_partner,p_lead);
+end $$;

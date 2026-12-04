@@ -18,6 +18,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { STATUS_LABELS, STATUS_ORDER } from "@/lib/format";
+import { LeadImport } from "@/components/LeadImport";
 import { NewLeadDialog } from "@/components/NewLeadDialog";
 
 export const Route = createFileRoute("/_app/leads/")({ component: LeadsPage });
@@ -87,12 +88,15 @@ function LeadsPage() {
         title="Leads"
         description={`${filtered.length} leads encontrados`}
         actions={
-          <Button
-            onClick={() => setNewOpen(true)}
-            className="gradient-primary text-primary-foreground shadow-elegant"
-          >
-            <Plus className="h-4 w-4 mr-2" /> Novo Lead
-          </Button>
+          <div className="flex flex-wrap gap-2">
+            <LeadImport />
+            <Button
+              onClick={() => setNewOpen(true)}
+              className="gradient-primary text-primary-foreground shadow-elegant"
+            >
+              <Plus className="h-4 w-4 mr-2" /> Novo Lead
+            </Button>
+          </div>
         }
       />
       <NewLeadDialog open={newOpen} onOpenChange={setNewOpen} />
