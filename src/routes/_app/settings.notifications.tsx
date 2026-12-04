@@ -3,6 +3,7 @@ import { useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { QueryFeedback } from "@/components/QueryFeedback";
 import { assertQuery } from "@/lib/query-failure";
+import type { TablesInsert } from "@/integrations/supabase/types";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
@@ -82,8 +83,8 @@ function NotificationsPrefsPage() {
     try {
       const result = await supabase
         .from("notification_preferences")
-        .upsert(
-          { user_id: user.id, [field]: value, updated_at: new Date().toISOString() },
+        .upsert<TablesInsert<"notification_preferences">>(
+          [{ user_id: user.id, [field]: value, updated_at: new Date().toISOString() }],
           { onConflict: "user_id", defaultToNull: false },
         )
         .select("lead_stage_changed,document_reviewed,task_assigned,sla_breached")
