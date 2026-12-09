@@ -1,5 +1,6 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 import { useQueryClient } from "@tanstack/react-query";
+import { checkOperationalAccess } from "@/lib/operational-access";
 import { supabase } from "@/integrations/supabase/client";
 import type { Session, User } from "@supabase/supabase-js";
 
@@ -46,12 +47,21 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       timer = setTimeout(async () => {
         try {
           const [access, currentRole] = await Promise.all([
-            supabase.rpc("is_operational_user"),
-            supabase.from("user_roles").select("role").eq("user_id", currentSession.user.id)
-              .order("role", { ascending: true }).limit(1).maybeSingle(),
+            checkOperationalAccess(currentSession.access_token),
+            supabase
+              .from("user_roles")
+              .select("role")
+              .eq("user_id", currentSession.user.id)
+              .order("role", { ascending: true })
+              .limit(1)
+              .maybeSingle(),
           ]);
           if (request !== revision) return;
-          setRole(!access.error && access.data === true && !currentRole.error ? currentRole.data?.role ?? null : null);
+          setRole(
+            !access.error && access.data === true && !currentRole.error
+              ? (currentRole.data?.role ?? null)
+              : null,
+          );
         } catch {
           if (request === revision) setRole(null);
         } finally {
@@ -71,7 +81,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       await supabase.rpc("log_access_event", {
         _event_type: "logout",
       });
-    } catch { /* não bloqueia o logout */ }
+    } catch {
+      /* não bloqueia o logout */
+    }
     await supabase.auth.signOut();
     setRole(null);
     window.location.href = "/login";

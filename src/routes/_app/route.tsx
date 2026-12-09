@@ -8,7 +8,7 @@ import {
   redirect,
 } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import {
@@ -40,11 +40,15 @@ import { BrandLogo } from "@/components/BrandLogo";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { NotificationBell } from "@/components/NotificationBell";
 import { ThemeToggle } from "@/components/ThemeToggle";
-import { CommandPalette } from "@/components/CommandPalette";
 import { OnboardingTour } from "@/components/OnboardingTour";
+import { checkOperationalAccess } from "@/lib/operational-access";
 import { AccessLogger } from "@/components/AccessLogger";
 import { Search } from "lucide-react";
 
+const loadSearch = () => import("@/components/CommandPalette");
+const CommandPalette = lazy(() =>
+  loadSearch().then((module) => ({ default: module.CommandPalette })),
+);
 const SIDEBAR_STORAGE_KEY = "fc.sidebar.collapsed";
 
 export const Route = createFileRoute("/_app")({
@@ -56,7 +60,7 @@ export const Route = createFileRoute("/_app")({
       data: { session },
     } = await supabase.auth.getSession();
     if (!session) throw redirect({ to: "/login" });
-    const { data: active, error } = await supabase.rpc("is_operational_user");
+    const { data: active, error } = await checkOperationalAccess(session.access_token);
     if (error || active !== true) throw redirect({ to: "/login" });
   },
   component: AppLayout,
@@ -165,6 +169,18 @@ function AppLayout() {
   delete brandLink["aria-current"];
 
   const [menuOpen, setMenuOpen] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
+  const searchButton = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    function shortcut(event: KeyboardEvent) {
+      if (event.key.toLowerCase() === "k" && (event.ctrlKey || event.metaKey)) {
+        event.preventDefault();
+        setSearchOpen((open) => !open);
+      }
+    }
+    window.addEventListener("keydown", shortcut);
+    return () => window.removeEventListener("keydown", shortcut);
+  }, []);
   useEffect(() => {
     const desktop = window.matchMedia("(min-width: 1024px)");
     function closeOnDesktop() {
@@ -350,9 +366,22 @@ function AppLayout() {
                   </div>
                 </SheetContent>
               </Sheet>
-              <BrandLogo variant="auto" className="h-6 max-w-[min(34vw,8rem)] object-contain" />
+              <BrandLogo
+                variant="auto"
+                className="hidden h-6 max-w-[min(28vw,8rem)] object-contain min-[360px]:block"
+              />
             </div>
-            <CmdKHint />
+            <Button
+              ref={searchButton}
+              type="button"
+              variant="ghost"
+              size="icon"
+              aria-label="Buscar"
+              onClick={() => setSearchOpen(true)}
+              className="size-11 text-muted-foreground lg:size-9"
+            >
+              <Search className="size-4" />
+            </Button>
             <OnboardingTour />
             <ThemeToggle />
             <NotificationBell />
@@ -361,7 +390,23 @@ function AppLayout() {
             <Outlet />
           </div>
         </main>
-        <CommandPalette />
+        {searchOpen && (
+          <Suspense
+            fallback={
+              <p role="status" className="sr-only">
+                Carregando busca…
+              </p>
+            }
+          >
+            <CommandPalette
+              pages={items}
+              onClose={() => {
+                setSearchOpen(false);
+                searchButton.current?.focus();
+              }}
+            />
+          </Suspense>
+        )}
         <AccessLogger />
       </div>
     </TooltipProvider>
@@ -435,32 +480,5 @@ function AppNavigation({
         );
       })}
     </nav>
-  );
-}
-
-function CmdKHint() {
-  const isMac = typeof navigator !== "undefined" && /Mac|iPhone|iPad|iPod/.test(navigator.platform);
-  const trigger = () => {
-    const ev = new KeyboardEvent("keydown", {
-      key: "k",
-      metaKey: isMac,
-      ctrlKey: !isMac,
-      bubbles: true,
-    });
-    window.dispatchEvent(ev);
-  };
-  return (
-    <button
-      type="button"
-      onClick={trigger}
-      className="hidden md:inline-flex items-center gap-2 h-8 px-3 mr-1 rounded-md border border-border bg-background hover:bg-accent text-muted-foreground hover:text-foreground text-[12.5px] transition-colors"
-      aria-label="Buscar"
-    >
-      <Search className="h-3.5 w-3.5" strokeWidth={1.75} />
-      <span>Buscar</span>
-      <kbd className="ml-1 hidden lg:inline-flex h-5 items-center gap-0.5 rounded border border-border bg-muted px-1.5 font-mono text-[10px] text-muted-foreground">
-        {isMac ? "⌘" : "Ctrl"}K
-      </kbd>
-    </button>
   );
 }

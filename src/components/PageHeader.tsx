@@ -29,7 +29,7 @@ export function PageHeader({
         className,
       )}
     >
-      <div className="animate-float-up min-w-0">
+      <div className="min-w-0">
         {eyebrow && (
           <div className="text-[10.5px] uppercase tracking-[0.22em] text-gold-text font-semibold mb-2">
             {eyebrow}

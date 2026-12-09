@@ -12,94 +12,73 @@ import {
   CommandList,
   CommandSeparator,
 } from "@/components/ui/command";
-import {
-  LayoutDashboard, Users, KanbanSquare, AlertTriangle, Calculator, Building2,
-  UserCog, Users2, DollarSign, BookOpen, BarChart3, ShieldCheck, Settings,
-  User, Bell,
-} from "lucide-react";
+import { User, UserCog, type LucideIcon } from "lucide-react";
+import { assertQuery } from "@/lib/query-failure";
 
-type NavItem = { to: string; label: string; icon: any; admin?: boolean; adminOnly?: boolean; brokerOnly?: boolean };
+type Page = { to: string; label: string; icon: LucideIcon };
 
-const NAV_PAGES: NavItem[] = [
-  { to: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
-  { to: "/leads", label: "Leads", icon: Users },
-  { to: "/funnel", label: "Funil Kanban", icon: KanbanSquare },
-  { to: "/pending", label: "Central de Pendências", icon: AlertTriangle },
-  { to: "/simulacao", label: "Simulação", icon: Calculator },
-  { to: "/banks", label: "Bancos Parceiros", icon: Building2, admin: true },
-  { to: "/brokers", label: "Corretores", icon: UserCog, admin: true },
-  { to: "/team", label: "Minha equipe", icon: Users2, brokerOnly: true },
-  { to: "/commissions", label: "Comissões", icon: DollarSign },
-  { to: "/support", label: "Materiais de Apoio", icon: BookOpen },
-  { to: "/reports", label: "Relatórios", icon: BarChart3, admin: true },
-  { to: "/users", label: "Usuários & Acessos", icon: ShieldCheck, adminOnly: true },
-  { to: "/settings", label: "Configurações", icon: Settings, admin: true },
-  { to: "/settings/notifications", label: "Preferências de notificação", icon: Bell },
-];
-
-export function CommandPalette() {
-  const [open, setOpen] = useState(false);
+export function CommandPalette({ onClose, pages }: { onClose: () => void; pages: Page[] }) {
   const [query, setQuery] = useState("");
   const navigate = useNavigate();
   const { role } = useAuth();
   const isAdminOrManager = role === "admin" || role === "gerente";
 
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if ((e.key === "k" || e.key === "K") && (e.metaKey || e.ctrlKey)) {
-        e.preventDefault();
-        setOpen((o) => !o);
-      }
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, []);
-
   const debounced = useDebounced(query, 200);
 
   const { data: leads = [] } = useQuery({
     queryKey: ["cmdk-leads", debounced],
-    enabled: open && debounced.length >= 2,
-    queryFn: async () => {
-      const term = `%${debounced}%`;
-      const { data } = await supabase
-        .from("leads")
-        .select("id, client_name, tax_id, phone, email, status")
-        .or(`client_name.ilike.${term},tax_id.ilike.${term},phone.ilike.${term},email.ilike.${term}`)
-        .limit(8);
+    enabled: debounced.length >= 2 && query.trim() === debounced,
+    queryFn: async ({ signal }) => {
+      const escaped = debounced.replace(/[\\%_]/g, "\\$&").replace(/["\\]/g, "\\$&");
+      const term = `"%${escaped}%"`;
+      const data = assertQuery(
+        await supabase
+          .from("leads")
+          .select("id, client_name, tax_id, phone, email, status")
+          .or(
+            `client_name.ilike.${term},tax_id.ilike.${term},phone.ilike.${term},email.ilike.${term}`,
+          )
+          .order("client_name")
+          .order("id")
+          .limit(8)
+          .abortSignal(signal),
+      );
       return data ?? [];
     },
   });
 
   const { data: brokers = [] } = useQuery({
     queryKey: ["cmdk-brokers", debounced],
-    enabled: open && debounced.length >= 2,
-    queryFn: async () => {
-      const term = `%${debounced}%`;
-      const { data } = await supabase
-        .from("brokers")
-        .select("id, full_name, email, city")
-        .or(`full_name.ilike.${term},email.ilike.${term},city.ilike.${term}`)
-        .limit(6);
+    enabled: debounced.length >= 2 && query.trim() === debounced,
+    queryFn: async ({ signal }) => {
+      const escaped = debounced.replace(/[\\%_]/g, "\\$&").replace(/["\\]/g, "\\$&");
+      const term = `"%${escaped}%"`;
+      const data = assertQuery(
+        await supabase
+          .from("brokers")
+          .select("id, full_name, email, city")
+          .or(`full_name.ilike.${term},email.ilike.${term},city.ilike.${term}`)
+          .order("full_name")
+          .order("id")
+          .limit(6)
+          .abortSignal(signal),
+      );
       return data ?? [];
     },
   });
 
-  const pages = NAV_PAGES.filter((p) => {
-    if (p.adminOnly) return role === "admin";
-    if (p.admin) return isAdminOrManager;
-    if (p.brokerOnly) return role === "corretor";
-    return true;
-  });
-
   const go = (to: string) => {
-    setOpen(false);
-    setQuery("");
-    navigate({ to });
+    onClose();
+    void navigate({ to });
   };
 
   return (
-    <CommandDialog open={open} onOpenChange={setOpen}>
+    <CommandDialog
+      open
+      onOpenChange={(open) => {
+        if (!open) onClose();
+      }}
+    >
       <CommandInput
         placeholder="Buscar lead, corretor, página... (CPF, telefone, e-mail)"
         value={query}
@@ -114,7 +93,11 @@ export function CommandPalette() {
           <>
             <CommandGroup heading="Leads">
               {leads.map((l) => (
-                <CommandItem key={l.id} value={`lead-${l.id}-${l.client_name}`} onSelect={() => go(`/leads/${l.id}`)}>
+                <CommandItem
+                  key={l.id}
+                  value={`lead-${l.id}-${l.client_name}`}
+                  onSelect={() => go(`/leads/${l.id}`)}
+                >
                   <User className="h-4 w-4" />
                   <div className="flex flex-col min-w-0">
                     <span className="truncate">{l.client_name}</span>
@@ -122,7 +105,9 @@ export function CommandPalette() {
                       {[l.tax_id, l.phone, l.email].filter(Boolean).join(" · ")}
                     </span>
                   </div>
-                  <span className="ml-auto text-[10px] uppercase tracking-wider text-muted-foreground">{l.status}</span>
+                  <span className="ml-auto text-[10px] uppercase tracking-wider text-muted-foreground">
+                    {l.status}
+                  </span>
                 </CommandItem>
               ))}
             </CommandGroup>
@@ -134,7 +119,11 @@ export function CommandPalette() {
           <>
             <CommandGroup heading="Corretores">
               {brokers.map((b) => (
-                <CommandItem key={b.id} value={`broker-${b.id}-${b.full_name}`} onSelect={() => go(isAdminOrManager ? "/brokers" : "/team")}>
+                <CommandItem
+                  key={b.id}
+                  value={`broker-${b.id}-${b.full_name}`}
+                  onSelect={() => go(isAdminOrManager ? "/brokers" : "/team")}
+                >
                   <UserCog className="h-4 w-4" />
                   <div className="flex flex-col min-w-0">
                     <span className="truncate">{b.full_name}</span>
@@ -169,7 +158,10 @@ export function CommandPalette() {
 function useDebounced<T>(value: T, delay = 200) {
   const [v, setV] = useState(value);
   useEffect(() => {
-    const t = setTimeout(() => setV(value), delay);
+    const t = setTimeout(
+      () => setV(typeof value === "string" ? (value.trim() as T) : value),
+      delay,
+    );
     return () => clearTimeout(t);
   }, [value, delay]);
   return v;

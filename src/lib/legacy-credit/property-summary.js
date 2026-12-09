@@ -1,4 +1,3 @@
-import { jsPDF } from "jspdf";
 import { runProductSimulation as runSimulation } from "./amortization.ts";
 const formatBRL = (v) =>
   v.toLocaleString("pt-BR", {
@@ -31,7 +30,7 @@ async function loadLogo() {
   }
 }
 async function generateSimpleSimulationPdf(input) {
-  const logoData = await loadLogo();
+  const [logoData, { jsPDF }] = await Promise.all([loadLogo(), import("jspdf")]);
   const doc = new jsPDF("p", "mm", "a4");
   const W = 210;
   const H = 297;
