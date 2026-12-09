@@ -169,6 +169,7 @@ function ManagerDashboard() {
         <StatCard
           label="Volume solicitado"
           value={fmtBRL(volume)}
+          wideValue
           icon={Banknote}
           accent="primary"
           hint="Total em propostas"
@@ -176,6 +177,7 @@ function ManagerDashboard() {
         <StatCard
           label="Comissão prevista"
           value={fmtBRL(comissaoTotal)}
+          wideValue
           icon={TrendingUp}
           accent="gold"
           hint="Pipeline aprovado+"
@@ -385,18 +387,21 @@ function BrokerDashboard() {
         <StatCard
           label="Volume solicitado"
           value={fmtBRL(volumeTotal)}
+          wideValue
           icon={Banknote}
           accent="primary"
         />
         <StatCard
           label="Volume aprovado"
           value={fmtBRL(volumeAprovado)}
+          wideValue
           icon={TrendingUp}
           accent="success"
         />
         <StatCard
           label="Comissão prevista"
           value={fmtBRL(comissaoPrevista)}
+          wideValue
           icon={Trophy}
           accent="gold"
           highlight
