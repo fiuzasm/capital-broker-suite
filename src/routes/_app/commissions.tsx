@@ -1,3 +1,4 @@
+import { ScrollRegion } from "@/components/ui/scroll-region";
 import { readAllRows } from "@/lib/read-all-rows";
 import { QueryFeedback } from "@/components/QueryFeedback";
 import { createFileRoute } from "@tanstack/react-router";
@@ -65,7 +66,7 @@ function CommissionsPage() {
       </div>
 
       <Card className="border-border/60 shadow-card overflow-hidden">
-        <div className="overflow-x-auto">
+        <ScrollRegion label="Comissões">
           <table className="w-full text-sm">
             <thead className="bg-secondary/60">
               <tr className="text-xs uppercase tracking-wider text-muted-foreground">
@@ -101,7 +102,7 @@ function CommissionsPage() {
               ))}
             </tbody>
           </table>
-        </div>
+        </ScrollRegion>
       </Card>
     </PageContainer>
   );

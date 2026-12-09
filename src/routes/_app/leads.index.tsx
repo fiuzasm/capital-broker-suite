@@ -1,3 +1,4 @@
+import { ScrollRegion } from "@/components/ui/scroll-region";
 import { leadProducts } from "@/lib/legacy-credit/lead-operation-fields";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
@@ -206,8 +207,62 @@ function LeadsPage() {
         </div>
       </Card>
 
-      <Card className="border-border/60 shadow-card overflow-hidden">
-        <div className="overflow-x-auto">
+      <div className="lg:hidden">
+        {!result ? (
+          <QueryFeedback
+            error={waitingForSearch ? undefined : list.error}
+            onRetry={() => void list.refetch()}
+          />
+        ) : result.total === 0 ? (
+          <p className="py-8 text-center text-muted-foreground">Nenhum lead encontrado</p>
+        ) : (
+          <ul className="space-y-3">
+            {result.rows.map((lead) => (
+              <li key={lead.id}>
+                <Card className="space-y-2 p-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <Link
+                      to="/leads/$id"
+                      params={{ id: lead.id }}
+                      className="min-w-0 wrap-anywhere py-2 font-semibold underline decoration-gold underline-offset-4"
+                    >
+                      {lead.client_name}
+                    </Link>
+                    {lead.origin === "rascunho" ? (
+                      <span className="text-sm">Rascunho</span>
+                    ) : (
+                      <StatusBadge status={lead.status} />
+                    )}
+                  </div>
+                  <p className="text-xs wrap-anywhere text-muted-foreground">
+                    {[lead.email, lead.city, lead.client_type].filter(Boolean).join(" · ")}
+                  </p>
+                  <dl className="grid grid-cols-2 gap-2 text-sm">
+                    <div className="col-span-2">
+                      <dt className="text-xs text-muted-foreground">Produto</dt>
+                      <dd>{lead.product_name ?? "—"}</dd>
+                    </div>
+                    <div>
+                      <dt className="text-xs text-muted-foreground">Imóvel</dt>
+                      <dd>{fmtBRL(lead.property_value)}</dd>
+                    </div>
+                    <div>
+                      <dt className="text-xs text-muted-foreground">Crédito solicitado</dt>
+                      <dd className="font-semibold">{fmtBRL(lead.desired_credit)}</dd>
+                    </div>
+                    <div className="col-span-2">
+                      <dt className="text-xs text-muted-foreground">Corretor</dt>
+                      <dd>{lead.broker_name ?? "—"}</dd>
+                    </div>
+                  </dl>
+                </Card>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+      <Card className="hidden overflow-hidden border-border/60 shadow-card lg:block">
+        <ScrollRegion label="Tabela de leads">
           <table className="w-full text-sm">
             <thead className="bg-secondary/60">
               <tr className="text-xs uppercase tracking-wider text-muted-foreground">
@@ -281,7 +336,7 @@ function LeadsPage() {
               ))}
             </tbody>
           </table>
-        </div>
+        </ScrollRegion>
       </Card>
       {result && lastPage > 0 && (
         <nav
