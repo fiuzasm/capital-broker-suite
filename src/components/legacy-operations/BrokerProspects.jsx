@@ -1,3 +1,5 @@
+import { readAllRows } from "@/lib/read-all-rows";
+import { QueryFeedback } from "@/components/QueryFeedback";
 import * as reactExports from "react";
 import { Navigate } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
@@ -158,22 +160,24 @@ function BrokerProspectsPage() {
   const [interestFilter, setInterestFilter] = reactExports.useState("todos");
   const [detailsProspect, setDetailsProspect] = reactExports.useState(null);
   const [viewMode, setViewMode] = reactExports.useState("kanban");
-  const { data: prospects = [], isLoading } = useQuery({
+  const {
+    data: prospects = [],
+    isLoading,
+    error: prospectsError,
+    refetch: reloadProspects,
+  } = useQuery({
     queryKey: ["broker-prospects"],
     enabled: canManage,
     staleTime: 3e4,
     refetchInterval: 15e3,
     refetchIntervalInBackground: true,
     refetchOnWindowFocus: false,
-    queryFn: async () => {
-      const { data, error } = await supabase
-        .from("broker_prospects")
-        .select("*")
-        .order("updated_at", {
-          ascending: false,
-        });
-      if (error) throw error;
-      return data ?? [];
+    queryFn: async ({ signal }) => {
+      const rows = await readAllRows((after, limit) => {
+        const query = supabase.from("broker_prospects").select("*");
+        return (after ? query.gt("id", after) : query).order("id").limit(limit).abortSignal(signal);
+      });
+      return rows.sort((a, b) => b.updated_at.localeCompare(a.updated_at));
     },
   });
   const { data: stageRows = DEFAULT_STAGES } = useQuery({
@@ -293,6 +297,14 @@ function BrokerProspectsPage() {
     [prospects, stages],
   );
   if (!canManage) return <Navigate to="/dashboard" replace />;
+  if (prospectsError) {
+    return (
+      <PageContainer>
+        <PageHeader title="Prospecção de corretores" />
+        <QueryFeedback error={prospectsError} onRetry={() => void reloadProspects()} />
+      </PageContainer>
+    );
+  }
   async function reorderStages(activeKey, overKey) {
     if (activeKey === overKey) return;
     const oldIndex = stages.findIndex((stage) => stage.key === activeKey);
@@ -634,11 +646,11 @@ function BrokerProspectsPage() {
       const payload = rows
         .map((row) => importRowToProspect(row, user?.id))
         .filter((row) => row.full_name);
-      const { data: existingProspects, error: existingProspectsError } = await supabase
-        .from("broker_prospects")
-        .select("full_name, phone");
-      if (existingProspectsError) throw existingProspectsError;
-      const deduped = filterDuplicateProspects(payload, existingProspects ?? []);
+      const existingProspects = await readAllRows((after, limit) => {
+        const query = supabase.from("broker_prospects").select("id, full_name, phone");
+        return (after ? query.gt("id", after) : query).order("id").limit(limit);
+      });
+      const deduped = filterDuplicateProspects(payload, existingProspects);
       if (!deduped.items.length) {
         toast.error("Não encontrei nomes na planilha", {
           description: deduped.skipped

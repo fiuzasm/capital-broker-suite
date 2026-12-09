@@ -1,3 +1,5 @@
+import { readAllRows } from "@/lib/read-all-rows";
+import { QueryFeedback } from "@/components/QueryFeedback";
 import { createFileRoute } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
@@ -17,18 +19,39 @@ const statusMeta = {
 };
 
 function CommissionsPage() {
-  const { data: commissions = [] } = useQuery({
+  const query = useQuery({
     queryKey: ["commissions-page"],
-    queryFn: async () => (await supabase
-      .from("commissions")
-      .select("*, brokers(full_name), leads(client_name)")
-      .order("created_at", { ascending: false })).data ?? [],
+    queryFn: async ({ signal }) => {
+      const rows = await readAllRows((after, limit) => {
+        const page = supabase
+          .from("commissions")
+          .select("*, brokers(full_name), leads(client_name)");
+        return (after ? page.gt("id", after) : page).order("id").limit(limit).abortSignal(signal);
+      });
+      return rows.sort((a, b) => b.created_at.localeCompare(a.created_at));
+    },
   });
 
+  if (query.isPending || query.isError) {
+    return (
+      <PageContainer>
+        <PageHeader title="Comissões" />
+        <QueryFeedback error={query.error} onRetry={() => void query.refetch()} />
+      </PageContainer>
+    );
+  }
+  const commissions = query.data;
+
   const total = commissions.reduce((s, c) => s + Number(c.amount || 0), 0);
-  const paga = commissions.filter((c) => c.status === "paga").reduce((s, c) => s + Number(c.amount || 0), 0);
-  const liberada = commissions.filter((c) => c.status === "liberada").reduce((s, c) => s + Number(c.amount || 0), 0);
-  const pendente = commissions.filter((c) => c.status === "pendente").reduce((s, c) => s + Number(c.amount || 0), 0);
+  const paga = commissions
+    .filter((c) => c.status === "paga")
+    .reduce((s, c) => s + Number(c.amount || 0), 0);
+  const liberada = commissions
+    .filter((c) => c.status === "liberada")
+    .reduce((s, c) => s + Number(c.amount || 0), 0);
+  const pendente = commissions
+    .filter((c) => c.status === "pendente")
+    .reduce((s, c) => s + Number(c.amount || 0), 0);
 
   return (
     <PageContainer>
@@ -61,9 +84,16 @@ function CommissionsPage() {
                   <td className="py-3 px-4 text-muted-foreground">{c.brokers?.full_name ?? "—"}</td>
                   <td className="py-3 px-4 text-right">{fmtBRL(c.operation_value)}</td>
                   <td className="py-3 px-4 text-right">{c.percent}%</td>
-                  <td className="py-3 px-4 text-right font-bold text-primary">{fmtBRL(c.amount)}</td>
+                  <td className="py-3 px-4 text-right font-bold text-primary">
+                    {fmtBRL(c.amount)}
+                  </td>
                   <td className="py-3 px-4">
-                    <span className={cn("text-[10px] font-bold uppercase px-2 py-1 rounded-full", statusMeta[c.status as keyof typeof statusMeta].classes)}>
+                    <span
+                      className={cn(
+                        "text-[10px] font-bold uppercase px-2 py-1 rounded-full",
+                        statusMeta[c.status as keyof typeof statusMeta].classes,
+                      )}
+                    >
                       {statusMeta[c.status as keyof typeof statusMeta].label}
                     </span>
                   </td>
