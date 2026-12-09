@@ -1,4 +1,7 @@
-import { createFileRoute } from "@tanstack/react-router";
-import { AcquisitionHome } from "@/components/legacy-acquisition/AcquisitionPages";
+import { createFileRoute, redirect } from "@tanstack/react-router";
 
-export const Route = createFileRoute("/")({ component: AcquisitionHome });
+export const Route = createFileRoute("/")({
+  beforeLoad: () => {
+    throw redirect({ to: "/login" });
+  },
+});
