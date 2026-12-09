@@ -65,10 +65,28 @@ function CommissionsPage() {
       <PageHeader title="Comissões" description="Gestão financeira e relatório de comissões" />
 
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
-        <StatCard label="Total previsto" value={fmtBRL(total)} icon={DollarSign} accent="primary" />
-        <StatCard label="Pendente" value={fmtBRL(pendente)} icon={Clock} accent="warning" />
-        <StatCard label="Liberada" value={fmtBRL(liberada)} icon={CheckCircle2} accent="primary" />
-        <StatCard label="Paga" value={fmtBRL(paga)} icon={Wallet} accent="success" />
+        <StatCard
+          label="Total previsto"
+          value={fmtBRL(total)}
+          wideValue
+          icon={DollarSign}
+          accent="primary"
+        />
+        <StatCard
+          label="Pendente"
+          value={fmtBRL(pendente)}
+          wideValue
+          icon={Clock}
+          accent="warning"
+        />
+        <StatCard
+          label="Liberada"
+          value={fmtBRL(liberada)}
+          wideValue
+          icon={CheckCircle2}
+          accent="primary"
+        />
+        <StatCard label="Paga" value={fmtBRL(paga)} wideValue icon={Wallet} accent="success" />
       </div>
 
       <Card className="border-border/60 shadow-card overflow-hidden">
