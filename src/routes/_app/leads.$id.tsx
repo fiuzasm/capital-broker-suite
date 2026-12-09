@@ -1,3 +1,6 @@
+import { clearContactIntent, contactIntent } from "@/lib/contact-intent";
+import type { FormEvent } from "react";
+import type { Tables } from "@/integrations/supabase/types";
 import { assertQuery } from "@/lib/query-failure";
 import { QueryFeedback } from "@/components/QueryFeedback";
 import { readAllRows } from "@/lib/read-all-rows";
@@ -1243,6 +1246,7 @@ function LeadDetail() {
         {/* === HISTÓRICO DE CONTATOS === */}
         <TabsContent value="contacts">
           <ContactsTab
+            key={id}
             leadId={id}
             logs={contactLogs as any[]}
             userId={user?.id ?? null}
@@ -1315,7 +1319,7 @@ function ContactsTab({
   onChange,
 }: {
   leadId: string;
-  logs: any[];
+  logs: Tables<"contact_logs">[];
   userId: string | null;
   onChange: () => void;
 }) {
@@ -1324,21 +1328,44 @@ function ContactsTab({
   const [summary, setSummary] = useState("");
   const [nextContact, setNextContact] = useState("");
 
-  async function add() {
-    if (!summary.trim()) return toast.error("Resumo obrigatório");
-    const { error } = await supabase.from("contact_logs").insert({
-      lead_id: leadId,
-      channel,
-      direction,
-      summary,
-      next_contact_at: nextContact ? new Date(nextContact).toISOString() : null,
-      created_by: userId,
-    });
-    if (error) return toast.error(error.message);
-    setSummary("");
-    setNextContact("");
-    toast.success("Contato registrado");
-    onChange();
+  const locked = useRef(false);
+  const intent = useRef<Awaited<ReturnType<typeof contactIntent>> | null>(null);
+  const [submitting, setSubmitting] = useState(false);
+  const [failed, setFailed] = useState(false);
+
+  async function add(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (locked.current || !userId || !summary.trim()) return;
+    locked.current = true;
+    setSubmitting(true);
+    setFailed(false);
+    const key = `fc.contact-intent.${userId}.${leadId}`;
+    try {
+      const values = {
+        p_lead: leadId,
+        p_channel: channel,
+        p_direction: direction,
+        p_summary: summary.trim(),
+        p_next_contact: nextContact ? new Date(nextContact).toISOString() : undefined,
+      };
+      intent.current = await contactIntent(key, values, intent.current);
+      const result = await supabase
+        .rpc("record_lead_contact", { ...values, p_intent: intent.current.id })
+        .abortSignal(AbortSignal.timeout(15000));
+      if (assertQuery(result) !== intent.current.id)
+        throw new Error("Confirmação de contato ausente");
+      clearContactIntent(key);
+      intent.current = null;
+      setSummary("");
+      setNextContact("");
+      toast.success("Contato registrado");
+      onChange();
+    } catch {
+      setFailed(true);
+    } finally {
+      locked.current = false;
+      setSubmitting(false);
+    }
   }
 
   return (
@@ -1348,48 +1375,68 @@ function ContactsTab({
           <MessageCircle className="h-4 w-4 text-primary" />
           Registrar contato
         </h3>
-        <div className="grid grid-cols-2 gap-3 mb-3">
-          <Select value={channel} onValueChange={setChannel}>
-            <SelectTrigger>
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="whatsapp">WhatsApp</SelectItem>
-              <SelectItem value="ligacao">Ligação</SelectItem>
-              <SelectItem value="email">E-mail</SelectItem>
-              <SelectItem value="presencial">Presencial</SelectItem>
-              <SelectItem value="outro">Outro</SelectItem>
-            </SelectContent>
-          </Select>
-          <Select value={direction} onValueChange={setDirection}>
-            <SelectTrigger>
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="saida">Saída</SelectItem>
-              <SelectItem value="entrada">Entrada</SelectItem>
-            </SelectContent>
-          </Select>
-        </div>
-        <Textarea
-          placeholder="Resumo do contato..."
-          value={summary}
-          onChange={(e) => setSummary(e.target.value)}
-          className="mb-3"
-        />
-        <div className="grid grid-cols-2 gap-3 mb-3">
-          <div>
-            <Label className="text-xs">Próximo contato</Label>
-            <Input
-              type="datetime-local"
-              value={nextContact}
-              onChange={(e) => setNextContact(e.target.value)}
-            />
+        <form onSubmit={add}>
+          <div className="grid grid-cols-2 gap-3 mb-3">
+            <Select disabled={submitting} value={channel} onValueChange={setChannel}>
+              <SelectTrigger aria-label="Canal do contato">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="whatsapp">WhatsApp</SelectItem>
+                <SelectItem value="ligacao">Ligação</SelectItem>
+                <SelectItem value="email">E-mail</SelectItem>
+                <SelectItem value="presencial">Presencial</SelectItem>
+                <SelectItem value="outro">Outro</SelectItem>
+              </SelectContent>
+            </Select>
+            <Select disabled={submitting} value={direction} onValueChange={setDirection}>
+              <SelectTrigger aria-label="Direção do contato">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="saida">Saída</SelectItem>
+                <SelectItem value="entrada">Entrada</SelectItem>
+              </SelectContent>
+            </Select>
           </div>
-        </div>
-        <Button onClick={add} className="w-full gradient-primary text-primary-foreground">
-          Registrar
-        </Button>
+          <Label htmlFor="contact-summary">Resumo do contato</Label>
+          <Textarea
+            id="contact-summary"
+            readOnly={submitting}
+            required
+            placeholder="Resumo do contato..."
+            value={summary}
+            onChange={(e) => setSummary(e.target.value)}
+            className="mb-3"
+          />
+          <div className="grid grid-cols-2 gap-3 mb-3">
+            <div>
+              <Label htmlFor="contact-next" className="text-xs">
+                Próximo contato
+              </Label>
+              <Input
+                id="contact-next"
+                readOnly={submitting}
+                type="datetime-local"
+                value={nextContact}
+                onChange={(e) => setNextContact(e.target.value)}
+              />
+            </div>
+          </div>
+          {failed && (
+            <p role="alert" className="mb-3 text-sm text-destructive">
+              Não foi possível confirmar o registro. Tente novamente com os mesmos dados para
+              retomar o envio.
+            </p>
+          )}
+          <Button
+            type="submit"
+            disabled={submitting || !summary.trim()}
+            className="w-full gradient-primary text-primary-foreground"
+          >
+            {submitting ? "Registrando…" : "Registrar"}
+          </Button>
+        </form>
       </Card>
 
       <Card className="p-5 border-border/60 shadow-card">
