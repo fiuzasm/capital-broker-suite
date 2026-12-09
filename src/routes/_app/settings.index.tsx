@@ -4,9 +4,6 @@ import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { PageContainer, PageHeader } from "@/components/PageHeader";
 import { Card } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { Building2, Package, Webhook, Palette } from "lucide-react";
 
@@ -111,57 +108,21 @@ function InstitutionalSettings() {
         </TabsContent>
 
         <TabsContent value="brand">
-          <Card className="p-6 border-border/60 shadow-card">
-            <h2 className="font-bold text-primary mb-4">Personalização da Marca</h2>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 max-w-2xl">
-              <div>
-                <Label>Nome da empresa</Label>
-                <Input defaultValue="Ferreira Costa Capital" />
-              </div>
-              <div>
-                <Label>Slogan</Label>
-                <Input defaultValue="Crédito com garantia de imóvel" />
-              </div>
-              <div>
-                <Label>Cor primária</Label>
-                <div className="flex gap-2 items-center">
-                  <div className="h-10 w-10 rounded-md gradient-primary border" />
-                  <Input defaultValue="#0A1F44" />
-                </div>
-              </div>
-              <div>
-                <Label>Cor de destaque</Label>
-                <div className="flex gap-2 items-center">
-                  <div className="h-10 w-10 rounded-md gradient-gold border" />
-                  <Input defaultValue="#C9A961" />
-                </div>
-              </div>
-            </div>
-            <Button className="mt-4 gradient-primary text-primary-foreground">Salvar marca</Button>
+          <Card className="space-y-3 p-5 border-border/60">
+            <h2 className="font-semibold">Marca institucional</h2>
+            <p className="font-medium">Ferreira Costa Capital</p>
+            <p className="text-sm text-muted-foreground">
+              A edição da marca está indisponível nesta plataforma.
+            </p>
           </Card>
         </TabsContent>
 
         <TabsContent value="webhooks">
-          <Card className="p-6 border-border/60 shadow-card">
-            <h2 className="font-bold text-primary mb-1">Integrações & Webhooks</h2>
-            <p className="text-sm text-muted-foreground mb-4">
-              Conecte com WhatsApp, n8n, Evolution API e outros sistemas.
+          <Card className="space-y-3 p-5 border-border/60">
+            <h2 className="font-semibold">Integrações e webhooks</h2>
+            <p className="text-sm text-muted-foreground">
+              A configuração de webhooks está indisponível nesta plataforma.
             </p>
-            <div className="space-y-3 max-w-2xl">
-              <div>
-                <Label>URL Webhook — Evolution API (WhatsApp)</Label>
-                <Input placeholder="https://evolution.api.com/webhook/..." />
-              </div>
-              <div>
-                <Label>URL Webhook — n8n</Label>
-                <Input placeholder="https://n8n.example.com/webhook/..." />
-              </div>
-              <div>
-                <Label>Secret de validação</Label>
-                <Input type="password" placeholder="••••••••" />
-              </div>
-              <Button className="gradient-primary text-primary-foreground">Salvar webhooks</Button>
-            </div>
           </Card>
         </TabsContent>
       </Tabs>

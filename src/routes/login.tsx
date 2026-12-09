@@ -55,11 +55,11 @@ function LoginPage() {
       redirectTo: `${window.location.origin}/reset-password`,
     });
     setForgotLoading(false);
-    if (error) {
-      toast.error("Não foi possível enviar", { description: error.message });
+    if (error && error.status !== 404 && error.code !== "user_not_found") {
+      toast.error("Não foi possível processar a solicitação agora. Tente novamente mais tarde.");
       return;
     }
-    toast.success("E-mail enviado!", {
+    toast.success("Solicitação recebida", {
       description: "Se a conta existir, você receberá um link para redefinir a senha em instantes.",
       duration: 7000,
     });
