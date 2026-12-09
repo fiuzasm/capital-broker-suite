@@ -79,6 +79,8 @@ function LeadsPage() {
   }
 
   const list = useQuery({
+    retry: false,
+    networkMode: "always",
     queryKey: [
       "leads-list",
       user?.id,
@@ -103,7 +105,8 @@ function LeadsPage() {
             p_sort: sort,
             p_page: page,
           })
-          .abortSignal(signal),
+          .abortSignal(signal)
+          .retry(false),
       ) as LeadPage;
     },
   });

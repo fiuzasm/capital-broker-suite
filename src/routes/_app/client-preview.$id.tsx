@@ -14,6 +14,7 @@ function ClientPreview() {
     queryKey: ["legacy-client-preview", user?.id, id],
     enabled: !!role && z.string().uuid().safeParse(id).success,
     retry: false,
+    networkMode: "always",
     queryFn: async () => {
       const query = await supabase
         .from("leads")

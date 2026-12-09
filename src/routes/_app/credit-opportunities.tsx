@@ -103,12 +103,14 @@ function CreditOpportunities() {
         page,
       }),
     retry: false,
+    networkMode: "always",
   });
   const detail = useQuery<Row[]>({
     queryKey: ["credit-opportunity", selected],
     queryFn: () => operatorRequest<Row[]>("list", { search: "", status: null, id: selected }),
     enabled: selected !== null,
     retry: false,
+    networkMode: "always",
   });
   const operation = useMutation({
     mutationFn: ({ row, state, assign }: { row: Row; state: Status; assign: boolean }) =>

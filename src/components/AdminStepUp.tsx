@@ -11,6 +11,7 @@ export function useAdminAuthorization() {
   return useQuery({
     queryKey: ["admin-authorization", session?.user.id],
     enabled: role === "admin" && !!session,
+    refetchOnMount: "always",
     queryFn: async () => {
       const { data, error } = await supabase.rpc("admin_can_manage_users");
       if (error) throw error;

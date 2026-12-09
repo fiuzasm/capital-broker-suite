@@ -47,6 +47,8 @@ function Dashboard() {
    ======================================================================== */
 function ManagerDashboard() {
   const totals = useQuery({
+    retry: false,
+    networkMode: "always",
     queryKey: ["dashboard-totals"],
     queryFn: async ({ signal }) => {
       const [leads, brokers, commissions, pendingDocs] = await Promise.all([
@@ -57,7 +59,8 @@ function ManagerDashboard() {
           return (after ? query.gt("id", after) : query)
             .order("id")
             .limit(limit)
-            .abortSignal(signal);
+            .abortSignal(signal)
+            .retry(false);
         }),
         readAllRows((after, limit) => {
           const query = supabase
@@ -66,21 +69,24 @@ function ManagerDashboard() {
           return (after ? query.gt("id", after) : query)
             .order("id")
             .limit(limit)
-            .abortSignal(signal);
+            .abortSignal(signal)
+            .retry(false);
         }),
         readAllRows((after, limit) => {
           const query = supabase.from("commissions").select("id,broker_id,amount,status");
           return (after ? query.gt("id", after) : query)
             .order("id")
             .limit(limit)
-            .abortSignal(signal);
+            .abortSignal(signal)
+            .retry(false);
         }),
         (async () => {
           const result = await supabase
             .from("documents")
             .select("id", { count: "exact", head: true })
             .eq("doc_status", "pendente")
-            .abortSignal(signal);
+            .abortSignal(signal)
+            .retry(false);
           assertQuery(result);
           return result.count;
         })(),
@@ -250,6 +256,8 @@ function BrokerDashboard() {
   const { user } = useAuth();
 
   const summary = useQuery({
+    retry: false,
+    networkMode: "always",
     queryKey: ["broker-dashboard", user?.id],
     enabled: !!user,
     queryFn: async ({ signal }) => {
@@ -260,6 +268,7 @@ function BrokerDashboard() {
           .select("id, full_name, commission_percent")
           .eq("user_id", user.id)
           .abortSignal(signal)
+          .retry(false)
           .maybeSingle()
           .then(assertQuery),
         readAllRows((after, limit) => {
@@ -269,7 +278,8 @@ function BrokerDashboard() {
           return (after ? query.gt("id", after) : query)
             .order("id")
             .limit(limit)
-            .abortSignal(signal);
+            .abortSignal(signal)
+            .retry(false);
         }),
         supabase
           .from("tasks")
@@ -280,6 +290,7 @@ function BrokerDashboard() {
           .order("id")
           .limit(8)
           .abortSignal(signal)
+          .retry(false)
           .then(assertQuery),
       ]);
       const commissions = myBroker
@@ -291,7 +302,8 @@ function BrokerDashboard() {
             return (after ? query.gt("id", after) : query)
               .order("id")
               .limit(limit)
-              .abortSignal(signal);
+              .abortSignal(signal)
+              .retry(false);
           })
         : [];
       leads.sort((a, b) => b.created_at.localeCompare(a.created_at) || a.id.localeCompare(b.id));
@@ -475,7 +487,7 @@ function BrokerDashboard() {
         {recentes.length === 0 ? (
           <div className="text-sm text-muted-foreground py-4 text-center">Nenhum lead ainda.</div>
         ) : (
-          <div className="overflow-x-auto">
+          <ScrollRegion label="Leads recentes">
             <table className="w-full text-sm">
               <thead>
                 <tr className="border-b text-xs uppercase text-muted-foreground tracking-wider">
@@ -506,7 +518,7 @@ function BrokerDashboard() {
                 ))}
               </tbody>
             </table>
-          </div>
+          </ScrollRegion>
         )}
       </Card>
     </PageContainer>

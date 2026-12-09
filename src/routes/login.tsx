@@ -156,7 +156,7 @@ function LoginPage() {
   }
 
   return (
-    <div className="min-h-screen flex bg-background">
+    <div className="flex min-h-dvh bg-background">
       {/* Left: Brand panel — minimal */}
       <div className="hidden lg:flex lg:w-[48%] xl:w-1/2 gradient-hero relative overflow-hidden border-r border-border">
         <div
@@ -195,13 +195,13 @@ function LoginPage() {
       </div>
 
       {/* Right: Auth form */}
-      <div className="flex-1 flex items-center justify-center p-6 sm:p-10 bg-mesh-soft relative">
+      <div className="relative flex min-w-0 flex-1 items-center justify-center bg-mesh-soft p-4 sm:p-10">
         <div
-          className="absolute top-10 right-10 h-72 w-72 rounded-full bg-gold/5 blur-3xl pointer-events-none"
+          className="absolute top-10 right-10 aspect-square w-[min(18rem,80%)] rounded-full bg-gold/5 blur-3xl pointer-events-none"
           aria-hidden
         />
         <div
-          className="absolute bottom-10 left-10 h-64 w-64 rounded-full bg-primary/5 blur-3xl pointer-events-none"
+          className="absolute bottom-10 left-10 aspect-square w-[min(16rem,80%)] rounded-full bg-primary/5 blur-3xl pointer-events-none"
           aria-hidden
         />
 
@@ -210,7 +210,7 @@ function LoginPage() {
             <BrandLogo variant="auto" className="h-6" />
           </div>
 
-          <Card className="relative p-8 sm:p-10 shadow-lift border-border/60 ribbon-gold animate-float-up overflow-hidden bg-card/95 backdrop-blur">
+          <Card className="relative p-5 sm:p-10 shadow-lift border-border/60 ribbon-gold animate-float-up overflow-hidden bg-card/95 backdrop-blur">
             <div className="mb-7">
               <div className="inline-flex items-center gap-1.5 rounded-full bg-success/10 border border-success/20 px-2.5 py-0.5 text-[10px] font-semibold text-success-text uppercase tracking-wider mb-4">
                 <span className="h-1.5 w-1.5 rounded-full bg-success animate-pulse" />
@@ -294,7 +294,7 @@ function LoginPage() {
                   <Button
                     type="submit"
                     disabled={loading}
-                    className="group w-full h-11 gradient-primary text-primary-foreground hover:opacity-95 shadow-elegant font-semibold text-sm"
+                    className="group h-auto min-h-11 w-full whitespace-normal gradient-primary text-primary-foreground hover:opacity-95 shadow-elegant font-semibold text-sm"
                   >
                     <Lock className="h-4 w-4 mr-2" />
                     {loading ? "Entrando..." : "Entrar com segurança"}
