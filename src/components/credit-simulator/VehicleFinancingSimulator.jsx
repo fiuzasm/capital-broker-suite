@@ -419,7 +419,7 @@ function VehicleFinancingSimulator() {
   };
   return (
     <div className="space-y-5">
-      <Section icon={<Car size={16} className="text-gold" />} title="Dados do veículo">
+      <Section icon={<Car size={16} className="text-gold-text" />} title="Dados do veículo">
         <div className="mb-4 rounded-xl border border-gold/25 bg-gold/5 p-4">
           <p className="text-sm font-semibold text-foreground">
             {"Financiamento de automóvel com referência "}
@@ -568,7 +568,7 @@ function VehicleFinancingSimulator() {
         )}
       </Section>
       <Section
-        icon={<Banknote size={16} className="text-gold" />}
+        icon={<Banknote size={16} className="text-gold-text" />}
         title="Condições do financiamento"
       >
         <div className="grid grid-cols-1 gap-4 md:grid-cols-4">
@@ -578,7 +578,7 @@ function VehicleFinancingSimulator() {
             </div>
           </Field>
           <Field label="Valor a financiar">
-            <div className="rounded-lg border border-gold/40 bg-gold/10 px-3 py-2 text-sm font-bold text-gold">
+            <div className="rounded-lg border border-gold/40 bg-gold/10 px-3 py-2 text-sm font-bold text-gold-text">
               {result.financedAmount ? formatBRL(result.financedAmount) : "—"}
             </div>
             {result.financedPercentage > 0 && (
@@ -653,7 +653,7 @@ function VehicleFinancingSimulator() {
       <div className="rounded-xl border border-border bg-card p-5 shadow-card">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
-            <p className="text-xs font-bold uppercase tracking-[0.18em] text-gold">
+            <p className="text-xs font-bold uppercase tracking-[0.18em] text-gold-text">
               Financiamento de automóvel
             </p>
             <h3 className="mt-1 text-xl font-bold text-foreground">
@@ -664,7 +664,7 @@ function VehicleFinancingSimulator() {
               {result.cetLabel}. Percentual financiado sujeito à política de crédito da instituição.
             </p>
           </div>
-          <span className="rounded-full bg-gold/15 px-3 py-1 text-xs font-bold text-gold">
+          <span className="rounded-full bg-gold/15 px-3 py-1 text-xs font-bold text-gold-text">
             {"Referência "}
             {config.bankReference}
           </span>
@@ -712,7 +712,7 @@ function VehicleFinancingSimulator() {
         ) : (
           <div className="mt-5 rounded-2xl border border-gold/25 bg-gold/5 p-5">
             <div className="flex gap-3">
-              <TriangleAlert className="mt-0.5 h-5 w-5 shrink-0 text-gold" />
+              <TriangleAlert className="mt-0.5 h-5 w-5 shrink-0 text-gold-text" />
               <div>
                 <h4 className="font-bold text-foreground">Complete os dados para simular</h4>
                 <p className="mt-2 text-sm text-muted-foreground">

@@ -481,7 +481,7 @@ function TasksBoard() {
     <div className="mx-auto max-w-[1800px] space-y-6 p-4 sm:p-6 lg:p-8">
       <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
         <div>
-          <div className="mb-2 flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.18em] text-gold">
+          <div className="mb-2 flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.18em] text-gold-text">
             <ListTodo className="h-4 w-4" />
             Operação interna
           </div>
@@ -817,7 +817,7 @@ function TasksBoard() {
                                   </p>
                                 </div>
                                 {draft.lead_id === lead.id && (
-                                  <CircleCheck className="mt-0.5 h-4 w-4 shrink-0 text-gold" />
+                                  <CircleCheck className="mt-0.5 h-4 w-4 shrink-0 text-gold-text" />
                                 )}
                               </CommandItem>
                             );

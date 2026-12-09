@@ -14,9 +14,9 @@ import { cn } from "@/lib/utils";
 export const Route = createFileRoute("/_app/commissions")({ component: CommissionsPage });
 
 const statusMeta = {
-  pendente: { label: "Pendente", classes: "bg-warning/15 text-warning" },
+  pendente: { label: "Pendente", classes: "bg-warning/15 text-warning-text" },
   liberada: { label: "Liberada", classes: "bg-blue-100 text-blue-800" },
-  paga: { label: "Paga", classes: "bg-success/10 text-success" },
+  paga: { label: "Paga", classes: "bg-success/10 text-success-text" },
 };
 
 function CommissionsPage() {

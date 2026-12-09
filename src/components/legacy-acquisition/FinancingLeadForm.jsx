@@ -509,7 +509,7 @@ function SimpleFinancingLeadPage() {
               </div>
             </div>
             <div className="mt-8 border-t border-white/12 pt-7">
-              <p className="text-xs uppercase text-white/45">Valor pretendido para financiamento</p>
+              <p className="text-xs uppercase text-white/65">Valor pretendido para financiamento</p>
               <p className="mt-2 text-3xl font-semibold text-[#FDB733] sm:text-4xl">
                 {formatCurrency(financing)}
               </p>
@@ -553,7 +553,7 @@ function SimpleFinancingLeadPage() {
               {"CONTINUAR MINHA SIMULAÇÃO "}
               <ArrowRight className="ml-2 h-5 w-5" />
             </Button>
-            <p className="mt-3 text-center text-xs leading-5 text-white/45">
+            <p className="mt-3 text-center text-xs leading-5 text-white/65">
               Esta etapa não consulta seu CPF. Os valores são estimativos e não representam proposta
               ou aprovação de crédito.
             </p>
@@ -597,7 +597,7 @@ function SimpleFinancingLeadPage() {
             ["04", "Acompanhamento", "Seguimos com você até contrato e liberação."],
           ].map(([number, title, text]) => (
             <article className="bg-[#ecece8] p-7" key={number}>
-              <span className="text-sm font-bold text-[#a66a00]">{number}</span>
+              <span className="text-sm font-bold text-[#875400]">{number}</span>
               <h3 className="mt-8 text-xl font-semibold">{title}</h3>
               <p className="mt-3 text-sm leading-7 text-black/60">{text}</p>
             </article>
@@ -607,7 +607,7 @@ function SimpleFinancingLeadPage() {
       <section className="bg-white py-14 sm:py-20 lg:py-28">
         <div className="mx-auto grid min-w-0 max-w-7xl gap-9 px-4 sm:px-5 lg:grid-cols-[minmax(0,.8fr)_minmax(0,1.2fr)] lg:gap-10 lg:px-8">
           <div>
-            <p className="text-xs font-bold uppercase text-[#a66a00]">Para diferentes perfis</p>
+            <p className="text-xs font-bold uppercase text-[#875400]">Para diferentes perfis</p>
             <h2 className="mt-4 text-3xl font-semibold sm:text-4xl">
               A renda pode ser comprovada de diferentes formas.
             </h2>
@@ -778,7 +778,7 @@ function SimpleFinancingLeadPage() {
 function SectionHeading({ eyebrow, title, text, compact = false }) {
   return (
     <div className={cn("mx-auto px-4 sm:px-5 lg:px-8", compact ? "max-w-4xl px-0" : "max-w-7xl")}>
-      <p className="text-xs font-bold uppercase text-[#a66a00]">{eyebrow}</p>
+      <p className="text-xs font-bold uppercase text-[#875400]">{eyebrow}</p>
       <h2 className="mt-4 max-w-3xl text-3xl font-semibold leading-tight sm:text-4xl">{title}</h2>
       {text && <p className="mt-4 max-w-2xl leading-7 text-black/60">{text}</p>}
     </div>
@@ -991,7 +991,7 @@ function GuidedQualification({
             <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-[#FDB733]">
               <Check className="h-7 w-7" />
             </div>
-            <p className="mt-8 text-xs font-bold uppercase text-[#a66a00]">
+            <p className="mt-8 text-xs font-bold uppercase text-[#875400]">
               {"Protocolo "}
               {success.protocol}
             </p>
@@ -1025,7 +1025,11 @@ function GuidedQualification({
           </div>
         </div>
       ) : (
-        <form method="post" onSubmit={onSubmit} className="flex min-h-0 flex-1 flex-col overflow-hidden">
+        <form
+          method="post"
+          onSubmit={onSubmit}
+          className="flex min-h-0 flex-1 flex-col overflow-hidden"
+        >
           <input
             tabIndex={-1}
             autoComplete="off"
@@ -1365,7 +1369,7 @@ function GuidedQualification({
 function QuestionIntro({ onStart }) {
   return (
     <div className="text-center">
-      <p className="text-xs font-bold uppercase text-[#a66a00]">Financiamento imobiliário</p>
+      <p className="text-xs font-bold uppercase text-[#875400]">Financiamento imobiliário</p>
       <h2 className="mx-auto mt-4 max-w-2xl break-words text-[1.875rem] font-semibold leading-tight sm:text-5xl">
         Vamos encontrar a melhor forma de estruturar sua operação?
       </h2>
@@ -1373,7 +1377,7 @@ function QuestionIntro({ onStart }) {
         São algumas perguntas rápidas para entendermos melhor o financiamento que você procura.
       </p>
       <p className="mt-6 flex items-center justify-center gap-2 text-sm font-semibold text-black/55">
-        <Clock3 className="h-4 w-4 text-[#a66a00]" />
+        <Clock3 className="h-4 w-4 text-[#875400]" />
         {" Menos de 2 minutos"}
       </p>
       <Button
@@ -1390,7 +1394,7 @@ function QuestionIntro({ onStart }) {
 function QuestionText({ number, title, hint, children }) {
   return (
     <div>
-      <p className="text-xs font-bold uppercase text-[#a66a00]">
+      <p className="text-xs font-bold uppercase text-[#875400]">
         {"Etapa "}
         {number}
         {" de 11"}
@@ -1441,7 +1445,7 @@ function ChoiceGrid({ value, options, onSelect, field, error }) {
             {String.fromCharCode(65 + index)}
           </span>
           <span className="min-w-0 break-words">{label}</span>
-          {value === key && <Check className="ml-auto h-5 w-5 text-[#a66a00]" />}
+          {value === key && <Check className="ml-auto h-5 w-5 text-[#875400]" />}
         </button>
       ))}
     </div>
@@ -1466,7 +1470,7 @@ function InfoLine({ icon, text }) {
 function Metric({ label, value }) {
   return (
     <div>
-      <p className="text-xs text-white/45">{label}</p>
+      <p className="text-xs text-white/65">{label}</p>
       <p className="mt-1 font-semibold">{value}</p>
     </div>
   );
@@ -1476,7 +1480,7 @@ function CurrencyField({ label, value, onChange }) {
     <label className="block min-w-0">
       <span className="text-sm font-semibold">{label}</span>
       <div className="mt-2 flex h-12 items-center border border-white/15 bg-white/5 px-4 focus-within:border-[#FDB733]">
-        <span className="mr-2 text-white/45">R$</span>
+        <span className="mr-2 text-white/65">R$</span>
         <input
           aria-label={label}
           value={formatNumber(Number(value || 0))}

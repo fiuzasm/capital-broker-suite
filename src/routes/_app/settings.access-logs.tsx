@@ -47,9 +47,13 @@ type DeletionRow = {
 };
 
 const EVENT_LABELS: Record<string, { label: string; icon: any; color: string }> = {
-  login: { label: "Login", icon: LogIn, color: "bg-success/15 text-success" },
+  login: { label: "Login", icon: LogIn, color: "bg-success/15 text-success-text" },
   logout: { label: "Logout", icon: LogIn, color: "bg-muted text-muted-foreground" },
-  user_approved: { label: "Usuário aprovado", icon: Check, color: "bg-success/15 text-success" },
+  user_approved: {
+    label: "Usuário aprovado",
+    icon: Check,
+    color: "bg-success/15 text-success-text",
+  },
   user_rejected: {
     label: "Usuário rejeitado",
     icon: X,
@@ -59,7 +63,7 @@ const EVENT_LABELS: Record<string, { label: string; icon: any; color: string }> 
   data_deletion_requested: {
     label: "Pedido LGPD",
     icon: Trash2,
-    color: "bg-warning/15 text-warning",
+    color: "bg-warning/15 text-warning-text",
   },
   data_deletion_approved: {
     label: "Exclusão aprovada",
@@ -325,7 +329,10 @@ function AccessLogsPage() {
                           </TableCell>
                           <TableCell>
                             {r.status === "pending" && (
-                              <Badge variant="outline" className="border-warning/40 text-warning">
+                              <Badge
+                                variant="outline"
+                                className="border-warning/40 text-warning-text"
+                              >
                                 Pendente
                               </Badge>
                             )}

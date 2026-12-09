@@ -8,7 +8,7 @@ function ProductGate({ value, onContinue, roleGraceMax }) {
       <div className="border-b border-border bg-gradient-to-r from-gold/10 via-transparent to-transparent px-3 py-4 sm:px-8 sm:py-6">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="flex items-center gap-4">
-            <div className="flex h-14 w-14 items-center justify-center rounded-2xl border border-gold/50 bg-gold/15 text-gold">
+            <div className="flex h-14 w-14 items-center justify-center rounded-2xl border border-gold/50 bg-gold/15 text-gold-text">
               <Calculator size={24} />
             </div>
             <div>
@@ -70,7 +70,7 @@ function ProductGate({ value, onContinue, roleGraceMax }) {
                 </span>
                 <div className="mb-5 flex items-center gap-3 pr-20">
                   <div
-                    className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border ${active ? "border-gold/60 bg-gold/20 text-gold" : "border-border bg-muted/40 text-muted-foreground group-hover:text-gold"}`}
+                    className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border ${active ? "border-gold/60 bg-gold/20 text-gold-text" : "border-border bg-muted/40 text-muted-foreground group-hover:text-gold-text"}`}
                   >
                     {isVehicleProduct ? (
                       <Car size={22} />
@@ -89,7 +89,9 @@ function ProductGate({ value, onContinue, roleGraceMax }) {
                     <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-muted-foreground">
                       {isAutoEquity ? "Valor potencial" : "Taxa"}
                     </p>
-                    <p className="mt-1 text-base font-bold leading-snug text-gold">{rateText}</p>
+                    <p className="mt-1 text-base font-bold leading-snug text-gold-text">
+                      {rateText}
+                    </p>
                     {isAutoEquity ? (
                       <p className="mt-1 text-[11px] font-medium text-muted-foreground">
                         Taxa e parcela após análise.
@@ -115,7 +117,7 @@ function ProductGate({ value, onContinue, roleGraceMax }) {
                     </div>
                   </div>
                 </div>
-                <p className="mt-auto pt-5 text-sm font-bold text-gold">
+                <p className="mt-auto pt-5 text-sm font-bold text-gold-text">
                   {active ? "Abrir simulação" : "Selecionar"}
                   {" →"}
                 </p>
@@ -132,7 +134,7 @@ function SelectedProductBanner({ product, roleGraceMax, onChangeProduct }) {
     <div className="rounded-2xl border border-gold/25 bg-gold/5 p-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <p className="text-xs font-bold uppercase tracking-[0.18em] text-gold">
+          <p className="text-xs font-bold uppercase tracking-[0.18em] text-gold-text">
             Produto selecionado
           </p>
           <h2 className="mt-1 text-lg font-bold text-foreground">{product.name}</h2>
