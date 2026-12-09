@@ -23,6 +23,12 @@ import {
 } from "lucide-react";
 import { generateSimpleSimulationPdf } from "@/lib/legacy-credit/property-summary.js";
 import { generateSimulationPdf } from "@/lib/legacy-credit/property-report.js";
+
+function parseMonths(input, maxMonths) {
+  const months = Number(input);
+  return /^\d+$/.test(input) && months >= 1 && months <= maxMonths ? months : 0;
+}
+
 function SimpleSimulator({ defaults, graceMax, productKey }) {
   const activeProduct = getProduct(productKey);
   const effectiveGraceMax = getEffectiveGraceMax(activeProduct, graceMax);
@@ -45,9 +51,18 @@ function SimpleSimulator({ defaults, graceMax, productKey }) {
     () => getCurrentRateLabel(activeProduct, parsedRate),
     [activeProduct, parsedRate],
   );
+  const simulationBlocks = React.useMemo(
+    () =>
+      blocks.map((block) => ({
+        ...block,
+        months: parseMonths(block.months, activeProduct.maxMonths),
+      })),
+    [blocks, activeProduct.maxMonths],
+  );
   const blockResults = React.useMemo(() => {
     if (!parsedLoan || !parsedRate) return [];
-    return blocks.map((block) => {
+    return simulationBlocks.map((block) => {
+      if (!block.months) return null;
       try {
         const result = runSimulation({
           calcType,
@@ -74,7 +89,7 @@ function SimpleSimulator({ defaults, graceMax, productKey }) {
         };
       }
     });
-  }, [blocks, parsedLoan, parsedRate, calcType]);
+  }, [simulationBlocks, parsedLoan, parsedRate, calcType]);
   const addBlock = () =>
     setBlocks((p) => [
       ...p,
@@ -88,23 +103,17 @@ function SimpleSimulator({ defaults, graceMax, productKey }) {
       ),
     ]);
   const removeBlock = (idx) => setBlocks((p) => p.filter((_, i) => i !== idx));
-  const updateBlock = (idx, field, value) =>
-    setBlocks((p) =>
-      p.map((b, i) =>
-        i === idx
-          ? normalizeBlock(
-              {
-                ...b,
-                [field]: value,
-              },
-              activeProduct,
-              effectiveGraceMax,
-            )
-          : b,
-      ),
+  const updateBlock = (idx, changes) =>
+    setBlocks((current) =>
+      current.map((block, i) => (i === idx ? { ...block, ...changes } : block)),
     );
   const handleGeneratePdf = async () => {
-    if (!parsedLoan || !parsedRate || blocks.length === 0) {
+    if (
+      !parsedLoan ||
+      !parsedRate ||
+      simulationBlocks.length === 0 ||
+      simulationBlocks.some((block) => !block.months)
+    ) {
       toast.error("Preencha os dados e adicione ao menos um bloco.");
       return;
     }
@@ -112,7 +121,7 @@ function SimpleSimulator({ defaults, graceMax, productKey }) {
       loanValue: parsedLoan,
       rateMonth: parsedRate,
       calcType,
-      blocks,
+      blocks: simulationBlocks,
       productName: activeProduct.name,
       rateLabel: currentRateLabel,
       correctionLabel: activeProduct.correctionLabel,
@@ -182,11 +191,9 @@ function SimpleSimulator({ defaults, graceMax, productKey }) {
                 <label className="text-muted-foreground text-xs block mb-1">Qtd. Parcelas</label>
                 <input
                   type="text"
+                  inputMode="numeric"
                   value={block.months}
-                  onChange={(e) => {
-                    const v = parseInt(e.target.value.replace(/\D/g, ""), 10);
-                    updateBlock(idx, "months", isNaN(v) ? activeProduct.defaultMonths : v);
-                  }}
+                  onChange={(e) => updateBlock(idx, { months: e.target.value })}
                   className={inputCls}
                 />
                 <p className="mt-1 text-[11px] text-muted-foreground">
@@ -200,7 +207,11 @@ function SimpleSimulator({ defaults, graceMax, productKey }) {
                   <label className="text-muted-foreground text-xs block mb-1">Carência</label>
                   <select
                     value={block.gracePeriod}
-                    onChange={(e) => updateBlock(idx, "gracePeriod", parseInt(e.target.value))}
+                    onChange={(e) =>
+                      updateBlock(idx, {
+                        gracePeriod: clamp(Number(e.target.value), 0, effectiveGraceMax),
+                      })
+                    }
                     className={inputCls}
                   >
                     <option value={0}>Sem carência</option>
@@ -275,10 +286,7 @@ function FullSimulator({ defaults, graceMax, productKey }) {
     const n = parseFloat(emissionPct.replace(",", "."));
     return isNaN(n) ? 0 : n;
   }, [emissionPct]);
-  const months = React.useMemo(() => {
-    const n = parseInt(monthsInput, 10);
-    return isNaN(n) || n < 1 ? 0 : n;
-  }, [monthsInput]);
+  const months = parseMonths(monthsInput, activeProduct.maxMonths);
   const ltvPercent = React.useMemo(() => {
     if (!parsedLoan || !parsedProperty) return null;
     return (parsedLoan / parsedProperty) * 100;
@@ -286,14 +294,6 @@ function FullSimulator({ defaults, graceMax, productKey }) {
   const exceedsLtv = Boolean(
     activeProduct.maxLtv && ltvPercent !== null && ltvPercent > activeProduct.maxLtv,
   );
-  const handleMonthsChange = (raw) => {
-    const value = parseInt(raw.replace(/\D/g, ""), 10);
-    if (isNaN(value)) {
-      setMonthsInput("");
-      return;
-    }
-    setMonthsInput(String(clamp(value, 1, activeProduct.maxMonths)));
-  };
   const result = React.useMemo(() => {
     if (!parsedLoan || !months || !parsedRate) return null;
     return runSimulation({
@@ -393,9 +393,9 @@ function FullSimulator({ defaults, graceMax, productKey }) {
           <Field label="Qtd. Parcelas" icon={<CalendarDays size={11} className="text-gold-text" />}>
             <input
               type="text"
+              inputMode="numeric"
               value={monthsInput}
-              onChange={(e) => handleMonthsChange(e.target.value)}
-              placeholder="180"
+              onChange={(e) => setMonthsInput(e.target.value)}
               className={inputCls}
             />
             <p className="mt-1 text-[11px] text-muted-foreground">
