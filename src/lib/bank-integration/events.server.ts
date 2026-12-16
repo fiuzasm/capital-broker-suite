@@ -3,7 +3,7 @@ import { z } from "zod";
 import { readFinanceBody } from "@/lib/credit-integration/protocol";
 import { bank, proposalId, type BankOperation } from "./contract";
 import { bankFailure, bankResponse, checked, db } from "./data.server";
-import { BankError, hash, historyPage } from "./engine.server";
+import { BankError, engine, hash, historyPage } from "./engine.server";
 import { syncVersion } from "./documents.server";
 
 const envelope = z.object({
@@ -164,6 +164,9 @@ export async function bankReconciliation(request: Request) {
       engine_client_id: string;
     }[];
     const outcome = await Promise.allSettled([
+      engine("/sync/all", z.array(z.object({ job_id: z.string().uuid(), platform: bank })), {
+        json: {},
+      }),
       ...operations.map(async (op) => {
         try {
           await reconcile(op, "reconciliation");
