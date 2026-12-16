@@ -1,0 +1,26 @@
+# Operação e homologação da integração bancária
+
+## Mudanças no CRM
+
+A aba **Integração bancária** exige administrador aprovado com MFA. Na ficha, selecione as instituições, confira os dados reaproveitados do lead, crie ou confirme a pasta do cliente e faça a preparação por modalidade. O motor fornece campos, pendências, análise de LTV e resultado da prévia. O comando de enviar proposta permanece desabilitado.
+
+Em **Funil Comercial → Operações bancárias**, cada card tem identidade própria por lead e instituição. O valor e o estado do banco vêm da carteira sincronizada. O vínculo com uma proposta existente é confirmado na ficha do lead depois de consultar a carteira. O CRM registra o operador e o motivo da desvinculação. A visão comercial continua disponível.
+
+Em modo automático, revisões posteriores aplicam o mapa de status do Funil Comercial. O mapa inicial cobre análise, aprovação, recusa e contratação. O administrador pode editar as regras. O modo manual mantém as revisões e o status bruto no histórico e conserva a etapa. Uma prévia não move o card para uma etapa da carteira.
+
+Os uploads mantêm a versão de origem no bucket privado. Escolha **Sincronizar** na ficha para enviar uma versão imediatamente, ou aguarde a reconciliação periódica. Cada arquivo usa uma reserva por pasta e SHA-256. Conteúdos iguais reaproveitam o mesmo documento remoto e preservam as versões no CRM. A integração transporta PDF, JPEG e PNG de até 20 MB conforme o contrato do motor. A opção de análise documental usa o pipeline local e o cache do motor.
+
+## Instalação em etapas
+
+1. No Ubuntu, confira a revisão instalada, os jobs já persistidos e um backup restaurável do banco. Aplique as migrações Alembic, atualize o painel antigo e reinicie os workers de propostas com a versão que bloqueia envio. O rascunho CashMe permanece no painel antigo. Mantenha o remetente de Webhooks desligado nessa etapa.
+2. Configure a aplicação ASGI de serviço em loopback, com ambiente privado e o mesmo banco e diretório de estado do motor. O proxy HTTPS precisa de certificado público, nome DNS dedicado ou certificado público com SAN para o IP e publicação externa exclusiva em TCP 443. Confirme no roteador o IPv4 WAN, se o provedor faz CGNAT, o NAT, firewall e a origem observada na Vercel. Valide a política de origem e a autenticação de serviço. Teste o exportador OpenAPI autenticado pela rede interna.
+3. Aplique a migração Supabase no projeto de homologação. Configure `FCC_BANK_ENGINE_ORIGIN`, `FCC_BANK_ENGINE_KEY`, `FCC_BANK_WEBHOOK_SECRET` e `CRON_SECRET` no ambiente servidor da Vercel. Os três segredos são independentes. Provisione a recorrência da rota `/api/bank-reconciliation`. A configuração em `vercel.json` declara execução horária. Mantenha a sincronização da carteira dos três bancos nos workers do motor.
+4. Valide a ficha de um lead sintético em ambiente isolado. Envie ao receptor `/api/bank-webhook` um evento sintético assinado e confirme recebimento, proteção contra replay e gravação. Teste o remetente real com esse receptor antes de habilitar a entrega externa. As falhas persistidas ficam em `webhook_deliveries` e os eventos em `webhook_events`. O CRM reconsulta o histórico por vínculo durante a reconciliação.
+5. Aplique as mudanças em produção depois da homologação conjunta. Publique primeiro o bloqueio no motor, depois a API de serviço e migração do CRM, e por último a interface e o receptor. Para suspender o tráfego externo, desligue o remetente e retire o proxy do serviço Capital. Mantenha o worker com bloqueio de envio.
+
+## Evidências locais
+
+- Auditoria somente leitura do servidor e comparação dos contratos exportáveis a partir das fábricas FastAPI. A resposta autenticada do Swagger instalado continua pendente.
+- O SQL em `tests/bank-operations.sql` verifica IDs preservados, unicidade, vínculo e desvínculo auditáveis, etapas automáticas, modo manual, revisões fora de ordem, repetição e permissões. O CI executa esse teste em Supabase descartável.
+- A homologação local usou Supabase descartável e trafegou por TLS para a aplicação ASGI do motor com CA temporária. O teste incluiu AAL1/AAL2, gerente e administrador, pasta já existente, preparação sem documentos, LTV, vínculo manual, histórico, dois cards, duplicação e indisponibilidade do motor. O receptor aceitou HMAC válido e rejeitou uma colisão de ID e um timestamp vencido.
+- O build completo do CRM fica no CI. O build local atingiu o limite de memória do host. O motor teve build e testes frontend concluídos. Sua suíte Python usa substitutos locais para o portal ao testar prévias.
