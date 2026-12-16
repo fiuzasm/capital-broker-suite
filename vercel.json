@@ -6,7 +6,7 @@
   "crons": [
     {
       "path": "/api/bank-reconciliation",
-      "schedule": "23 * * * *"
+      "schedule": "23 8 * * *"
     }
   ]
 }

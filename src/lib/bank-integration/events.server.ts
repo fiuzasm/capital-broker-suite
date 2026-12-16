@@ -149,6 +149,18 @@ export async function bankReconciliation(request: Request) {
   )
     return bankResponse({ error: "Não autorizado." }, 401);
   try {
+    if (new URL(request.url).search === "?check=health") {
+      const [health, institutions] = await Promise.all([
+        engine("/health", z.object({ status: z.literal("ok") })),
+        engine("/financial-platforms", z.array(z.object({ id: bank }))),
+      ]);
+      if (new Set(institutions.map((entry) => entry.id)).size !== 3)
+        throw new BankError(502, "Catálogo do motor bancário incompleto.");
+      return bankResponse({
+        status: health.status,
+        institutions: institutions.map((entry) => entry.id),
+      });
+    }
     const operations = checked(
       await db
         .from("bank_operations")

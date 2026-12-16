@@ -37,6 +37,14 @@ export async function engine<T>(path: string, schema: ZodType<T>, options: Engin
       ? JSON.stringify(options.json)
       : undefined;
   const headers = new Headers({ "x-api-key": secret, accept: "application/json" });
+  const accessId = process.env.FCC_BANK_CF_ACCESS_CLIENT_ID;
+  const accessSecret = process.env.FCC_BANK_CF_ACCESS_CLIENT_SECRET;
+  if (process.env.VERCEL === "1" || accessId || accessSecret) {
+    if (!accessId || !accessSecret || accessSecret === secret)
+      throw new BankError(503, "Credencial de acesso ao motor bancário indisponível.");
+    headers.set("CF-Access-Client-Id", accessId);
+    headers.set("CF-Access-Client-Secret", accessSecret);
+  }
   if (body !== undefined)
     headers.set("content-type", options.bytes ? "application/octet-stream" : "application/json");
   if (options.key) headers.set("idempotency-key", options.key);
@@ -50,9 +58,13 @@ export async function engine<T>(path: string, schema: ZodType<T>, options: Engin
       cache: "no-store",
       redirect: "error",
     });
-  } catch {
+  } catch (error) {
+    if (error instanceof Error && error.name === "TimeoutError")
+      throw new BankError(504, "O motor bancário excedeu o prazo de resposta.");
     throw new BankError(503, "Motor bancário temporariamente indisponível.");
   }
+  if (response.status === 429)
+    throw new BankError(429, "O motor atingiu o limite de chamadas. Tente novamente em instantes.");
   if (!response.ok) {
     const known = [404, 409, 413, 415, 422].includes(response.status);
     throw new BankError(
