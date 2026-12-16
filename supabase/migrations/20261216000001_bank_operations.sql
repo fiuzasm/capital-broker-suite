@@ -226,16 +226,13 @@ GRANT SELECT, INSERT ON public.bank_document_blobs TO service_role;
 CREATE FUNCTION public.bank_pending_documents(p_limit integer)
 RETURNS TABLE (lead_id uuid, version_id uuid, engine_client_id text)
 LANGUAGE sql STABLE SET search_path = '' AS $$
-  WITH latest AS (
-    SELECT DISTINCT ON (d.lead_id,d.doc_name) d.lead_id,d.id,c.engine_client_id
-    FROM public.bank_lead_clients c JOIN public.document_versions d ON d.lead_id=c.lead_id
-    WHERE d.archived_at IS NULL
-    ORDER BY d.lead_id,d.doc_name,d.version DESC,d.id
-  )
-  SELECT l.lead_id,l.id,l.engine_client_id FROM latest l
-  LEFT JOIN public.bank_document_transfers t ON t.document_version_id=l.id
-  WHERE t.status IS DISTINCT FROM 'completed'
-  ORDER BY t.updated_at NULLS FIRST,l.id LIMIT LEAST(GREATEST(p_limit,1),20)
+  SELECT d.lead_id,d.id,c.engine_client_id
+  FROM public.bank_lead_clients c
+  JOIN public.document_versions d ON d.lead_id=c.lead_id
+  LEFT JOIN public.bank_document_transfers t ON t.document_version_id=d.id
+  WHERE d.archived_at IS NULL AND t.status IS DISTINCT FROM 'completed'
+  ORDER BY t.updated_at NULLS FIRST,d.created_at,d.id
+  LIMIT LEAST(GREATEST(p_limit,1),20)
 $$;
 REVOKE ALL ON FUNCTION public.bank_pending_documents(integer) FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.bank_pending_documents(integer) TO service_role;

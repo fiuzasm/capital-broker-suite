@@ -592,7 +592,9 @@ function LeadDetail() {
           <TabsTrigger value="analysis">Pré-análise</TabsTrigger>
           <TabsTrigger value="checklist">Checklist & Documentos</TabsTrigger>
           <TabsTrigger value="banks">Match de Bancos</TabsTrigger>
-          {role === "admin" && <TabsTrigger value="bank-integration">Integração bancária</TabsTrigger>}
+          {role === "admin" && (
+            <TabsTrigger value="bank-integration">Integração bancária</TabsTrigger>
+          )}
           <TabsTrigger value="defense">Defesa Comercial</TabsTrigger>
           <TabsTrigger value="contacts">Contatos</TabsTrigger>
           <TabsTrigger value="tasks">Tarefas</TabsTrigger>
@@ -601,9 +603,14 @@ function LeadDetail() {
         </TabsList>
 
         {/* === VISÃO GERAL === */}
-        {role === "admin" && <TabsContent value="bank-integration">
-          <LeadBanking lead={id} documents={groups.map((group) => ({ id: group.current.id, name: group.doc_name }))} />
-        </TabsContent>}
+        {role === "admin" && (
+          <TabsContent value="bank-integration">
+            <LeadBanking
+              lead={id}
+              documents={groups.map((group) => ({ id: group.current.id, name: group.doc_name }))}
+            />
+          </TabsContent>
+        )}
         <TabsContent value="overview" className="space-y-4">
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
             <Card className="p-5 border-border/60 shadow-card">

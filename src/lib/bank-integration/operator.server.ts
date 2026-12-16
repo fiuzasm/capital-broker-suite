@@ -96,7 +96,7 @@ const actions = z.discriminatedUnion("action", [
 const listClients = z.array(z.object({ id: engineId, name: z.string(), path: z.string() }));
 const platforms = z.array(z.object({ id: bank, name: z.string(), products: z.array(product) }));
 
-function useLeadValues(lead: Record<string, unknown>) {
+function leadDefaults(lead: Record<string, unknown>) {
   const values = {
     name: lead.client_name,
     cpf: lead.client_type === "PF" ? lead.tax_id : undefined,
@@ -216,7 +216,7 @@ export async function bankOperator(request: Request) {
     const id = input.lead;
     const lead = checked(await db.from("leads").select("*").eq("id", id).maybeSingle());
     if (!lead) throw new BankError(404, "Lead indisponível.");
-    const defaults = useLeadValues(lead);
+    const defaults = leadDefaults(lead);
     const client = await leadClient(id);
     switch (input.action) {
       case "load": {
