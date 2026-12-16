@@ -48,6 +48,9 @@ import { Route as AppSupportRouteImport } from './routes/_app/support'
 import { Route as AppTasksRouteImport } from './routes/_app/tasks'
 import { Route as AppTeamRouteImport } from './routes/_app/team'
 import { Route as AppUsersRouteImport } from './routes/_app/users'
+import { Route as ApiBankIntegrationRouteImport } from './routes/api.bank-integration'
+import { Route as ApiBankReconciliationRouteImport } from './routes/api.bank-reconciliation'
+import { Route as ApiBankWebhookRouteImport } from './routes/api.bank-webhook'
 import { Route as ApiContractsRouteImport } from './routes/api.contracts'
 import { Route as ApiFipeRouteImport } from './routes/api.fipe'
 import { Route as ClienteIndexRouteImport } from './routes/cliente.index'
@@ -278,6 +281,21 @@ const AppUsersRoute = AppUsersRouteImport.update({
   path: '/users',
   getParentRoute: () => AppRouteRoute,
 } as any)
+const ApiBankIntegrationRoute = ApiBankIntegrationRouteImport.update({
+  id: '/api/bank-integration',
+  path: '/api/bank-integration',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiBankReconciliationRoute = ApiBankReconciliationRouteImport.update({
+  id: '/api/bank-reconciliation',
+  path: '/api/bank-reconciliation',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiBankWebhookRoute = ApiBankWebhookRouteImport.update({
+  id: '/api/bank-webhook',
+  path: '/api/bank-webhook',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiContractsRoute = ApiContractsRouteImport.update({
   id: '/api/contracts',
   path: '/api/contracts',
@@ -495,6 +513,9 @@ export interface FileRoutesByFullPath {
   '/tasks': typeof AppTasksRoute
   '/team': typeof AppTeamRoute
   '/users': typeof AppUsersRoute
+  '/api/bank-integration': typeof ApiBankIntegrationRoute
+  '/api/bank-reconciliation': typeof ApiBankReconciliationRoute
+  '/api/bank-webhook': typeof ApiBankWebhookRoute
   '/api/contracts': typeof ApiContractsRoute
   '/api/fipe': typeof ApiFipeRoute
   '/cliente/conta': typeof ClienteContaRoute
@@ -566,6 +587,9 @@ export interface FileRoutesByTo {
   '/tasks': typeof AppTasksRoute
   '/team': typeof AppTeamRoute
   '/users': typeof AppUsersRoute
+  '/api/bank-integration': typeof ApiBankIntegrationRoute
+  '/api/bank-reconciliation': typeof ApiBankReconciliationRoute
+  '/api/bank-webhook': typeof ApiBankWebhookRoute
   '/api/contracts': typeof ApiContractsRoute
   '/api/fipe': typeof ApiFipeRoute
   '/cliente/conta': typeof ClienteContaRoute
@@ -642,6 +666,9 @@ export interface FileRoutesById {
   '/_app/tasks': typeof AppTasksRoute
   '/_app/team': typeof AppTeamRoute
   '/_app/users': typeof AppUsersRoute
+  '/api/bank-integration': typeof ApiBankIntegrationRoute
+  '/api/bank-reconciliation': typeof ApiBankReconciliationRoute
+  '/api/bank-webhook': typeof ApiBankWebhookRoute
   '/api/contracts': typeof ApiContractsRoute
   '/api/fipe': typeof ApiFipeRoute
   '/cliente/conta': typeof ClienteContaRoute
@@ -718,6 +745,9 @@ export interface FileRouteTypes {
     | '/tasks'
     | '/team'
     | '/users'
+    | '/api/bank-integration'
+    | '/api/bank-reconciliation'
+    | '/api/bank-webhook'
     | '/api/contracts'
     | '/api/fipe'
     | '/cliente/conta'
@@ -789,6 +819,9 @@ export interface FileRouteTypes {
     | '/tasks'
     | '/team'
     | '/users'
+    | '/api/bank-integration'
+    | '/api/bank-reconciliation'
+    | '/api/bank-webhook'
     | '/api/contracts'
     | '/api/fipe'
     | '/cliente/conta'
@@ -864,6 +897,9 @@ export interface FileRouteTypes {
     | '/_app/tasks'
     | '/_app/team'
     | '/_app/users'
+    | '/api/bank-integration'
+    | '/api/bank-reconciliation'
+    | '/api/bank-webhook'
     | '/api/contracts'
     | '/api/fipe'
     | '/cliente/conta'
@@ -922,6 +958,9 @@ export interface RootRouteChildren {
   ResetPasswordRoute: typeof ResetPasswordRoute
   SejaParceiroRoute: typeof SejaParceiroRoute
   TermosDeUsoRoute: typeof TermosDeUsoRoute
+  ApiBankIntegrationRoute: typeof ApiBankIntegrationRoute
+  ApiBankReconciliationRoute: typeof ApiBankReconciliationRoute
+  ApiBankWebhookRoute: typeof ApiBankWebhookRoute
   ApiContractsRoute: typeof ApiContractsRoute
   ApiFipeRoute: typeof ApiFipeRoute
   ApiBrokerProspectsPublicRoute: typeof ApiBrokerProspectsPublicRoute
@@ -1209,6 +1248,27 @@ declare module '@tanstack/react-router' {
       fullPath: '/users'
       preLoaderRoute: typeof AppUsersRouteImport
       parentRoute: typeof AppRouteRoute
+    }
+    '/api/bank-integration': {
+      id: '/api/bank-integration'
+      path: '/api/bank-integration'
+      fullPath: '/api/bank-integration'
+      preLoaderRoute: typeof ApiBankIntegrationRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/bank-reconciliation': {
+      id: '/api/bank-reconciliation'
+      path: '/api/bank-reconciliation'
+      fullPath: '/api/bank-reconciliation'
+      preLoaderRoute: typeof ApiBankReconciliationRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/bank-webhook': {
+      id: '/api/bank-webhook'
+      path: '/api/bank-webhook'
+      fullPath: '/api/bank-webhook'
+      preLoaderRoute: typeof ApiBankWebhookRouteImport
+      parentRoute: typeof rootRouteImport
     }
     '/api/contracts': {
       id: '/api/contracts'
@@ -1604,6 +1664,9 @@ const rootRouteChildren: RootRouteChildren = {
   ResetPasswordRoute: ResetPasswordRoute,
   SejaParceiroRoute: SejaParceiroRoute,
   TermosDeUsoRoute: TermosDeUsoRoute,
+  ApiBankIntegrationRoute: ApiBankIntegrationRoute,
+  ApiBankReconciliationRoute: ApiBankReconciliationRoute,
+  ApiBankWebhookRoute: ApiBankWebhookRoute,
   ApiContractsRoute: ApiContractsRoute,
   ApiFipeRoute: ApiFipeRoute,
   ApiBrokerProspectsPublicRoute: ApiBrokerProspectsPublicRoute,
