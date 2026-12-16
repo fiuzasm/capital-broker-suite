@@ -1,8 +1,10 @@
-# Inventário OpenAPI gerado pelo motor
+# Inventário OpenAPI do motor em produção
 
-Gerado pela fábrica FastAPI do painel, sem iniciar os workers. O marcador de instalação indica que a operação também está no OpenAPI gerado a partir do checkout Ubuntu. A rota de exportação autenticada fica fora do schema.
+Em 16 de dezembro de 2026, a instalação Ubuntu respondeu HTTP 200 ao pedido autenticado `GET /api/v1/panel/openapi` em HTTPS na porta interna 8000. O documento coincidiu integralmente com a exportação da release `19a3f0c`. O painel publicou 95 operações HTTP e 43 tipos de webhook. A própria rota de exportação fica fora do schema.
 
-| Operação | Finalidade descrita no contrato | Instalação |
+A coluna de versão anterior indica a presença do mesmo método e caminho no contrato da versão `9672ae2`. A API dedicada do CRM tem uma lista própria de rotas permitidas.
+
+| Operação | Finalidade descrita no contrato | Versão anterior |
 | --- | --- | --- |
 | `GET /api/v1/client-profile-fields` | Consultar campos do cadastro | Sim |
 | `POST /api/v1/client-profile/validate` | Validar informações cadastrais | Sim |
@@ -40,7 +42,7 @@ Gerado pela fábrica FastAPI do painel, sem iniciar os workers. O marcador de in
 | `POST /api/v1/financial-platforms/cashme/authentication` | Solicitar teste de autenticação CashMe | Sim |
 | `GET /api/v1/financial-platforms/cashme/authentication/latest` | Consultar última autenticação CashMe | Sim |
 | `GET /api/v1/financial-platforms/cashme/authentication/{job_id}` | Consultar tentativa CashMe | Sim |
-| `GET /api/v1/financial-platforms/galleria/products` | Consultar catálogo Galleria | Requer atualização |
+| `GET /api/v1/financial-platforms/galleria/products` | Consultar catálogo Galleria | Nova |
 | `GET /api/v1/financial-platforms/{platform}/products/{product}` | Consultar requisitos | Sim |
 | `GET /api/v1/health` | Verificar prontidão | Sim |
 | `GET /api/v1/multibank/operations` | Listar revisões internas | Sim |
@@ -77,11 +79,11 @@ Gerado pela fábrica FastAPI do painel, sem iniciar os workers. O marcador de in
 | `GET /api/v1/proposals` | Listar propostas observadas | Sim |
 | `POST /api/v1/proposals/cashme/drafts` | Salvar rascunho CashMe | Sim |
 | `GET /api/v1/proposals/cashme/drafts/{job_id}` | Acompanhar rascunho CashMe | Sim |
-| `POST /api/v1/proposals/eligibility/analyze` | Calcular enquadramento e ajuste mínimo | Requer atualização |
-| `GET /api/v1/proposals/eligibility/preparations/{preparation_id}/history` | Listar histórico de enquadramento | Requer atualização |
-| `GET /api/v1/proposals/eligibility/rules` | Consultar regras de enquadramento | Requer atualização |
-| `GET /api/v1/proposals/eligibility/{analysis_id}` | Consultar análise e confirmações | Requer atualização |
-| `POST /api/v1/proposals/eligibility/{analysis_id}/{platform}/confirm` | Confirmar condições por instituição | Requer atualização |
+| `POST /api/v1/proposals/eligibility/analyze` | Calcular enquadramento e ajuste mínimo | Nova |
+| `GET /api/v1/proposals/eligibility/preparations/{preparation_id}/history` | Listar histórico de enquadramento | Nova |
+| `GET /api/v1/proposals/eligibility/rules` | Consultar regras de enquadramento | Nova |
+| `GET /api/v1/proposals/eligibility/{analysis_id}` | Consultar análise e confirmações | Nova |
+| `POST /api/v1/proposals/eligibility/{analysis_id}/{platform}/confirm` | Confirmar condições por instituição | Nova |
 | `POST /api/v1/proposals/execute` | Enfileirar preenchimento de prévia | Sim |
 | `GET /api/v1/proposals/jobs/{job_id}` | Consultar job de prévia | Sim |
 | `POST /api/v1/proposals/jobs/{job_id}/confirm` | Consultar bloqueio de submissão | Sim |
@@ -96,6 +98,6 @@ Gerado pela fábrica FastAPI do painel, sem iniciar os workers. O marcador de in
 | `GET /api/v1/sync/cashme/latest` | Consultar última sincronização CashMe | Sim |
 | `POST /api/v1/sync/creditas` | Solicitar sincronização | Sim |
 | `GET /api/v1/sync/creditas/latest` | Consultar última sincronização | Sim |
-| `POST /api/v1/sync/galleria` | Sincronizar Galleria Bank | Requer atualização |
-| `GET /api/v1/sync/galleria/latest` | Consultar última sincronização Galleria Bank | Requer atualização |
+| `POST /api/v1/sync/galleria` | Sincronizar Galleria Bank | Nova |
+| `GET /api/v1/sync/galleria/latest` | Consultar última sincronização Galleria Bank | Nova |
 | `GET /api/v1/sync/{job_id}` | Consultar job de sincronização | Sim |
