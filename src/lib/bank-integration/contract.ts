@@ -75,7 +75,14 @@ export const form = z.object({
       required: z.boolean(),
       options: z.array(z.string()).nullable().optional(),
       form: z
-        .object({ key: z.string(), label: z.string(), options: z.record(z.string(), z.string()) })
+        .object({
+          key: z.string(),
+          label: z.string(),
+          options: z.record(z.string(), z.string()),
+          variant: z
+            .object({ key: z.string(), label: z.string(), when: z.tuple([z.string(), z.string()]) })
+            .optional(),
+        })
         .optional(),
       when: z.tuple([z.string(), z.union([z.string(), z.array(z.string())])]).nullish(),
     }),

@@ -606,6 +606,7 @@ function LeadDetail() {
         {role === "admin" && (
           <TabsContent value="bank-integration">
             <LeadBanking
+              key={id}
               lead={id}
               documents={groups.map((group) => ({ id: group.current.id, name: group.doc_name }))}
             />
