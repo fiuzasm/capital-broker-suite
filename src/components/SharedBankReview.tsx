@@ -408,6 +408,14 @@ export function SharedBankReview({
         >
           Revisar instituições
         </Button>
+        {!client && <p role="status">Vincule a pasta do cliente para iniciar a revisão.</p>}
+        {rows
+          .filter((r) => !r.schema)
+          .map((r) => (
+            <p key={r.bank} role="status">
+              {banks[r.bank]} · {r.error?.message || "Carregando os campos da instituição…"}
+            </p>
+          ))}
         <p className="text-sm text-muted-foreground">
           Prepara os dados, verifica as pendências e consulta os limites de crédito de cada
           instituição.
@@ -418,17 +426,38 @@ export function SharedBankReview({
           <article key={r.bank} className="space-y-3 rounded-xl border bg-card p-4">
             <h3 className="font-semibold">{banks[r.bank]}</h3>
             {(r.error || messages[r.bank]) && (
-              <p role="alert">{messages[r.bank] ?? r.error?.message}</p>
+              <p role="alert">{messages[r.bank] || r.error?.message}</p>
             )}
-            <p>
+            <p role="status">
               {r.progressData?.preview
                 ? "Prévia · " + progressLabels[r.progressData.preview.status]
                 : ready.includes(r)
                   ? "Pronto para prévia"
                   : busy
                     ? "Processando revisão"
-                    : "Dados pendentes de revisão"}
+                    : r.error || messages[r.bank]
+                      ? "Confira a mensagem da instituição."
+                      : r.checked && Object.keys(r.checked.review.pending).length
+                        ? "Corrija os itens indicados abaixo."
+                        : r.schema?.preview_available === false
+                          ? r.checked
+                            ? "Dados revisados. Disponível somente para revisão."
+                            : "Disponível somente para revisão."
+                          : r.checked
+                            ? "Revisão concluída."
+                            : "Aguardando revisão dos dados."}
             </p>
+            {r.schema?.preview_available === false && (
+              <p>{r.schema.portal_limit} O CRM não cria rascunho bancário para esta modalidade.</p>
+            )}
+            {!r.checked &&
+              r.fields
+                .filter((f) => f.required && !r.values[f.key])
+                .map((f) => (
+                  <p key={f.key} className="text-destructive">
+                    {f.label} · Preenchimento obrigatório
+                  </p>
+                ))}
             {r.checked?.ltv && <LtvResult result={r.checked.ltv} />}
             {!!r.checked?.ltv?.ltv_blocker && r.checked.analysis && (
               <Decision
@@ -491,7 +520,7 @@ export function SharedBankReview({
                 ))}
               </dl>
             </details>
-            <p className="text-sm">{r.schema?.portal_limit}</p>
+            {r.schema?.preview_available && <p className="text-sm">{r.schema.portal_limit}</p>}
             {r.progressData?.preview?.error && <p role="alert">{r.progressData.preview.error}</p>}
             {["queued", "running"].includes(r.progressData?.preview?.status ?? "") &&
               r.op?.preview_id && (

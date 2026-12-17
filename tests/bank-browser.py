@@ -25,6 +25,13 @@ def check(browser, folder):
     text("Auto Equity")
     checkboxes=browser.find_elements(By.XPATH, "//fieldset[legend='Instituições']//input")
     assert [b.is_enabled() for b in checkboxes]==[True,False,False]
+    open_page("#sfi")
+    text("Financiamento imobiliário")
+    browser.find_element(By.XPATH,"//fieldset[legend='Instituições']//label[contains(.,'CashMe')]/input").click()
+    text("Disponível somente para revisão.")
+    click("Revisar instituições")
+    text("Dados revisados. Disponível somente para revisão.")
+    assert not browser.find_element(By.XPATH,"//button[contains(.,'Executar prévias')]").is_enabled()
     open_page("#home")
     text("Home Equity")
     for box in browser.find_elements(By.XPATH, "//fieldset[legend='Instituições']//input"):
