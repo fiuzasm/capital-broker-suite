@@ -24,9 +24,9 @@ export async function bankCall(input){
  case "saveReview":return {revision:input.revision+1};
  case "prepare":{const item={institution:bank,product,preparation_id:bank,mode:"automatic"};ops.set(bank,item);return item;}
  case "progress":return {prepared:{job_id:bank,status:"completed",result:{}},preview:op.preview_id?{status:"running"}:null};
- case "validate":return {values:input.values,revision:"teste",pending:Object.fromEntries(fields.filter(f=>!input.values[f.key]).map(f=>[f.key,"obrigatorio"]))};
- case "ltv":return {results:{[bank]:{status:"within_limit",current_ltv:"0.5"}}};
- case "preview":op.preview_id=bank;return {};
+ case "validate":return {values:input.values,revision:"teste-"+input.eligibility,pending:Object.fromEntries(fields.filter(f=>!input.values[f.key]).map(f=>[f.key,"obrigatorio"]))};
+ case "ltv":return {analysis_id:"analise-"+bank,results:{[bank]:{status:"within_limit",current_ltv:"0.5"}}};
+ case "preview":if(input.revision!=="teste-"+input.eligibility || (product!=="AUTO_EQUITY" && !input.eligibility))throw new Error("A revisão mudou.");op.preview_id=bank;return {};
  case "frame":return {image:"",field:bank+"_cpf",at:1};
  default:throw new Error("Ação não esperada no teste: "+action);
  }}

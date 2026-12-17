@@ -48,7 +48,7 @@ function LiveView({
   id: string;
   fields: Field[];
 }) {
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(true);
   const image = useQuery({
     queryKey: ["bank-live", lead, bank, id],
     enabled: open,
@@ -246,11 +246,6 @@ export function SharedBankReview({
         throw new Error(
           "Preparação pendente ou interrompida. Confira o progresso e tente revisar novamente.",
         );
-      const validation = await call<z.infer<typeof review>>({
-        action: "validate",
-        values,
-        attachments,
-      });
       const ltv =
         product === "AUTO_EQUITY"
           ? null
@@ -264,6 +259,12 @@ export function SharedBankReview({
               },
               attachments,
             });
+      const validation = await call<z.infer<typeof review>>({
+        action: "validate",
+        eligibility: ltv?.analysis_id,
+        values,
+        attachments,
+      });
       const updated = JSON.parse(signature);
       updated[0] = prepared.preparation_id;
       setChecks((old) => ({
@@ -294,9 +295,14 @@ export function SharedBankReview({
       }
       await Promise.all(
         chosen.map(async (row) => {
-          setMessages((old) => ({ ...old, [row.bank]: "" }));
+          setMessages((old) => ({
+            ...old,
+            [row.bank]: action === "preview" ? "Solicitando a prévia…" : "",
+          }));
           try {
             await act(row, action);
+            if (action === "preview")
+              setMessages((old) => ({ ...old, [row.bank]: "Prévia solicitada." }));
           } catch (e) {
             setMessages((old) => ({
               ...old,
