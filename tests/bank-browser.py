@@ -41,8 +41,8 @@ def check(browser, folder):
     click("Revisar instituições")
     text("Executar prévias (3)")
     click("Executar prévias")
-    text("Visualizar automação ao vivo")
-    assert len(browser.find_elements(By.XPATH,"//button[.='Visualizar automação ao vivo']"))==3
+    text("Fechar visualização")
+    assert len(browser.find_elements(By.XPATH,"//button[.='Fechar visualização']"))==3
     print("MFA, Auto Equity, CPF e estado civil únicos, validação e três prévias verificados.")
 
 
