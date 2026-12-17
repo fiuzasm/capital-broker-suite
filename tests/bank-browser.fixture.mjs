@@ -7,7 +7,7 @@ const directory = process.argv[2];
 if (!directory) throw new Error("Informe o diretório temporário de saída.");
 const fixture = `
 const ops = new Map();
-const product = location.hash === "#auto" ? "AUTO_EQUITY" : "HOME_EQUITY";
+const product = location.hash === "#auto" ? "AUTO_EQUITY" : location.hash === "#sfi" ? "REAL_ESTATE_FINANCING" : "HOME_EQUITY";
 const field = (key,label,canonical,options={}) => ({
   key,label,type:"text",required:true,options:Object.keys(options),
   form:{key:canonical,label,options}
@@ -15,12 +15,13 @@ const field = (key,label,canonical,options={}) => ({
 export async function bankCall(input){
  const {action,institution:bank}=input;
  const op=ops.get(bank);
- const fields=[field(bank+"_cpf","CPF","cpf"),field(bank+"_civil","Estado civil","marital_status",bank==="galleria"?{"Casado(a)":"Casado"}:{Casado:"Casado"})];
+ const sfi=bank==="cashme" && product==="REAL_ESTATE_FINANCING";
+ const fields=sfi?[field("credit_amount","Crédito desejado","credit_amount"),field("property_value","Valor do imóvel","property_value")]:[field(bank+"_cpf","CPF","cpf"),field(bank+"_civil","Estado civil","marital_status",bank==="galleria"?{"Casado(a)":"Casado"}:{Casado:"Casado"})];
  if(bank==="galleria")fields.push(field("galleria_responsible","Responsável","galleria_responsible"));
  switch(action){
  case "load":return {product,client:"cliente-sintetico",operations:[...ops.values()],audit:[],transfers:[]};
- case "catalog":return ["creditas","cashme","galleria"].map(id=>({id,products:id==="creditas"?["HOME_EQUITY","AUTO_EQUITY"]:["HOME_EQUITY"]}));
- case "form":return {fields,documents:[],checklist:{items:[]},defaults:{cpf:"00000000000"},preview_available:true,portal_limit:"Prévia de teste"};
+ case "catalog":return ["creditas","cashme","galleria"].map(id=>({id,products:id==="creditas"?["HOME_EQUITY","AUTO_EQUITY"]:["HOME_EQUITY","REAL_ESTATE_FINANCING"]}));
+ case "form":return {fields,documents:[],checklist:{items:[]},defaults:sfi?{property_value:"500000",credit_amount:"200000"}:{cpf:"00000000000"},preview_available:!sfi,portal_limit:"Prévia de teste"};
  case "saveReview":return {revision:input.revision+1};
  case "prepare":{const item={institution:bank,product,preparation_id:bank,mode:"automatic"};ops.set(bank,item);return item;}
  case "progress":return {prepared:{job_id:bank,status:"completed",result:{}},preview:op.preview_id?{status:"running"}:null};
