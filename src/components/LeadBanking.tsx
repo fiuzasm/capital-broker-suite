@@ -1,3 +1,5 @@
+import { SharedBankReview } from "./SharedBankReview";
+import { destination } from "@/lib/bank-integration/shared-form";
 import { useState, type FormEvent } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { z } from "zod";
@@ -11,13 +13,14 @@ import {
   history,
   job,
   proposal,
-  review,
   type Bank,
   type BankOperation,
 } from "@/lib/bank-integration/contract";
 import { fmtBRL, STATUS_LABELS } from "@/lib/format";
 
 type LeadState = {
+  draft: { edits: Record<string, string>; documents: string[]; revision: number } | null;
+  product: string | null;
   client: string | null;
   requiresCpf: boolean;
   operations: BankOperation[];
@@ -26,7 +29,7 @@ type LeadState = {
 };
 type Catalog = { id: Bank; name: string; products: string[] };
 type DocumentVersion = { id: string; name: string };
-type BankForm = z.infer<typeof form> & {
+export type BankForm = z.infer<typeof form> & {
   defaults: Record<string, string>;
   documents: { id: string; available: boolean; metadata?: { name?: string }; path: string[] }[];
   checklist: {
@@ -34,19 +37,16 @@ type BankForm = z.infer<typeof form> & {
     items: { id: string; state: string; rule: { document_type: string } }[];
   };
 };
-type Progress = { prepared: z.infer<typeof job> | null; preview: z.infer<typeof job> | null };
+export type Progress = {
+  prepared: z.infer<typeof job> | null;
+  preview: z.infer<typeof job> | null;
+};
 const products: Record<string, string> = {
   HOME_EQUITY: "Home Equity",
   AUTO_EQUITY: "Auto Equity",
   REAL_ESTATE_FINANCING: "Financiamento imobiliário",
   GALLERIA_FINANCING_50_LTV: "Financiamento imobiliário até 50% de LTV",
   GALLERIA_CREDIT_LIMIT: "Limite de crédito",
-};
-const progressLabels: Record<string, string> = {
-  queued: "Na fila",
-  running: "Em execução",
-  completed: "Concluída",
-  failed: "Falhou",
 };
 const auditLabels: Record<string, string> = {
   link: "Vínculo confirmado",
@@ -129,9 +129,11 @@ export function LeadBanking({ lead, documents }: { lead: string; documents: Docu
   return (
     <section className="space-y-5">
       <h2 className="text-lg font-semibold">Integração bancária</h2>
-      <Button type="button" variant="outline" disabled>
-        Enviar proposta bancária
-      </Button>
+      <p>
+        {data.product
+          ? products[data.product]
+          : "Confirme o produto no cadastro do lead antes de preparar."}
+      </p>
       {error && (
         <p role="alert" className="text-destructive">
           {error}
@@ -260,7 +262,13 @@ export function LeadBanking({ lead, documents }: { lead: string; documents: Docu
               checked={
                 selected.includes(bank) || data.operations.some((op) => op.institution === bank)
               }
-              disabled={data.operations.some((op) => op.institution === bank)}
+              disabled={
+                !destination(
+                  data.product,
+                  bank,
+                  catalog.data?.find((row) => row.id === bank)?.products ?? [],
+                ) || data.operations.some((op) => op.institution === bank)
+              }
               onChange={(event) =>
                 select(
                   event.target.checked
@@ -269,11 +277,33 @@ export function LeadBanking({ lead, documents }: { lead: string; documents: Docu
                 )
               }
             />
-            {banks[bank]}
+            {banks[bank]}{" "}
+            {!destination(
+              data.product,
+              bank,
+              catalog.data?.find((row) => row.id === bank)?.products ?? [],
+            ) &&
+              catalog.data &&
+              " · Produto indisponível"}
           </label>
         ))}
       </fieldset>
       {catalog.error && <p role="alert">{catalog.error.message}</p>}
+      <SharedBankReview
+        draft={data.draft}
+        official={data.product}
+        key={lead + data.product}
+        lead={lead}
+        client={data.client}
+        operations={data.operations}
+        destinations={(catalog.data ?? []).flatMap((row) => {
+          const op = data.operations.find((item) => item.institution === row.id);
+          const product = destination(data.product, row.id, row.products);
+          return product && !op?.proposal_id && (selected.includes(row.id) || op)
+            ? [{ bank: row.id, product }]
+            : [];
+        })}
+      />
       {(Object.keys(banks) as Bank[])
         .filter(
           (bank) =>
@@ -284,8 +314,6 @@ export function LeadBanking({ lead, documents }: { lead: string; documents: Docu
             key={bank}
             lead={lead}
             bank={bank}
-            client={data.client}
-            catalog={catalog.data?.find((entry) => entry.id === bank)}
             operation={data.operations.find((op) => op.institution === bank)}
           />
         ))}
@@ -311,22 +339,12 @@ function BankPanel({
   lead,
   bank,
   operation,
-  client,
-  catalog,
 }: {
   lead: string;
   bank: Bank;
   operation?: BankOperation;
-  client: string | null;
-  catalog?: Catalog;
 }) {
   const qc = useQueryClient();
-  const [product, setProduct] = useState(operation?.product ?? "");
-  const [edits, edit] = useState<Record<string, string>>({});
-  const [pickedDocs, setDocs] = useState<string[] | null>(null);
-  const [analyze, setAnalyze] = useState(false);
-  const [validated, setValidated] = useState<z.infer<typeof review> | null>(null);
-  const [ltv, setLtv] = useState<Record<string, unknown> | null>(null);
   const [search, setSearch] = useState("");
   const [by, setBy] = useState<"name" | "id">("name");
   const [candidates, setCandidates] = useState<z.infer<typeof proposal>[] | null>(null);
@@ -337,7 +355,6 @@ function BankPanel({
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
   const linked = operation?.proposal_id ?? "";
-  const canPrepare = !linked && !!product && !!client;
   const base = { lead, institution: bank };
   const details = useQuery({
     queryKey: ["bank-history", lead, bank, linked || candidate, page],
@@ -348,75 +365,7 @@ function BankPanel({
         signal,
       ),
   });
-  const fields = useQuery({
-    queryKey: ["bank-form", lead, bank, product, client],
-    enabled: !linked && !!product,
-    queryFn: ({ signal }) => bankCall<BankForm>({ ...base, action: "form", product }, signal),
-  });
-  const progress = useQuery({
-    queryKey: ["bank-progress", lead, bank, operation?.preparation_id, operation?.preview_id],
-    enabled: !linked && !!operation?.preparation_id,
-    queryFn: ({ signal }) => bankCall<Progress>({ ...base, action: "progress" }, signal),
-    refetchInterval: (entry) =>
-      [entry.state.data?.prepared, entry.state.data?.preview].some(
-        (item) => item?.status === "queued" || item?.status === "running",
-      )
-        ? 2500
-        : false,
-  });
-  const ready = progress.data?.prepared?.status === "completed" && operation?.product === product;
   const activeDetails = details.data?.items[0]?.current;
-  const result = progress.data?.preview?.result;
-  const defaults = fields.data?.defaults ?? {};
-  const preparedDocs = progress.data?.prepared?.result?.documents;
-  const docs =
-    pickedDocs ?? (Array.isArray(preparedDocs) ? preparedDocs.map((item) => String(item.id)) : []);
-  const bankFields = fields.data?.fields ?? [];
-  const possible = (field: z.infer<typeof form>["fields"][number] | undefined, initial: string) => {
-    if (!field?.options?.length || field.options.includes(initial)) return initial;
-    return (
-      field.options.find(
-        (option) =>
-          option.localeCompare(initial, "pt-BR", { sensitivity: "base" }) === 0 ||
-          field.form?.options[option]?.localeCompare(initial, "pt-BR", { sensitivity: "base" }) ===
-            0,
-      ) ?? ""
-    );
-  };
-  const suggestions = progress.data?.prepared?.result?.candidates as
-    Record<string, { value?: string }[]> | undefined;
-  function value(key: string) {
-    const field = bankFields.find((item) => item.key === key);
-    return (
-      edits[key] ??
-      possible(
-        field,
-        defaults[key] ??
-          (field?.form ? defaults[field.form.key] : undefined) ??
-          (suggestions?.[key]?.length === 1 ? suggestions[key][0].value : undefined) ??
-          "",
-      )
-    );
-  }
-  const visibleFields =
-    fields.data?.fields.filter((field) => {
-      if (!field.when) return true;
-      const [key, choices] = field.when;
-      return (Array.isArray(choices) ? choices : [choices]).includes(value(key));
-    }) ?? [];
-  const values = Object.fromEntries(
-    visibleFields.map(({ key }) => [key, value(key)]).filter(([, v]) => v),
-  );
-  const ltvValues = {
-    ...Object.fromEntries(
-      visibleFields
-        .filter((field) => field.form && value(field.key))
-        .map((field) => [field.form!.key, value(field.key)]),
-    ),
-    ...values,
-  };
-  const reviewData = { values, attachments: docs };
-
   async function run<T>(action: object, next?: (data: T) => void, success?: string) {
     setError("");
     setMessage("");
@@ -442,12 +391,6 @@ function BankPanel({
     void run<{ items: typeof candidates }>({ action: "search", search, by }, (data) =>
       setCandidates(data.items),
     );
-  }
-
-  function updateField(key: string, value: string) {
-    edit((old) => ({ ...old, [key]: value }));
-    setValidated(null);
-    setLtv(null);
   }
 
   return (
@@ -623,248 +566,6 @@ function BankPanel({
           )}
         </div>
       )}
-      {!linked && (
-        <>
-          <label className="block">
-            Modalidade
-            <select
-              className={entryClass + " block"}
-              value={product}
-              onChange={(event) => {
-                setProduct(event.target.value);
-                edit({});
-                setDocs([]);
-                setValidated(null);
-                setLtv(null);
-              }}
-            >
-              <option value="">Selecione</option>
-              {catalog?.products.map((item) => (
-                <option value={item} key={item}>
-                  {products[item] ?? item}
-                </option>
-              ))}
-            </select>
-          </label>
-          {fields.error && <p role="alert">{fields.error.message}</p>}
-          {fields.data && (
-            <>
-              <p className="text-sm">{fields.data.portal_limit}</p>
-              <details open>
-                <summary className="cursor-pointer font-medium">Dados da revisão</summary>
-                <div className="mt-2 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
-                  {visibleFields.map((field) => (
-                    <label key={field.key} className="text-sm">
-                      {field.label}
-                      {field.required && " *"}
-                      {field.options?.length ? (
-                        <select
-                          className={entryClass + " block w-full"}
-                          value={value(field.key)}
-                          onChange={(event) => updateField(field.key, event.target.value)}
-                        >
-                          <option value="">Selecione</option>
-                          {field.options.map((choice) => (
-                            <option key={choice}>{choice}</option>
-                          ))}
-                        </select>
-                      ) : (
-                        <input
-                          className={entryClass + " block w-full"}
-                          value={value(field.key)}
-                          type={field.type === "date" ? "date" : "text"}
-                          onChange={(event) => updateField(field.key, event.target.value)}
-                        />
-                      )}
-                    </label>
-                  ))}
-                </div>
-              </details>
-              <fieldset className="space-y-2">
-                <legend className="font-medium">Documentos da revisão</legend>
-                {fields.data.documents
-                  .filter((doc) => doc.available)
-                  .map((doc) => (
-                    <label className="flex gap-2 text-sm" key={doc.id}>
-                      <input
-                        type="checkbox"
-                        checked={docs.includes(doc.id)}
-                        onChange={(event) => {
-                          setDocs(
-                            event.target.checked
-                              ? [...docs, doc.id]
-                              : docs.filter((id) => id !== doc.id),
-                          );
-                          setValidated(null);
-                        }}
-                      />
-                      {doc.metadata?.name ?? doc.path.at(-1)}
-                    </label>
-                  ))}
-                {fields.data.checklist.items.map((item) => (
-                  <p key={item.id} className="text-sm">
-                    {item.rule.document_type} ·{" "}
-                    {item.state === "available"
-                      ? "Disponível"
-                      : item.state === "not_found"
-                        ? "Pendente"
-                        : "Requisito a confirmar"}
-                  </p>
-                ))}
-                <label className="flex gap-2 text-sm">
-                  <input
-                    type="checkbox"
-                    checked={analyze}
-                    onChange={(event) => setAnalyze(event.target.checked)}
-                  />
-                  Analisar os documentos selecionados com o motor
-                </label>
-              </fieldset>
-              <div className="flex flex-wrap gap-2">
-                <Button
-                  type="button"
-                  disabled={!canPrepare || busy || docs.length > 50}
-                  onClick={() =>
-                    void run(
-                      { action: "prepare", product, attachments: docs, analyzeDocuments: analyze },
-                      () => {
-                        setValidated(null);
-                        setLtv(null);
-                      },
-                      "Preparação registrada.",
-                    )
-                  }
-                >
-                  Iniciar preparação
-                </Button>
-                <Button
-                  type="button"
-                  variant="outline"
-                  disabled={!ready || busy || product === "AUTO_EQUITY"}
-                  onClick={() =>
-                    void run<{ results: Record<Bank, Record<string, unknown>> }>(
-                      { action: "ltv", ...reviewData, values: ltvValues },
-                      (response) => setLtv(response.results[bank]),
-                    )
-                  }
-                >
-                  Analisar LTV
-                </Button>
-                <Button
-                  type="button"
-                  variant="outline"
-                  disabled={!ready || busy}
-                  onClick={() =>
-                    void run<z.infer<typeof review>>(
-                      { action: "validate", ...reviewData },
-                      setValidated,
-                    )
-                  }
-                >
-                  Validar dados
-                </Button>
-                <Button
-                  type="button"
-                  variant="outline"
-                  disabled={
-                    !ready ||
-                    busy ||
-                    !validated ||
-                    Object.keys(validated.pending).length > 0 ||
-                    !fields.data.preview_available
-                  }
-                  onClick={() =>
-                    validated &&
-                    void run(
-                      { action: "preview", revision: validated.revision, ...reviewData },
-                      undefined,
-                      "Prévia enfileirada.",
-                    )
-                  }
-                >
-                  Executar prévia Selenium
-                </Button>
-              </div>
-            </>
-          )}
-          {progress.error && <p role="alert">{progress.error.message}</p>}
-          {progress.data?.prepared && (
-            <p>
-              Preparação · {progressLabels[progress.data.prepared.status]}{" "}
-              {progress.data.prepared.error}
-            </p>
-          )}
-          {ltv && <LtvResult result={ltv} />}
-          {validated && (
-            <ul className="space-y-1 text-sm">
-              {Object.keys(validated.pending).length ? (
-                Object.entries(validated.pending).map(([field, reason]) => (
-                  <li key={field}>
-                    {visibleFields.find((entry) => entry.key === field)?.label ?? field} ·{" "}
-                    {reason.replaceAll("_", " ")}
-                  </li>
-                ))
-              ) : (
-                <li>Revisão validada.</li>
-              )}
-            </ul>
-          )}
-          {progress.data?.preview && (
-            <p>
-              Prévia · {progressLabels[progress.data.preview.status]} {progress.data.preview.error}
-            </p>
-          )}
-          {result && (
-            <ul className="space-y-1 text-sm">
-              {Array.isArray(result.verified_fields) && (
-                <li>{result.verified_fields.length} campos verificados</li>
-              )}
-              {Object.entries(result.field_errors ?? {}).map(([key, text]) => (
-                <li key={key}>
-                  {visibleFields.find((entry) => entry.key === key)?.label ?? key} · {String(text)}
-                </li>
-              ))}
-            </ul>
-          )}
-        </>
-      )}
     </section>
-  );
-}
-
-function LtvResult({ result }: { result: Record<string, unknown> }) {
-  const labels: Record<string, string> = {
-    within_limit: "Dentro do limite",
-    above_limit: "Acima do limite",
-    adjustment_recommended: "Ajuste recomendado",
-    ineligible: "Fora dos critérios",
-    rule_unverified: "Regra a confirmar",
-    incomplete: "Dados incompletos",
-    eligible: "Enquadrado",
-  };
-  const ratio = result.current_ltv ?? result.indicative_ltv;
-  return (
-    <dl className="space-y-1 text-sm">
-      <div>
-        <dt className="inline font-medium">Enquadramento </dt>
-        <dd className="inline">
-          {labels[String(result.status)] ?? String(result.status ?? "").replaceAll("_", " ")}
-        </dd>
-      </div>
-      {ratio != null && (
-        <div>
-          <dt className="inline font-medium">LTV </dt>
-          <dd className="inline">
-            {(100 * Number(ratio)).toLocaleString("pt-BR", { maximumFractionDigits: 2 })}%
-          </dd>
-        </div>
-      )}
-      {result.max_credit != null && (
-        <div>
-          <dt className="inline font-medium">Crédito máximo </dt>
-          <dd className="inline">{fmtBRL(Number(result.max_credit))}</dd>
-        </div>
-      )}
-    </dl>
   );
 }

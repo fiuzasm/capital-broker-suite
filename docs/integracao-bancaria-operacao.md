@@ -26,3 +26,11 @@ Os uploads mantêm a versão de origem no bucket privado. Escolha **Sincronizar*
 - O build completo do CRM fica no CI. O build local atingiu o limite de memória do host. O motor teve build e testes frontend concluídos. Sua suíte Python usa substitutos locais para o portal ao testar prévias.
 
 A sondagem de homologação `GET /api/bank-reconciliation?check=health` exige o mesmo Bearer de reconciliação. Ela verifica a saúde e o catálogo por TLS a partir do backend da Vercel.
+
+## Preparação compartilhada na ficha
+
+Antes da alteração, cada card guardava modalidade, valores editados, documentos e validação próprios. **Iniciar preparação** enfileirava a preparação documental. **Validar dados** retornava pendências e uma revisão identificada pelo motor. **Analisar LTV** registrava o enquadramento por instituição. **Executar prévia Selenium** exigia a revisão válida e enfileirava o navegador.
+
+Na ficha, selecione os destinos compatíveis com o produto do cadastro. Complete o formulário comum. **Revisar instituições** salva uma versão dos complementos, prepara os destinos e consulta validação e enquadramento. O motor fornece a chave comum, as opções e a condição de cada campo. O operador escolhe separadamente os ajustes de LTV. A operação histórica vinculada continua disponível para consulta.
+
+**Executar prévias** enfileira as instituições prontas. Durante a execução, **Visualizar automação ao vivo** consulta quadros do display privado pelo backend da Vercel. A sessão do administrador deve continuar em MFA e corresponder ao autor da solicitação. Os dados pessoais dos quadros não são armazenados. O acesso termina com o job ou após 30 minutos. A prévia do Galleria passa da carteira real à reprodução local porque abrir o cadastro bancário reservaria um contrato.

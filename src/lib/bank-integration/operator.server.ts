@@ -1,3 +1,4 @@
+import { leadProduct, destination } from "./shared-form";
 import { z } from "zod";
 import { readAllRows } from "@/lib/read-all-rows";
 import { STATUS_ORDER } from "@/lib/format";
@@ -45,10 +46,42 @@ const perBank = { ...base, institution: bank };
 const details = { ...perBank, proposal: proposalId };
 const preparation = { ...perBank, product };
 const attachments = z.array(engineId).max(50);
-const reviewRequest = { ...perBank, values: fieldValues, attachments };
+const reviewRequest = {
+  ...perBank,
+  values: fieldValues,
+  attachments,
+  eligibility: z.string().uuid().optional(),
+};
 
 const actions = z.discriminatedUnion("action", [
   noLead,
+  z
+    .object({
+      action: z.literal("saveReview"),
+      ...base,
+      product,
+      revision: z.number().int().min(0).max(1000000),
+      edits: z
+        .record(z.string().regex(/^[a-z][a-z0-9_]{0,63}$/), z.string().max(1500))
+        .refine((v) => Object.keys(v).length <= 150),
+      documents: attachments,
+    })
+    .strict(),
+  z
+    .object({
+      action: z.literal("decision"),
+      ...perBank,
+      analysis: z.string().uuid(),
+      authorized: z.literal(true),
+      decision: z.enum(["keep", "reduce", "revalue"]),
+      reason: z.string().trim().min(8).max(500),
+      appraisal: z.string().max(30).optional(),
+      document_id: engineId.optional(),
+      evidence_reference: z.string().max(300).optional(),
+      evidence_confirmed: z.boolean().optional(),
+    })
+    .strict(),
+  z.object({ action: z.literal("frame"), ...perBank, job: z.string().uuid() }).strict(),
   rules,
   z.object({ action: z.literal("catalog") }).strict(),
   z.object({ action: z.literal("load"), ...base }),
@@ -214,12 +247,76 @@ export async function bankOperator(request: Request) {
     }
 
     const id = input.lead;
-    const lead = checked(await db.from("leads").select("*").eq("id", id).maybeSingle());
+    const lead = checked(
+      await db.from("leads").select("*, products(name)").eq("id", id).maybeSingle(),
+    );
     if (!lead) throw new BankError(404, "Lead indisponível.");
     const defaults = leadDefaults(lead);
+    const official = leadProduct(lead.operation_type, lead.products?.name);
+    let permitted: string | null = null;
+    if (
+      ["form", "prepare", "validate", "ltv", "preview", "decision"].includes(input.action) &&
+      "institution" in input
+    ) {
+      const catalog = await engine("/financial-platforms", platforms);
+      permitted = destination(
+        official,
+        input.institution,
+        catalog.find((item) => item.id === input.institution)?.products ?? [],
+      );
+      if (!permitted || ("product" in input && input.product !== permitted))
+        throw new BankError(
+          409,
+          "Confira o produto cadastrado no lead e a compatibilidade da instituição.",
+        );
+    }
     const client = await leadClient(id);
     switch (input.action) {
+      case "saveReview": {
+        if (input.product !== official) throw new BankError(409, "O produto do lead mudou.");
+        const last = checked(
+          await db
+            .from("bank_review_versions")
+            .select("revision,edits,documents")
+            .eq("lead_id", id)
+            .eq("product", official)
+            .order("revision", { ascending: false })
+            .limit(1)
+            .maybeSingle(),
+        );
+        if ((last?.revision ?? 0) !== input.revision)
+          throw new BankError(
+            409,
+            "Outro operador revisou estes dados. Reabra a ficha para conferir as alterações.",
+          );
+        const revision = input.revision + 1;
+        checked(
+          await db
+            .from("bank_review_versions")
+            .insert({
+              lead_id: id,
+              product: official,
+              actor,
+              revision,
+              edits: input.edits,
+              documents: input.documents,
+            }),
+        );
+        return bankResponse({ revision });
+      }
       case "load": {
+        const draft = official
+          ? checked(
+              await db
+                .from("bank_review_versions")
+                .select("edits,documents,revision")
+                .eq("lead_id", id)
+                .eq("product", official)
+                .order("revision", { ascending: false })
+                .limit(1)
+                .maybeSingle(),
+            )
+          : null;
         const operations = checked(await db.from("bank_operations").select("*").eq("lead_id", id));
         const transfers = checked(
           await db.from("bank_document_transfers").select("*").eq("lead_id", id),
@@ -232,7 +329,15 @@ export async function bankOperator(request: Request) {
             .order("id", { ascending: false })
             .limit(25),
         );
-        return bankResponse({ operations, transfers, audit, client, requiresCpf: !defaults.cpf });
+        return bankResponse({
+          draft,
+          operations,
+          transfers,
+          audit,
+          client,
+          product: official,
+          requiresCpf: !defaults.cpf,
+        });
       }
       case "folderSearch":
         return bankResponse(
@@ -373,6 +478,67 @@ export async function bankOperator(request: Request) {
           }),
         );
       }
+      case "decision": {
+        const op = await operation(id, input.institution);
+        const schema = z.object({
+          preparation_id: z.string().uuid(),
+          results: z.record(z.string(), z.looseObject({})),
+          history: z.array(z.looseObject({})),
+        });
+        const path = "/proposals/eligibility/" + input.analysis;
+        if (!op?.preparation_id || op.proposal_id || op.product !== permitted)
+          throw new BankError(409, "Preparação indisponível.");
+        const analysis = await engine(path, schema);
+        if (analysis.preparation_id !== op.preparation_id || !analysis.results[input.institution])
+          throw new BankError(409, "A análise pertence a outra operação.");
+        checked(
+          await db.from("bank_operation_audit").insert({
+            lead_id: id,
+            operation_id: op.id,
+            institution: input.institution,
+            actor,
+            source: "admin",
+            action: "eligibility_authorized",
+            details: { analysis_id: input.analysis, decision: input.decision },
+          }),
+        );
+        return bankResponse(
+          await engine(path + "/" + input.institution + "/confirm", schema, {
+            json: {
+              action: input.decision,
+              authorized: true,
+              reason: input.reason,
+              appraisal: input.appraisal,
+              document_id: input.document_id,
+              evidence_reference: input.evidence_reference,
+              evidence_confirmed: input.evidence_confirmed,
+            },
+          }),
+        );
+      }
+      case "frame": {
+        const op = await operation(id, input.institution);
+        if (!op || op.preview_id !== input.job || op.proposal_id)
+          throw new BankError(404, "Prévia indisponível.");
+        const grant = checked(
+          await db
+            .from("bank_operation_audit")
+            .select("id")
+            .eq("operation_id", op.id)
+            .eq("actor", actor)
+            .eq("action", "preview")
+            .contains("details", { job_id: input.job })
+            .gte("created_at", new Date(Date.now() - 1800000).toISOString())
+            .limit(1),
+        );
+        if (!grant?.length) throw new BankError(403, "Sessão de visualização indisponível.");
+        return bankResponse(
+          await engine(
+            "/proposals/jobs/" + input.job + "/frame",
+            z.object({ image: z.string().max(1500000) }),
+          ),
+        );
+      }
       case "progress": {
         const op = await operation(id, input.institution);
         const [prepared, preview] = await Promise.all([
@@ -383,8 +549,12 @@ export async function bankOperator(request: Request) {
       }
       case "ltv":
       case "validate":
-      case "preview":
-        return bankResponse(await reviewBank(input, await operation(id, input.institution), actor));
+      case "preview": {
+        const op = await operation(id, input.institution);
+        if (op?.product !== permitted)
+          throw new BankError(409, "Prepare novamente para o produto atual do lead.");
+        return bankResponse(await reviewBank(input, op, actor));
+      }
     }
   } catch (error) {
     return bankFailure(error);
@@ -399,6 +569,7 @@ async function reviewBank(
   if (!op?.preparation_id || op.proposal_id || !op.product)
     throw new BankError(409, "Selecione uma preparação disponível.");
   const request = {
+    eligibility_id: input.eligibility,
     preparation_id: op.preparation_id,
     values: input.values,
     attachment_ids: [...new Set(input.attachments)].sort(),
@@ -412,7 +583,10 @@ async function reviewBank(
     };
     return engine(
       "/proposals/eligibility/analyze",
-      z.object({ results: z.record(z.string(), z.looseObject({})) }),
+      z.object({
+        analysis_id: z.string().uuid(),
+        results: z.record(z.string(), z.looseObject({})),
+      }),
       { json, key: hash(JSON.stringify(json)) },
     );
   }
