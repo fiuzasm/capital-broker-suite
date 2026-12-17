@@ -127,8 +127,13 @@ export function SharedBankReview({
           : undefined);
       if (initial) defaults[key] = canonicalOption(field, initial);
       const result = progress[index]?.data?.prepared?.result?.candidates as
-        Record<string, { value: string }[]> | undefined;
+        | Record<
+            string,
+            { value: string; requires_confirmation?: boolean; verify_current?: boolean }[]
+          >
+        | undefined;
       for (const item of result?.[field.key] ?? []) {
+        if (item.requires_confirmation || item.verify_current) continue;
         const set = candidates.get(key) ?? new Set<string>();
         set.add(canonicalOption(field, item.value));
         candidates.set(key, set);
@@ -295,7 +300,9 @@ export function SharedBankReview({
       row.checked &&
       !Object.keys(row.checked.review.pending).length &&
       row.schema?.preview_available &&
-      !["queued", "running", "completed"].includes(row.progressData?.preview?.status ?? ""),
+      !["queued", "running"].includes(row.progressData?.preview?.status ?? "") &&
+      (row.progressData?.preview?.status !== "completed" ||
+        row.progressData.preview.result?.revision !== row.checked.review.revision),
   );
   return (
     <section className="space-y-5">

@@ -291,16 +291,14 @@ export async function bankOperator(request: Request) {
           );
         const revision = input.revision + 1;
         checked(
-          await db
-            .from("bank_review_versions")
-            .insert({
-              lead_id: id,
-              product: official,
-              actor,
-              revision,
-              edits: input.edits,
-              documents: input.documents,
-            }),
+          await db.from("bank_review_versions").insert({
+            lead_id: id,
+            product: official,
+            actor,
+            revision,
+            edits: input.edits,
+            documents: input.documents,
+          }),
         );
         return bankResponse({ revision });
       }
@@ -444,12 +442,23 @@ export async function bankOperator(request: Request) {
           operation: input.product,
         };
         if (client) documentQuery.client_id = client;
-        const [fields, checklist, documents] = await Promise.all([
+        const [fields, checklist, documents, registered] = await Promise.all([
           engine("/proposal-fields", form, { query }),
           engine("/document-requirements", z.looseObject({}), { query: documentQuery }),
           client ? engine("/clients/" + client + "/documents", z.array(z.looseObject({}))) : [],
+          client
+            ? engine(
+                "/clients/" + client + "/profile",
+                profile.extend({ values: z.record(z.string(), z.string()) }),
+              )
+            : null,
         ]);
-        return bankResponse({ ...fields, defaults, checklist, documents });
+        return bankResponse({
+          ...fields,
+          defaults: { ...registered?.values, ...defaults },
+          checklist,
+          documents,
+        });
       }
       case "prepare": {
         if (!client) throw new BankError(409, "Selecione ou crie a pasta do cliente.");

@@ -51,10 +51,10 @@ export function bankValue(field: Field, values: Values) {
   );
 }
 export function visibleFields(fields: Field[], values: Values) {
+  const portal: Values = {};
   return fields.filter((field) => {
-    if (!field.when) return true;
-    const [key, choices] = field.when;
-    const parent = fields.find((item) => item.key === key);
-    return !!parent && [choices].flat().includes(bankValue(parent, values));
+    if (field.when && ![field.when[1]].flat().includes(portal[field.when[0]])) return false;
+    portal[field.key] = bankValue(field, values);
+    return true;
   });
 }
