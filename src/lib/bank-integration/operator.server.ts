@@ -544,7 +544,11 @@ export async function bankOperator(request: Request) {
         return bankResponse(
           await engine(
             "/proposals/jobs/" + input.job + "/frame",
-            z.object({ image: z.string().max(1500000) }),
+            z.object({
+              image: z.string().max(1500000),
+              field: z.string().nullable(),
+              at: z.number(),
+            }),
           ),
         );
       }

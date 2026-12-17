@@ -37,7 +37,17 @@ const progressLabels: Record<string, string> = {
   failed: "Falhou",
 };
 const inputClass = "mt-1 block w-full rounded-md border bg-background px-3 py-2 text-sm";
-function LiveView({ lead, bank, id }: { lead: string; bank: Bank; id: string }) {
+function LiveView({
+  lead,
+  bank,
+  id,
+  fields,
+}: {
+  lead: string;
+  bank: Bank;
+  id: string;
+  fields: Field[];
+}) {
   const [open, setOpen] = useState(false);
   const image = useQuery({
     queryKey: ["bank-live", lead, bank, id],
@@ -46,7 +56,10 @@ function LiveView({ lead, bank, id }: { lead: string; bank: Bank; id: string }) 
     retry: false,
     refetchInterval: 1500,
     queryFn: ({ signal }) =>
-      bankCall<{ image: string }>({ action: "frame", lead, institution: bank, job: id }, signal),
+      bankCall<{ image: string; field: string | null; at: number }>(
+        { action: "frame", lead, institution: bank, job: id },
+        signal,
+      ),
   });
   return (
     <div>
@@ -58,11 +71,17 @@ function LiveView({ lead, bank, id }: { lead: string; bank: Bank; id: string }) 
           {image.error ? (
             <p role="status">Visualizador indisponível. Aguardando reconexão.</p>
           ) : image.data ? (
-            <img
-              className="mt-2 w-full rounded border"
-              alt={"Navegador da prévia " + banks[bank]}
-              src={"data:image/jpeg;base64," + image.data.image}
-            />
+            <>
+              <img
+                className="mt-2 w-full rounded border"
+                alt={"Navegador da prévia " + banks[bank]}
+                src={"data:image/jpeg;base64," + image.data.image}
+              />
+              <p>
+                {fields.find((f) => f.key === image.data.field)?.label ?? "Navegação"} ·{" "}
+                {new Date(image.data.at * 1000).toLocaleTimeString("pt-BR")}
+              </p>
+            </>
           ) : (
             <p>Conectando à prévia…</p>
           )}
@@ -468,9 +487,16 @@ export function SharedBankReview({
             </details>
             <p className="text-sm">{r.schema?.portal_limit}</p>
             {r.progressData?.preview?.error && <p role="alert">{r.progressData.preview.error}</p>}
-            {r.progressData?.preview?.status === "running" && r.op?.preview_id && (
-              <LiveView key={r.op.preview_id} lead={lead} bank={r.bank} id={r.op.preview_id} />
-            )}
+            {["queued", "running"].includes(r.progressData?.preview?.status ?? "") &&
+              r.op?.preview_id && (
+                <LiveView
+                  fields={r.fields}
+                  key={r.op.preview_id}
+                  lead={lead}
+                  bank={r.bank}
+                  id={r.op.preview_id}
+                />
+              )}
             {r.progressData?.preview?.result && (
               <details>
                 <summary>Resultado da conferência</summary>
