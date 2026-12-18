@@ -1,3 +1,4 @@
+import { NextcloudLeadFolder } from "@/components/NextcloudLeadFolder";
 import { LeadBanking } from "@/components/LeadBanking";
 import { clearContactIntent, contactIntent } from "@/lib/contact-intent";
 import type { FormEvent } from "react";
@@ -159,6 +160,7 @@ function LeadDetail() {
   const newFileInputRef = useRef<HTMLInputElement>(null);
   const replaceInputRef = useRef<HTMLInputElement>(null);
   const [uploading, setUploading] = useState(false);
+  const [tab, setTab] = useState("overview");
   const [needsArchiveMfa, setNeedsArchiveMfa] = useState(false);
   const [replacingDocName, setReplacingDocName] = useState<string | null>(null);
   const [expanded, setExpanded] = useState<Set<string>>(new Set());
@@ -586,7 +588,7 @@ function LeadDetail() {
       />
       <input ref={replaceInputRef} type="file" className="hidden" onChange={handleReplaceUpload} />
 
-      <Tabs defaultValue="overview">
+      <Tabs value={tab} onValueChange={setTab}>
         <TabsList className="mb-4">
           <TabsTrigger value="overview">Visão geral</TabsTrigger>
           <TabsTrigger value="analysis">Pré-análise</TabsTrigger>
@@ -608,6 +610,13 @@ function LeadDetail() {
             <LeadBanking
               key={id}
               lead={id}
+              summary={{
+                name: lead.client_name,
+                amount: lead.desired_credit,
+                collateral: lead.property_type,
+                modality: lead.operation_type?.replaceAll("_", " "),
+              }}
+              openDocuments={() => setTab("checklist")}
               documents={groups.map((group) => ({ id: group.current.id, name: group.doc_name }))}
             />
           </TabsContent>
@@ -760,6 +769,7 @@ function LeadDetail() {
 
         {/* === CHECKLIST + DOCUMENTOS === */}
         <TabsContent value="checklist" className="space-y-4">
+          {role === "admin" && <NextcloudLeadFolder lead={id} />}
           {needsArchiveMfa && (
             <div className="space-y-2">
               <p role="status">Confirme a autenticação multifator para arquivar o documento.</p>

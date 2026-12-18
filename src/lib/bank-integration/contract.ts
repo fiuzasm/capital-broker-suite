@@ -63,6 +63,8 @@ export const job = z.object({
   client_id: engineId,
   status: z.enum(["queued", "running", "completed", "failed"]),
   error: z.string().nullable(),
+  created_at: z.string().optional(),
+  updated_at: z.string().optional(),
   result: z.looseObject({}).nullable(),
   progress: z.looseObject({}).nullable(),
 });
@@ -78,6 +80,7 @@ export const form = z.object({
         .object({
           key: z.string(),
           label: z.string(),
+          group: z.string().optional(),
           options: z.record(z.string(), z.string()),
           variant: z
             .object({ key: z.string(), label: z.string(), when: z.tuple([z.string(), z.string()]) })

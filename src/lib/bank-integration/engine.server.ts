@@ -1,3 +1,4 @@
+import { bankSpan } from "./timing.server";
 import { createHash } from "node:crypto";
 import type { ZodType } from "zod";
 import { history, type Bank } from "./contract";
@@ -50,14 +51,16 @@ export async function engine<T>(path: string, schema: ZodType<T>, options: Engin
   if (options.key) headers.set("idempotency-key", options.key);
   let response: Response;
   try {
-    response = await fetch(url, {
-      method: body === undefined ? "GET" : "POST",
-      headers,
-      body,
-      signal: AbortSignal.timeout(15000),
-      cache: "no-store",
-      redirect: "error",
-    });
+    response = await bankSpan("engine", () =>
+      fetch(url, {
+        method: body === undefined ? "GET" : "POST",
+        headers,
+        body,
+        signal: AbortSignal.timeout(15000),
+        cache: "no-store",
+        redirect: "error",
+      }),
+    );
   } catch (error) {
     if (error instanceof Error && error.name === "TimeoutError")
       throw new BankError(504, "O motor bancário excedeu o prazo de resposta.");
@@ -96,7 +99,7 @@ export async function engine<T>(path: string, schema: ZodType<T>, options: Engin
         : "Motor bancário temporariamente indisponível.",
     );
   }
-  const result = schema.safeParse(await response.json());
+  const result = await bankSpan("transform", async () => schema.safeParse(await response.json()));
   if (!result.success) throw new BankError(502, "Resposta incompatível do motor bancário.");
   return result.data;
 }
