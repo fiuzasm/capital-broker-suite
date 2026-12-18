@@ -59,7 +59,28 @@ def check(browser, folder):
     click("Executar prévias")
     text("Fechar visualização")
     assert len(browser.find_elements(By.XPATH,"//button[.='Fechar visualização']"))==3
-    print("MFA, Auto Equity, CPF e estado civil únicos, validação e três prévias verificados.")
+    open_page("#retry")
+    text("Prévia CashMe anterior falhou.")
+    def option(bank):
+        return browser.find_element(By.XPATH,f"//fieldset[legend='Instituições']//label[contains(.,'{bank}')]/input")
+    assert option("CashMe").is_enabled() and option("CashMe").is_selected()
+    assert option("Creditas").is_selected() and not option("Creditas").is_enabled()
+    option("CashMe").click()
+    assert not option("CashMe").is_selected()
+    option("Galleria").click()
+    text("Responsável")
+    browser.find_element(By.XPATH,"//label[contains(.,'Estado civil')]/select").find_element(By.XPATH,"option[.='Casado']").click()
+    browser.find_element(By.XPATH,"//label[contains(.,'Responsável')]/input").send_keys("Equipe fictícia")
+    click("Revisar instituições")
+    text("Executar prévias (1)")
+    click("Executar prévias")
+    text("Fechar visualização")
+    requests=browser.execute_script("return window.bankRequests.filter(r=>['prepare','validate','preview'].includes(r.action))")
+    assert any(r["action"]=="preview" for r in requests)
+    assert {r["bank"] for r in requests}=={"galleria"}
+    option("CashMe").click()
+    text("Prévia CashMe anterior falhou.")
+    print("MFA, modalidade do lead, três prévias e exclusão de uma prévia anterior verificados.")
 
 
 if __name__ == "__main__":
