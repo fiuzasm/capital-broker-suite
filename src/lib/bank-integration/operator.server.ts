@@ -665,9 +665,14 @@ async function reviewBank(
     return draft;
   }
   const retry = op.preview_id ? await engine("/proposals/jobs/" + op.preview_id, job) : null;
+  const officialGalleria = op.institution === "galleria";
+  if (officialGalleria && retry && ["queued", "running"].includes(retry.status)) return retry;
+  const previewKey = officialGalleria
+    ? [json, "galleria-official", retry?.job_id ?? null]
+    : [json, retry?.status === "failed" ? retry.job_id : null];
   const preview = await engine("/proposals/execute", job, {
     json,
-    key: hash(JSON.stringify([json, retry?.status === "failed" ? retry.job_id : null])),
+    key: hash(JSON.stringify(previewKey)),
   });
   await change(op.lead_id, op.institution, actor, "preview", {
     job_id: preview.job_id,

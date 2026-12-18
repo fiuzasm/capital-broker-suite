@@ -80,6 +80,15 @@ def check(browser, folder):
     assert {r["bank"] for r in requests}=={"galleria"}
     option("CashMe").click()
     text("Prévia CashMe anterior falhou.")
+    open_page("#legacyGalleria")
+    text("Histórico de simulação local")
+    browser.find_element(By.XPATH,"//label[contains(.,'Estado civil')]/select").find_element(By.XPATH,"option[.='Casado']").click()
+    browser.find_element(By.XPATH,"//label[contains(.,'Responsável')]/input").send_keys("Equipe fictícia")
+    click("Revisar dados para reexecutar no Galleria")
+    text("Reexecutar prévia no portal Galleria")
+    click("Reexecutar prévia no portal Galleria")
+    text("Fechar visualização")
+    assert browser.execute_script("return window.bankRequests.filter(r=>r.action==='preview').map(r=>r.bank)")==["galleria"]
     print("MFA, modalidade do lead, três prévias e exclusão de uma prévia anterior verificados.")
 
 

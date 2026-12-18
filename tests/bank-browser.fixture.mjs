@@ -9,6 +9,7 @@ const fixture = `
 const ops = new Map();
 const product = location.hash === "#auto" ? "AUTO_EQUITY" : ["#sfi","#retry"].includes(location.hash) ? "REAL_ESTATE_FINANCING" : "HOME_EQUITY";
 const requests = window.bankRequests = [];
+if(location.hash==="#legacyGalleria")ops.set("galleria",{institution:"galleria",product,preparation_id:"galleria",preview_id:"legacy",mode:"automatic"});
 if(location.hash==="#retry"){
  ops.set("creditas",{institution:"creditas",product,proposal_id:"proposta-historica",mode:"automatic"});
  ops.set("cashme",{institution:"cashme",product,preparation_id:"cashme",preview_id:"old-cashme",mode:"automatic",preview_error:"Prévia CashMe anterior falhou."});
@@ -30,8 +31,8 @@ export async function bankCall(input){
  case "details":return {items:[],total:0};
  case "form":return {fields,documents:[],checklist:{items:[]},defaults:sfi?{property_value:"500000",credit_amount:"200000"}:{cpf:"00000000000"},preview_available:true,sfi_draft_available:sfi,portal_limit:"Prévia de teste"};
  case "saveReview":return {revision:input.revision+1};
- case "prepare":{const item={institution:bank,product,preparation_id:bank,mode:"automatic"};ops.set(bank,item);return item;}
- case "progress":return {prepared:{job_id:bank,status:"completed",result:{}},draft:op.draft?{...op.draft,progress:{browser_phase:op.draft_phase}}:null,preview:op.preview_id?op.preview_error?{status:"failed",error:op.preview_error}: {status:"running"}:null};
+ case "prepare":{if(bank==="galleria" && op?.preparation_id===bank)return op;const item={institution:bank,product,preparation_id:bank,mode:"automatic"};ops.set(bank,item);return item;}
+ case "progress":return {prepared:{job_id:bank,status:"completed",result:{}},draft:op.draft?{...op.draft,progress:{browser_phase:op.draft_phase}}:null,preview:op.preview_id==="legacy"?{status:"completed",result:{revision:"teste-analise-galleria",preview_mode:"isolated_fixture"}}:op.preview_id?op.preview_error?{status:"failed",error:op.preview_error}: {status:"running"}:null};
  case "validate":return {values:input.values,revision:"teste-"+input.eligibility,pending:Object.fromEntries(fields.filter(f=>!input.values[f.key]).map(f=>[f.key,"obrigatorio"]))};
  case "ltv":return {analysis_id:"analise-"+bank,results:{[bank]:{status:"within_limit",current_ltv:"0.5"}}};
  case "cashmeDraft":if(!sfi || !input.saveDraft || input.revision!=="teste-"+input.eligibility)throw new Error("Sem autorização.");op.draft_phase="authenticating";op.draft={job_id:"rascunho-sintetico",status:"running"};setTimeout(()=>op.draft_phase="filling",4000);return op.draft;
