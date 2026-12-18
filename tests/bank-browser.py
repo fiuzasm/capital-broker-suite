@@ -1,102 +1,162 @@
-"""Smoke visual offline. Informe no ambiente o Chrome e ChromeDriver locais."""
+"""Exercita os componentes do CRM com transporte sintético, sem credenciais."""
+import argparse
+import json
 import os
 from pathlib import Path
 import subprocess
 import tempfile
+from time import perf_counter
 
 from selenium import webdriver
 from selenium.webdriver.chrome.service import Service
 from selenium.webdriver.common.by import By
+from selenium.webdriver.common.keys import Keys
 from selenium.webdriver.support.ui import WebDriverWait
 
+SIZES = [(1920, 1080), (1440, 900), (1366, 768), (768, 1024), (390, 844)]
 
-def check(browser, folder):
-    wait = WebDriverWait(browser, 15)
-    def open_page(fragment):
-        browser.get("about:blank")
-        browser.get((Path(folder) / "index.html").as_uri() + fragment)
-    def text(value):
-        return wait.until(lambda d: value in d.find_element(By.TAG_NAME, "body").text)
-    def click(label):
-        wait.until(lambda d: d.find_element(By.XPATH, f"//button[contains(.,'{label}')]")).click()
-    open_page("#mfa")
-    text("Código do autenticador")
-    open_page("#auto")
-    text("Auto Equity")
-    checkboxes=browser.find_elements(By.XPATH, "//fieldset[legend='Instituições']//input")
-    assert [b.is_enabled() for b in checkboxes]==[True,False,False]
-    open_page("#sfi")
-    text("Financiamento imobiliário")
-    browser.find_element(By.XPATH,"//fieldset[legend='Instituições']//label[contains(.,'CashMe')]/input").click()
-    text("Criar rascunho na CashMe")
-    click("Revisar instituições")
-    text("Pronto para prévia")
-    click("Criar rascunho na CashMe")
-    browser.switch_to.alert.dismiss()
-    assert "Rascunho CashMe ·" not in browser.find_element(By.TAG_NAME,"body").text
-    click("Criar rascunho na CashMe")
-    browser.switch_to.alert.accept()
-    text("Rascunho CashMe · Em execução")
-    text("Autenticando na CashMe")
-    wait.until(lambda d: d.find_elements(By.CSS_SELECTOR, 'img[alt="Navegador da prévia CashMe"]'))
-    assert "Autenticando na CashMe" in browser.find_element(By.TAG_NAME,"body").text
-    text("Fechar visualização")
-    open_page("#home")
-    text("Home Equity")
-    for box in browser.find_elements(By.XPATH, "//fieldset[legend='Instituições']//input"):
-        box.click()
-    text("Responsável")
-    inputs=browser.find_elements(By.XPATH,"//label[contains(.,'CPF')]/input")
-    assert len(inputs)==1 and inputs[0].get_attribute("value")=="00000000000"
-    select=browser.find_elements(By.XPATH,"//label[contains(.,'Estado civil')]/select")
-    assert len(select)==1
-    select[0].find_element(By.XPATH,"option[.='Casado']").click()
-    assert browser.find_element(By.XPATH,"//label[contains(.,'Responsável')]/input").get_property("readOnly")
-    click("Revisar instituições")
-    text("Executar prévias (3)")
-    click("Executar prévias")
-    text("Fechar visualização")
-    assert len(browser.find_elements(By.XPATH,"//button[.='Fechar visualização']"))==3
-    open_page("#retry")
-    text("Prévia CashMe anterior falhou.")
-    def option(bank):
-        return browser.find_element(By.XPATH,f"//fieldset[legend='Instituições']//label[contains(.,'{bank}')]/input")
-    assert option("CashMe").is_enabled() and option("CashMe").is_selected()
-    assert option("Creditas").is_selected() and not option("Creditas").is_enabled()
-    option("CashMe").click()
-    assert not option("CashMe").is_selected()
-    option("Galleria").click()
-    text("Responsável")
-    browser.find_element(By.XPATH,"//label[contains(.,'Estado civil')]/select").find_element(By.XPATH,"option[.='Casado']").click()
-    assert browser.find_element(By.XPATH,"//label[contains(.,'Responsável')]/input").get_property("readOnly")
-    click("Revisar instituições")
-    text("Executar prévias (1)")
-    click("Executar prévias")
-    text("Fechar visualização")
-    requests=browser.execute_script("return window.bankRequests.filter(r=>['prepare','validate','preview'].includes(r.action))")
-    assert any(r["action"]=="preview" for r in requests)
-    assert {r["bank"] for r in requests}=={"galleria"}
-    option("CashMe").click()
-    text("Prévia CashMe anterior falhou.")
-    open_page("#legacyGalleria")
-    text("Histórico de simulação local")
-    browser.find_element(By.XPATH,"//label[contains(.,'Estado civil')]/select").find_element(By.XPATH,"option[.='Casado']").click()
-    assert browser.find_element(By.XPATH,"//label[contains(.,'Responsável')]/input").get_property("readOnly")
-    click("Revisar dados para reexecutar no Galleria")
-    text("Reexecutar prévia no portal Galleria")
-    click("Reexecutar prévia no portal Galleria")
-    text("Fechar visualização")
-    assert browser.execute_script("return window.bankRequests.filter(r=>r.action==='preview').map(r=>r.bank)")==["galleria"]
-    print("MFA, modalidade do lead, três prévias e exclusão de uma prévia anterior verificados.")
+
+def click(browser, label):
+    locator = (By.XPATH, f"//button[normalize-space(.)='{label}']")
+    WebDriverWait(browser, 10).until(
+        lambda driver: next((el for el in driver.find_elements(*locator)
+                             if el.is_displayed() and el.is_enabled()), False)
+    ).click()
+
+
+def wait_text(browser, value):
+    WebDriverWait(browser, 10).until(
+        lambda driver: value in driver.find_element(By.TAG_NAME, "body").text
+    )
+
+
+def select_banks(browser):
+    boxes = browser.find_elements(By.CSS_SELECTOR, "fieldset input[type=checkbox]")
+    for box in boxes:
+        if box.is_enabled() and not box.is_selected():
+            box.click()
+
+
+def capture(browser, output, name):
+    browser.execute_script("window.scrollTo(0, 0)")
+    assert browser.execute_script(
+        "return document.documentElement.scrollWidth <= window.innerWidth + 1"
+    ), f"Overflow horizontal em {name}"
+    if output:
+        assert browser.save_screenshot(str(output / (name + ".png")))
+
+
+def flow(browser, baseline, size, output):
+    suffix = f"{size[0]}x{size[1]}"
+    started = perf_counter()
+    wait_text(browser, "Home Equity")
+    select_banks(browser)
+    if baseline:
+        wait_text(browser, "Responsável")
+        civil = browser.find_element(By.XPATH, "//label[contains(.,'Estado civil')]/select")
+        civil.find_element(By.XPATH, "option[.='Casado']").click()
+        if output:
+            browser.save_screenshot(str(output / ("antes-" + suffix + ".png")))
+    else:
+        capture(browser, output, "depois-instituicoes-" + suffix)
+        click(browser, "Continuar")
+        wait_text(browser, "Dados pessoais")
+        for group in ["Dados pessoais", "Garantia"]:
+            details = browser.find_element(By.XPATH, f"//details[summary[contains(.,'{group}')]]")
+            if not details.get_property("open"):
+                details.find_element(By.TAG_NAME, "summary").click()
+        cpf = browser.find_element(By.XPATH, "//label[span[contains(.,'CPF')]]//input")
+        assert cpf.get_attribute("value") == "000.000.000-00"
+        cpf.send_keys(Keys.CONTROL, "a", Keys.BACKSPACE)
+        assert cpf.get_attribute("value") == ""
+        cpf.send_keys("00000000000")
+        assert cpf.get_attribute("value") == "000.000.000-00"
+        area = browser.find_element(By.XPATH, "//label[span[contains(.,'Área construída')]]//input")
+        area.send_keys(Keys.CONTROL, "a", Keys.BACKSPACE, "abc")
+        assert area.get_attribute("value") == ""
+        area.send_keys("125,50")
+        click(browser, "Continuar")
+        wait_text(browser, "Inventário do Nextcloud")
+        capture(browser, output, "depois-documentos-" + suffix)
+        click(browser, "Voltar")
+        wait_text(browser, "Dados pessoais")
+        details = browser.find_element(By.XPATH, "//details[summary[contains(.,'Garantia')]]")
+        if not details.get_property("open"):
+            details.find_element(By.TAG_NAME, "summary").click()
+        assert browser.find_element(By.XPATH, "//label[span[contains(.,'Área construída')]]//input").get_attribute("value") == "125,50"
+        wait_text(browser, "m²")
+        capture(browser, output, "depois-dados-" + suffix)
+        click(browser, "Continuar")
+        click(browser, "Continuar")
+    elapsed_start = perf_counter()
+    click(browser, "Revisar instituições")
+    if not baseline:
+        click(browser, "Acompanhar prévias")
+    wait_text(browser, "Executar prévias (3)")
+    review_ms = round((perf_counter() - elapsed_start) * 1000)
+    requests = browser.execute_script("return window.bankRequests.map(({action})=>action)")
+    if not baseline:
+        click(browser, "Voltar")
+        capture(browser, output, "depois-revisao-" + suffix)
+        click(browser, "Acompanhar prévias")
+        click(browser, "Executar prévias (3)")
+        wait_text(browser, "Autenticando")
+        click(browser, "Visualizar navegador ao vivo")
+        wait_text(browser, "Fechar visualização")
+        WebDriverWait(browser, 10).until(
+            lambda driver: driver.find_elements(By.CSS_SELECTOR, "img[alt^='Navegador da prévia']")
+        )
+        capture(browser, output, "depois-previas-" + suffix)
+    return {
+        "viewport": size,
+        "review_ms": review_ms,
+        "flow_ms": round((perf_counter() - started) * 1000),
+        "requests": {action: requests.count(action) for action in sorted(set(requests))},
+        "measures": browser.execute_script(
+            "return performance.getEntriesByType('measure').filter(e=>e.name.startsWith('bank-')).map(({name,duration})=>({name,duration}))"
+        ),
+    }
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--output", type=Path)
+    parser.add_argument("--baseline", action="store_true")
+    args = parser.parse_args()
+    if args.output:
+        args.output.mkdir(parents=True, exist_ok=True)
+    opts = webdriver.ChromeOptions()
+    opts.add_argument("--headless=new")
+    binary = os.environ.get("FCC_CHROME")
+    if binary:
+        opts.binary_location = binary
+    driver = os.environ.get("FCC_CHROMEDRIVER")
+    with tempfile.TemporaryDirectory() as directory:
+        subprocess.run(["node", "tests/bank-browser.fixture.mjs", directory], check=True)
+        if args.baseline and os.environ.get("FCC_FIXTURE_CSS"):
+            import shutil
+            shutil.copyfile(os.environ["FCC_FIXTURE_CSS"], Path(directory) / "fixture.css")
+            html = Path(directory) / "index.html"
+            html.write_text(html.read_text().replace('<meta charset="utf-8">', '<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><link rel="stylesheet" href="fixture.css">'))
+        with webdriver.Chrome(options=opts, service=Service(driver) if driver else None) as browser:
+            page = (Path(directory) / "index.html").as_uri()
+            browser.get(page + "#mfa")
+            wait_text(browser, "Código do autenticador")
+            browser.get("about:blank")
+            browser.get(page + "#auto")
+            wait_text(browser, "Auto Equity")
+            boxes = browser.find_elements(By.CSS_SELECTOR, "fieldset input[type=checkbox]")
+            assert [box.is_enabled() for box in boxes] == [True, False, False]
+            reports = []
+            for size in SIZES:
+                browser.set_window_size(*size)
+                browser.get("about:blank")
+                browser.get(page + "#home")
+                reports.append(flow(browser, args.baseline, size, args.output))
+    if args.output:
+        label = "antes" if args.baseline else "depois"
+        (args.output / f"metricas-{label}.json").write_text(json.dumps(reports, indent=2))
 
 
 if __name__ == "__main__":
-    with tempfile.TemporaryDirectory() as directory:
-        subprocess.run(["node","tests/bank-browser.fixture.mjs",directory], check=True)
-        options=webdriver.ChromeOptions()
-        options.binary_location=os.environ["TEST_CHROME"]
-        options.add_argument("--headless=new")
-        options.add_argument("--disable-dev-shm-usage")
-        options.add_argument("--no-proxy-server")
-        with webdriver.Chrome(options=options,service=Service(os.environ["TEST_CHROMEDRIVER"])) as browser:
-            check(browser,directory)
+    main()

@@ -1,3 +1,4 @@
+import { NextcloudLeadFolder } from "@/components/NextcloudLeadFolder";
 import {
   leadOperation,
   leadProducts,
@@ -1890,6 +1891,10 @@ export function NewLeadDialog({ open, onOpenChange, returnFocus }: Props) {
                       </p>
                     </div>
                   </div>
+
+                  {role === "admin" && createdLeadId && (
+                    <NextcloudLeadFolder lead={createdLeadId} />
+                  )}
 
                   {/* Checklist por categoria — agrupada por setor */}
                   {(() => {

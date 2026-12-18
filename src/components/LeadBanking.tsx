@@ -1,3 +1,15 @@
+import {
+  ArrowLeft,
+  ArrowRight,
+  Building2,
+  Check,
+  ClipboardCheck,
+  Cloud,
+  Contact,
+  Play,
+  Workflow,
+} from "lucide-react";
+import { Skeleton } from "./ui/skeleton";
 import { SharedBankReview } from "./SharedBankReview";
 import { destination } from "@/lib/bank-integration/shared-form";
 import { useState, type FormEvent } from "react";
@@ -22,7 +34,6 @@ type LeadState = {
   draft: { edits: Record<string, string>; documents: string[]; revision: number } | null;
   product: string | null;
   client: string | null;
-  requiresCpf: boolean;
   operations: BankOperation[];
   transfers: { document_version_id: string; status: string }[];
   audit: { id: number; institution?: Bank; action: string; source: string; created_at: string }[];
@@ -62,7 +73,30 @@ const auditLabels: Record<string, string> = {
 };
 const entryClass = "rounded-md border bg-background px-2 py-1.5 text-sm";
 
-export function LeadBanking({ lead, documents }: { lead: string; documents: DocumentVersion[] }) {
+const steps = [
+  { label: "Instituições", icon: Building2 },
+  { label: "Dados", icon: Contact },
+  { label: "Documentos", icon: Cloud },
+  { label: "Revisão", icon: ClipboardCheck },
+  { label: "Prévias", icon: Play },
+];
+
+export function LeadBanking({
+  lead,
+  documents,
+  summary,
+  openDocuments,
+}: {
+  lead: string;
+  documents: DocumentVersion[];
+  summary?: {
+    name: string;
+    amount?: number | null;
+    collateral?: string | null;
+    modality?: string | null;
+  };
+  openDocuments?: () => void;
+}) {
   const qc = useQueryClient();
   const assurance = useQuery({
     queryKey: ["bank-assurance"],
@@ -82,54 +116,42 @@ export function LeadBanking({ lead, documents }: { lead: string; documents: Docu
     queryFn: ({ signal }) => bankCall<Catalog[]>({ action: "catalog" }, signal),
   });
   const [selection, setSelection] = useState<Partial<Record<Bank, boolean>>>({});
+  const [step, setStep] = useState(0);
+  const [visited, setVisited] = useState(0);
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
   const [pending, setPending] = useState(false);
-  const [folders, setFolders] = useState<{ id: string; name: string; path: string }[]>([]);
-  const [folderQuery, setFolderQuery] = useState("");
-  const [cpf, setCpf] = useState("");
-  const [folder, setFolder] = useState("");
   async function run(action: object, success: string) {
     setPending(true);
     setError("");
     setMessage("");
     try {
-      const result = await bankCall<{ reused_folder?: boolean }>({ ...action, lead });
+      await bankCall({ ...action, lead });
       await Promise.all([
         qc.invalidateQueries({ queryKey: ["bank-lead", lead] }),
         qc.invalidateQueries({ queryKey: ["bank-form", lead] }),
       ]);
-      setMessage(
-        result?.reused_folder
-          ? "Já havia uma pasta para este CPF. A pasta existente foi vinculada."
-          : success,
-      );
+      setMessage(success);
     } catch (failure) {
       setError(failure instanceof Error ? failure.message : "Integração indisponível.");
     } finally {
       setPending(false);
     }
   }
-  async function searchFolders() {
-    setPending(true);
-    setError("");
-    try {
-      const matches = await bankCall<typeof folders>({
-        action: "folderSearch",
-        lead,
-        query: folderQuery,
-      });
-      setFolders(matches);
-      setFolder("");
-      setMessage(matches.length ? "" : "Nenhuma pasta encontrada.");
-    } catch (failure) {
-      setError(failure instanceof Error ? failure.message : "Nextcloud indisponível.");
-    } finally {
-      setPending(false);
-    }
+  function go(index: number) {
+    setVisited((current) => Math.max(current, index));
+    setStep(index);
+    requestAnimationFrame(() =>
+      document.getElementById("bank-step-heading")?.focus({ preventScroll: true }),
+    );
   }
   if (assurance.isPending || (enabled && state.isPending))
-    return <p>Carregando integração bancária…</p>;
+    return (
+      <div aria-label="Carregando integração bancária" role="status" className="space-y-4">
+        <Skeleton className="h-12 w-full" />
+        <Skeleton className="h-48 w-full" />
+      </div>
+    );
   if (!enabled) return <AdminStepUp onVerified={() => void assurance.refetch()} />;
   if (!state.data) return <p role="alert">{state.error?.message}</p>;
   const data = state.data;
@@ -145,172 +167,246 @@ export function LeadBanking({ lead, documents }: { lead: string; documents: Docu
     const included = !!product && !linked && (selection[bank] ?? Boolean(operation));
     return { bank, operation, product, linked, included };
   });
+  const targets = institutions.flatMap(({ bank, product, included }) =>
+    product && included ? [{ bank, product }] : [],
+  );
+  const synced = documents.filter((doc) =>
+    data.transfers.some(
+      (entry) => entry.document_version_id === doc.id && entry.status === "completed",
+    ),
+  ).length;
   return (
     <section className="space-y-5">
-      <h2 className="text-lg font-semibold">Integração bancária</h2>
-      <p>
-        {data.product
-          ? products[data.product]
-          : "Confirme o produto no cadastro do lead antes de preparar."}
-      </p>
-      {error && (
-        <p role="alert" className="text-destructive">
-          {error}
-        </p>
-      )}
-      {message && <p role="status">{message}</p>}
-      <fieldset className="space-y-3 rounded-lg border p-4">
-        <legend className="px-1 font-medium">Pasta e documentos</legend>
-        {data.client ? (
-          <p>Pasta vinculada no Nextcloud</p>
-        ) : (
-          <>
-            <div className="flex flex-wrap items-end gap-2">
-              {data.requiresCpf && (
-                <label>
-                  CPF do titular ou responsável
-                  <input
-                    className={entryClass + " block"}
-                    inputMode="numeric"
-                    value={cpf}
-                    onChange={(event) => setCpf(event.target.value)}
-                  />
-                </label>
-              )}
-              <Button
-                type="button"
-                disabled={pending}
-                onClick={() =>
-                  void run({ action: "folderCreate", ...(cpf ? { cpf } : {}) }, "Pasta vinculada.")
-                }
-              >
-                Criar pasta
-              </Button>
-            </div>
-            <div className="flex flex-wrap items-end gap-2">
-              <label>
-                Nome da pasta
-                <input
-                  className={entryClass + " block"}
-                  value={folderQuery}
-                  onChange={(event) => setFolderQuery(event.target.value)}
-                />
-              </label>
-              <Button
-                type="button"
-                variant="outline"
-                disabled={pending}
-                onClick={() => void searchFolders()}
-              >
-                Pesquisar pastas existentes
-              </Button>
-            </div>
-            {folders.length > 0 && (
-              <div className="flex flex-wrap gap-2">
-                <select
-                  className={entryClass}
-                  aria-label="Pasta encontrada"
-                  value={folder}
-                  onChange={(event) => setFolder(event.target.value)}
-                >
-                  <option value="">Selecione uma pasta</option>
-                  {folders.map((item) => (
-                    <option key={item.id} value={item.id}>
-                      {item.name} · {item.path}
-                    </option>
-                  ))}
-                </select>
-                <Button
+      <header className="rounded-2xl border bg-card p-4 sm:p-6">
+        <h2 className="text-xl font-semibold tracking-tight">Integração bancária</h2>
+        <nav aria-label="Etapas da integração" className="mt-4">
+          <ol className="grid grid-cols-5 gap-1 sm:gap-3">
+            {steps.map(({ label, icon: Icon }, index) => (
+              <li key={label} className="min-w-0">
+                <button
                   type="button"
-                  disabled={!folder || pending}
-                  onClick={() =>
-                    void run(
-                      { action: "folderSelect", client: folder, confirmed: true },
-                      "Pasta vinculada.",
-                    )
-                  }
+                  aria-current={step === index ? "step" : undefined}
+                  disabled={index > visited || (index > 0 && !targets.length)}
+                  onClick={() => go(index)}
+                  className="flex w-full flex-col items-center gap-1 rounded-lg px-0.5 py-1.5 text-center text-[10px] font-medium text-muted-foreground transition-colors duration-200 enabled:hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring motion-reduce:transition-none sm:flex-row sm:gap-2 sm:px-2 sm:text-left sm:text-sm"
                 >
-                  Confirmar pasta selecionada
-                </Button>
-              </div>
-            )}
-          </>
-        )}
-        <p className="text-sm">Envie novos arquivos pela aba Checklist &amp; Documentos.</p>
-        {documents.length ? (
-          <ul className="space-y-2">
-            {documents.map((doc) => {
-              const status = data.transfers.find(
-                (entry) => entry.document_version_id === doc.id,
-              )?.status;
-              return (
-                <li className="flex flex-wrap items-center gap-2" key={doc.id}>
-                  <span>
-                    {doc.name} ·{" "}
-                    {status === "completed"
-                      ? "Sincronizado"
-                      : status === "failed"
-                        ? "Falha na transferência"
-                        : "Pendente"}
-                  </span>
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant="outline"
-                    disabled={pending || !data.client || status === "completed"}
-                    onClick={() =>
-                      void run({ action: "sync", version: doc.id }, "Documento sincronizado.")
-                    }
+                  <span
+                    className={`grid size-8 shrink-0 place-items-center rounded-full border sm:size-9 ${index === step ? "border-foreground bg-foreground text-background" : index < step ? "border-gold bg-gold/20 text-foreground" : "bg-background"}`}
                   >
-                    Sincronizar
-                  </Button>
-                </li>
-              );
-            })}
-          </ul>
+                    {index < step ? (
+                      <Check className="size-4" aria-hidden="true" />
+                    ) : (
+                      <Icon className="size-4" strokeWidth={1.75} aria-hidden="true" />
+                    )}
+                  </span>
+                  <span className="break-words">{label}</span>
+                </button>
+              </li>
+            ))}
+          </ol>
+        </nav>
+      </header>
+      <div className="space-y-4">
+        <div
+          key={step}
+          className="motion-safe:animate-in motion-safe:fade-in motion-safe:duration-200"
+        >
+          <h3
+            id="bank-step-heading"
+            tabIndex={-1}
+            className="mb-3 text-lg font-semibold outline-none"
+          >
+            {
+              [
+                "Selecionar instituições",
+                "Conferir e completar dados",
+                "Documentos do cliente",
+                "Revisar instituições",
+                "Executar e acompanhar prévias",
+              ][step]
+            }
+          </h3>
+          {step === 0 && (
+            <div className="space-y-4">
+              <dl className="grid grid-cols-2 gap-4 rounded-xl border bg-card p-4 text-sm lg:grid-cols-3 xl:grid-cols-6">
+                {Object.entries({
+                  Cliente: summary?.name,
+                  Produto: data.product ? products[data.product] : undefined,
+                  Modalidade: summary?.modality,
+                  "Crédito solicitado":
+                    summary?.amount == null ? undefined : fmtBRL(summary.amount),
+                  Garantia: summary?.collateral,
+                  Integração: data.operations.length ? "Em acompanhamento" : "Sem operações",
+                }).map(([key, value]) => (
+                  <div key={key} className="min-w-0">
+                    <dt className="text-xs text-muted-foreground">{key}</dt>
+                    <dd className="mt-0.5 break-words font-medium">{value || "—"}</dd>
+                  </div>
+                ))}
+              </dl>
+              {!data.product && (
+                <p role="status" className="text-sm">
+                  Confirme o produto no cadastro do lead.
+                </p>
+              )}
+              {catalog.error && (
+                <p role="alert" className="text-destructive">
+                  {catalog.error.message}
+                </p>
+              )}
+              {catalog.isPending ? (
+                <Skeleton className="h-32" />
+              ) : (
+                <fieldset className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+                  <legend className="sr-only">Instituições</legend>
+                  {institutions.map(({ bank, product, linked, included }) => (
+                    <label
+                      key={bank}
+                      className={`flex min-w-0 items-start gap-3 rounded-xl border bg-card p-4 transition-colors duration-200 motion-reduce:transition-none ${included ? "border-gold bg-gold/10" : ""} ${product && !linked ? "cursor-pointer hover:border-gold" : "opacity-75"}`}
+                    >
+                      <input
+                        type="checkbox"
+                        className="mt-1 size-4 accent-gold"
+                        checked={linked || included}
+                        disabled={!product || linked}
+                        onChange={(event) => {
+                          const checked = event.currentTarget.checked;
+                          setSelection((previous) => ({ ...previous, [bank]: checked }));
+                        }}
+                      />
+                      <span className="min-w-0">
+                        <span className="block font-semibold">{banks[bank]}</span>
+                        <span className="mt-1 block text-sm text-muted-foreground">
+                          {linked
+                            ? "Proposta vinculada"
+                            : product
+                              ? products[product]
+                              : "Produto incompatível"}
+                        </span>
+                        {product && !linked && (
+                          <span className="mt-2 block text-xs font-medium">
+                            {included ? "Selecionada · conferir dados" : "Disponível para seleção"}
+                          </span>
+                        )}
+                      </span>
+                    </label>
+                  ))}
+                </fieldset>
+              )}
+            </div>
+          )}
+        </div>
+        {step === 2 && (
+          <section className="space-y-3 rounded-xl border bg-card p-4">
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <div>
+                <p className="font-semibold">
+                  {data.client ? "Pasta vinculada · Nextcloud" : "Pasta ainda não vinculada"}
+                </p>
+                <p className="mt-1 text-sm text-muted-foreground">
+                  {documents.length} no CRM · {synced} sincronizados com o Nextcloud
+                </p>
+              </div>
+              {openDocuments && (
+                <Button type="button" variant="outline" onClick={openDocuments}>
+                  {data.client ? "Ver documentos" : "Configurar pasta na ficha"}
+                </Button>
+              )}
+            </div>
+            {error && (
+              <p role="alert" className="text-destructive">
+                {error}
+              </p>
+            )}
+            {message && (
+              <p role="status" className="text-sm">
+                {message}
+              </p>
+            )}
+            {documents.length > 0 && (
+              <details>
+                <summary className="cursor-pointer text-sm font-medium">
+                  Arquivos registrados no CRM
+                </summary>
+                <ul className="mt-2 divide-y">
+                  {documents.map((doc) => {
+                    const status = data.transfers.find(
+                      (entry) => entry.document_version_id === doc.id,
+                    )?.status;
+                    return (
+                      <li
+                        key={doc.id}
+                        className="flex flex-wrap items-center justify-between gap-2 py-2 text-sm"
+                      >
+                        <span className="min-w-0 break-all">
+                          {doc.name} ·{" "}
+                          {status === "completed"
+                            ? "Sincronizado"
+                            : status === "failed"
+                              ? "Falha na transferência"
+                              : "Pendente"}
+                        </span>
+                        {status !== "completed" && (
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant="outline"
+                            disabled={pending || !data.client}
+                            onClick={() =>
+                              void run(
+                                { action: "sync", version: doc.id },
+                                "Documento sincronizado.",
+                              )
+                            }
+                          >
+                            Sincronizar
+                          </Button>
+                        )}
+                      </li>
+                    );
+                  })}
+                </ul>
+              </details>
+            )}
+          </section>
+        )}
+        <SharedBankReview
+          draft={data.draft}
+          official={data.product}
+          key={lead + data.product}
+          lead={lead}
+          client={data.client}
+          operations={data.operations}
+          destinations={targets}
+          step={step}
+        />
+      </div>
+      <footer className="sticky bottom-0 z-10 flex items-center justify-between gap-2 rounded-xl border bg-card p-3 shadow-sm">
+        <Button type="button" variant="ghost" onClick={() => go(step - 1)} disabled={step === 0}>
+          <ArrowLeft aria-hidden="true" /> Voltar
+        </Button>
+        <span className="hidden text-xs text-muted-foreground sm:inline">
+          Etapa {step + 1} de {steps.length}
+        </span>
+        {step < 4 ? (
+          <Button type="button" onClick={() => go(step + 1)} disabled={!targets.length}>
+            {step === 3 ? "Acompanhar prévias" : "Continuar"} <ArrowRight aria-hidden="true" />
+          </Button>
         ) : (
-          <p>Nenhum documento no CRM.</p>
+          <span className="text-xs text-muted-foreground">Envio bancário bloqueado</span>
         )}
-      </fieldset>
-      <fieldset className="flex flex-wrap gap-4 rounded-lg border p-4">
-        <legend className="px-1 font-medium">Instituições</legend>
-        {institutions.map(({ bank, product, linked, included }) => (
-          <label key={bank} className="flex gap-2">
-            <input
-              type="checkbox"
-              checked={linked || included}
-              disabled={!product || linked}
-              onChange={(event) => {
-                const checked = event.currentTarget.checked;
-                setSelection((previous) => ({ ...previous, [bank]: checked }));
-              }}
-            />
-            {banks[bank]}
-            {linked
-              ? " · Proposta vinculada"
-              : !product && catalog.data
-                ? " · Produto indisponível"
-                : ""}
-          </label>
-        ))}
-      </fieldset>
-      {catalog.error && <p role="alert">{catalog.error.message}</p>}
-      <SharedBankReview
-        draft={data.draft}
-        official={data.product}
-        key={lead + data.product}
-        lead={lead}
-        client={data.client}
-        operations={data.operations}
-        destinations={institutions.flatMap(({ bank, product, included }) =>
-          product && included ? [{ bank, product }] : [],
-        )}
-      />
-      {institutions
-        .filter(({ included, operation }) => included || operation)
-        .map(({ bank, operation }) => (
-          <BankPanel key={bank} lead={lead} bank={bank} operation={operation} />
-        ))}
+      </footer>
+      <details className="rounded-xl border bg-card p-4">
+        <summary className="cursor-pointer font-semibold">
+          <Workflow className="mr-2 inline size-4" aria-hidden="true" />
+          Operações e acompanhamento
+        </summary>
+        <div className="mt-3 grid gap-3 lg:grid-cols-3">
+          {institutions.map(({ bank, operation }) => (
+            <BankPanel key={bank} lead={lead} bank={bank} operation={operation} />
+          ))}
+        </div>
+      </details>
       {data.audit.length > 0 && (
         <details className="rounded-lg border p-4">
           <summary className="cursor-pointer font-medium">Histórico da integração</summary>
@@ -411,12 +507,11 @@ function BankPanel({
           <span>{STATUS_LABELS[operation.stage]}</span>
         </label>
       )}
+      {!operation && <p className="text-sm text-muted-foreground">Sem operação registrada</p>}
       {linked ? (
         <div className="space-y-2">
           <p>Proposta vinculada · {linked}</p>
-          <Button type="button" disabled variant="outline">
-            Iniciar nova preparação
-          </Button>
+
           <div className="flex flex-wrap items-end gap-2">
             <label>
               Motivo da desvinculação

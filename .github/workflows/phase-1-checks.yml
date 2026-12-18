@@ -84,3 +84,52 @@ jobs:
         run: |
           bun install --frozen-lockfile
           scripts/test-local-supabase.sh
+
+  banking-browser:
+    name: Integração bancária no navegador
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      VITE_SUPABASE_URL: http://127.0.0.1:65421
+      VITE_SUPABASE_PUBLISHABLE_KEY: synthetic-build-key
+      SUPABASE_URL: http://127.0.0.1:65421
+      SUPABASE_PUBLISHABLE_KEY: synthetic-build-key
+      FCC_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22.22.2"
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: "1.3.13"
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Testar no Chrome com dados sintéticos
+        run: |
+          mkdir -p "$RUNNER_TEMP/bank-head" "$RUNNER_TEMP/bank-base" "$RUNNER_TEMP/bank-evidence"
+          git archive HEAD -- . ':!.env' | tar -x -C "$RUNNER_TEMP/bank-head"
+          base=${FCC_BASE_SHA:-$(git merge-base HEAD origin/main)}
+          git archive "$base" -- . ':!.env' | tar -x -C "$RUNNER_TEMP/bank-base"
+          python -m pip install 'selenium>=4.27,<5'
+          cd "$RUNNER_TEMP/bank-head"
+          bun install --frozen-lockfile
+          node node_modules/vite/bin/vite.js build
+          find .output/public -name '*.css' -exec cat {} + > "$RUNNER_TEMP/bank-head.css"
+          test -s "$RUNNER_TEMP/bank-head.css"
+          FCC_FIXTURE_CSS="$RUNNER_TEMP/bank-head.css" python tests/bank-browser.py --output "$RUNNER_TEMP/bank-evidence"
+          ln -s "$RUNNER_TEMP/bank-head/node_modules" "$RUNNER_TEMP/bank-base/node_modules"
+          cd "$RUNNER_TEMP/bank-base"
+          node node_modules/vite/bin/vite.js build
+          find .output/public -name '*.css' -exec cat {} + > "$RUNNER_TEMP/bank-base.css"
+          test -s "$RUNNER_TEMP/bank-base.css"
+          FCC_FIXTURE_CSS="$RUNNER_TEMP/bank-base.css" python "$RUNNER_TEMP/bank-head/tests/bank-browser.py" --baseline --output "$RUNNER_TEMP/bank-evidence"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: banking-browser-evidence
+          path: ${{ runner.temp }}/bank-evidence

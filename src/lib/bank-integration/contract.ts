@@ -78,6 +78,7 @@ export const form = z.object({
         .object({
           key: z.string(),
           label: z.string(),
+          group: z.string().optional(),
           options: z.record(z.string(), z.string()),
           variant: z
             .object({ key: z.string(), label: z.string(), when: z.tuple([z.string(), z.string()]) })

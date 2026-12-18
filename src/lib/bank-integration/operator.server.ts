@@ -1,4 +1,7 @@
+import { fieldIssue } from "./field-format";
+import { bankSpan } from "./timing.server";
 import { leadProduct, destination } from "./shared-form";
+import { leadDefaults } from "./lead-defaults";
 import { z } from "zod";
 import { readAllRows } from "@/lib/read-all-rows";
 import { STATUS_ORDER } from "@/lib/format";
@@ -113,7 +116,8 @@ const actions = z.discriminatedUnion("action", [
   z.object({ action: z.literal("unlink"), ...details, reason: z.string().trim().min(8).max(300) }),
   z.object({ action: z.literal("mode"), ...perBank, mode }),
   z.object({ action: z.literal("stage"), ...perBank, stage: z.enum(STATUS_ORDER) }),
-  z.object({ action: z.literal("form"), ...preparation }),
+  z.object({ action: z.literal("form"), ...preparation, sharedContext: z.boolean().optional() }),
+  z.object({ action: z.literal("formContext"), ...base }),
   z.object({
     action: z.literal("prepare"),
     ...preparation,
@@ -138,55 +142,25 @@ const actions = z.discriminatedUnion("action", [
 const listClients = z.array(z.object({ id: engineId, name: z.string(), path: z.string() }));
 const platforms = z.array(z.object({ id: bank, name: z.string(), products: z.array(product) }));
 
-function leadDefaults(lead: Record<string, unknown>) {
-  const values = {
-    name: lead.client_name,
-    cpf: lead.client_type === "PF" ? lead.tax_id : undefined,
-    cnpj: lead.client_type === "PJ" ? lead.tax_id : undefined,
-    cashme_company_tax_id: lead.client_type === "PJ" ? lead.tax_id : undefined,
-    cashme_person_type: lead.client_type === "PJ" ? "Pessoa jurídica" : "Pessoa física",
-    galleria_person_type: lead.client_type === "PJ" ? "Pessoa Jurídica" : "Pessoa Física",
-    email: lead.email,
-    phone: lead.phone,
-    marital_status: lead.marital_status,
-    birth_date: lead.birth_date,
-    monthly_income: lead.monthly_income,
-    occupation: lead.occupation,
-    profession: lead.professional_situation,
-    credit_amount: lead.desired_credit,
-    property_value: lead.property_value,
-    property_zip: lead.property_cep,
-    property_address: lead.property_street,
-    property_number: lead.property_number,
-    property_city: lead.property_city,
-    property_state: lead.property_state,
-    property_neighborhood: lead.property_neighborhood,
-    property_type: lead.property_type,
-    city: lead.property_city ?? lead.city,
-    state: lead.property_state,
-    complement: lead.property_complement,
-    property_financed_balance: lead.property_remaining_balance,
-    debt: lead.property_remaining_balance,
-    spouse_name: lead.spouse_name,
-    spouse_cpf: lead.spouse_tax_id,
-    spouse_email: lead.spouse_email,
-    spouse_phone: lead.spouse_phone,
-    spouse_birth_date: lead.spouse_birth_date,
-    residential_zip: lead.client_cep,
-    residential_address: lead.client_street,
-    residential_number: lead.client_number,
-    residential_complement: lead.client_complement,
-    residential_neighborhood: lead.client_neighborhood,
-    residential_city: lead.client_city ?? lead.city,
-    residential_state: lead.client_state,
+async function formContext(client: string | null, defaults: Record<string, string>) {
+  const [documents, registered] = await Promise.all([
+    client ? engine("/clients/" + client + "/documents", z.array(z.looseObject({}))) : [],
+    client
+      ? engine(
+          "/clients/" + client + "/profile",
+          profile.extend({ values: z.record(z.string(), z.string()) }),
+        )
+      : null,
+  ]);
+  return {
+    documents,
+    defaults: {
+      ...registered?.values,
+      ...defaults,
+      no_number: defaults.no_number ?? "",
+    },
+    folder: registered?.folder ?? null,
   };
-  return Object.fromEntries(
-    Object.entries(values)
-      .filter(
-        ([, value]) => (typeof value === "string" && value.trim()) || typeof value === "number",
-      )
-      .map(([key, value]) => [key, String(value)]),
-  );
 }
 
 async function bindFolder(lead: string, actor: string, id: string) {
@@ -237,7 +211,7 @@ export async function bankOperator(request: Request) {
     } catch {
       return bankResponse({ error: "Requisição inválida." }, 400);
     }
-    const parsed = actions.safeParse(raw);
+    const parsed = await bankSpan("decode", () => actions.safeParse(raw));
     if (!parsed.success) return bankResponse({ error: "Ação ou dados inválidos." }, 400);
     const input = parsed.data;
     if (input.action === "catalog")
@@ -256,9 +230,13 @@ export async function bankOperator(request: Request) {
     }
 
     const id = input.lead;
-    const lead = checked(
-      await db.from("leads").select("*, products(name)").eq("id", id).maybeSingle(),
-    );
+    const [leadResult, client] = await Promise.all([
+      bankSpan("supabase_lead", () =>
+        db.from("leads").select("*, products(name)").eq("id", id).maybeSingle(),
+      ),
+      bankSpan("supabase_client", () => leadClient(id)),
+    ]);
+    const lead = checked(leadResult);
     if (!lead) throw new BankError(404, "Lead indisponível.");
     const defaults = leadDefaults(lead);
     const official = leadProduct(lead.operation_type, lead.products?.name);
@@ -281,68 +259,75 @@ export async function bankOperator(request: Request) {
           "Confira o produto cadastrado no lead e a compatibilidade da instituição.",
         );
     }
-    const client = await leadClient(id);
     switch (input.action) {
       case "saveReview": {
         if (input.product !== official) throw new BankError(409, "O produto do lead mudou.");
         const last = checked(
-          await db
-            .from("bank_review_versions")
-            .select("revision,edits,documents")
-            .eq("lead_id", id)
-            .eq("product", official)
-            .order("revision", { ascending: false })
-            .limit(1)
-            .maybeSingle(),
+          await bankSpan("supabase_review_read", () =>
+            db
+              .from("bank_review_versions")
+              .select("revision,edits,documents")
+              .eq("lead_id", id)
+              .eq("product", official)
+              .order("revision", { ascending: false })
+              .limit(1)
+              .maybeSingle(),
+          ),
         );
         if ((last?.revision ?? 0) !== input.revision)
           throw new BankError(
             409,
             "Outro operador revisou estes dados. Reabra a ficha para conferir as alterações.",
           );
+        if (
+          last &&
+          JSON.stringify(Object.entries(last.edits).sort()) ===
+            JSON.stringify(Object.entries(input.edits).sort()) &&
+          JSON.stringify([...last.documents].sort()) === JSON.stringify([...input.documents].sort())
+        ) {
+          return bankResponse({ revision: input.revision });
+        }
         const revision = input.revision + 1;
         checked(
-          await db.from("bank_review_versions").insert({
-            lead_id: id,
-            product: official,
-            actor,
-            revision,
-            edits: input.edits,
-            documents: input.documents,
-          }),
+          await bankSpan("supabase_review_write", () =>
+            db.from("bank_review_versions").insert({
+              lead_id: id,
+              product: official,
+              actor,
+              revision,
+              edits: input.edits,
+              documents: input.documents,
+            }),
+          ),
         );
         return bankResponse({ revision });
       }
       case "load": {
-        const draft = official
-          ? checked(
-              await db
+        const [draft, operations, transfers, audit] = await Promise.all([
+          official
+            ? db
                 .from("bank_review_versions")
                 .select("edits,documents,revision")
                 .eq("lead_id", id)
                 .eq("product", official)
                 .order("revision", { ascending: false })
                 .limit(1)
-                .maybeSingle(),
-            )
-          : null;
-        const operations = checked(await db.from("bank_operations").select("*").eq("lead_id", id));
-        const transfers = checked(
-          await db.from("bank_document_transfers").select("*").eq("lead_id", id),
-        );
-        const audit = checked(
-          await db
+                .maybeSingle()
+            : null,
+          db.from("bank_operations").select("*").eq("lead_id", id),
+          db.from("bank_document_transfers").select("*").eq("lead_id", id),
+          db
             .from("bank_operation_audit")
             .select("id,institution,action,source,created_at,details")
             .eq("lead_id", id)
             .order("id", { ascending: false })
             .limit(25),
-        );
+        ]);
         return bankResponse({
-          draft,
-          operations,
-          transfers,
-          audit,
+          draft: draft ? checked(draft) : null,
+          operations: checked(operations),
+          transfers: checked(transfers),
+          audit: checked(audit),
           client,
           product: official,
           requiresCpf: !defaults.cpf,
@@ -453,6 +438,8 @@ export async function bankOperator(request: Request) {
             input.action === "mode" ? { mode: input.mode } : { stage: input.stage },
           ),
         );
+      case "formContext":
+        return bankResponse(await formContext(client, defaults));
       case "form": {
         const query = { platform: input.institution, operation: input.product };
         const documentQuery: Record<string, string> = {
@@ -460,23 +447,12 @@ export async function bankOperator(request: Request) {
           operation: input.product,
         };
         if (client) documentQuery.client_id = client;
-        const [fields, checklist, documents, registered] = await Promise.all([
+        const [fields, checklist, context] = await Promise.all([
           engine("/proposal-fields", form, { query }),
           engine("/document-requirements", z.looseObject({}), { query: documentQuery }),
-          client ? engine("/clients/" + client + "/documents", z.array(z.looseObject({}))) : [],
-          client
-            ? engine(
-                "/clients/" + client + "/profile",
-                profile.extend({ values: z.record(z.string(), z.string()) }),
-              )
-            : null,
+          input.sharedContext ? null : formContext(client, defaults),
         ]);
-        return bankResponse({
-          ...fields,
-          defaults: { ...registered?.values, ...defaults },
-          checklist,
-          documents,
-        });
+        return bankResponse({ ...fields, checklist, ...context });
       }
       case "prepare": {
         if (!client) throw new BankError(409, "Selecione ou crie a pasta do cliente.");
@@ -498,12 +474,11 @@ export async function bankOperator(request: Request) {
           json,
           key: hash(JSON.stringify([id, json, retry?.status === "failed" ? retry.job_id : null])),
         });
-        return bankResponse(
-          await change(id, input.institution, actor, "prepare", {
-            job_id: prepared.job_id,
-            product: input.product,
-          }),
-        );
+        const op = await change(id, input.institution, actor, "prepare", {
+          job_id: prepared.job_id,
+          product: input.product,
+        });
+        return bankResponse({ ...op, preparation: prepared });
       }
       case "decision": {
         const op = await operation(id, input.institution);
@@ -619,6 +594,10 @@ async function reviewBank(
 ) {
   if (!op?.preparation_id || op.proposal_id || !op.product)
     throw new BankError(409, "Selecione uma preparação disponível.");
+  for (const key of ["property_area", "galleria_property_area"]) {
+    const issue = fieldIssue("area", input.values[key] ?? "");
+    if (issue) throw new BankError(422, issue);
+  }
   const request = {
     eligibility_id: input.eligibility,
     preparation_id: op.preparation_id,
