@@ -656,13 +656,11 @@ async function reviewBank(
       json: { ...json, save_draft: true },
     });
     checked(
-      await db
-        .from("bank_operation_audit")
-        .insert({
-          ...authorization,
-          action: "cashme_draft",
-          details: { ...scope, job_id: draft.job_id },
-        }),
+      await db.from("bank_operation_audit").insert({
+        ...authorization,
+        action: "cashme_draft",
+        details: { ...scope, job_id: draft.job_id },
+      }),
     );
     return draft;
   }
