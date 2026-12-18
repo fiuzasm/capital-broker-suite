@@ -92,9 +92,6 @@ function LiveView({
           {bank === "cashme" && phase === "checking_fields" && (
             <p role="status">Conferindo os campos após a consulta…</p>
           )}
-          {bank === "cashme" && phase === "preview_review" && (
-            <p role="status">Conferência concluída. O visualizador fechará em instantes.</p>
-          )}
           {phase === "opening_portal" && <p role="status">Abrindo o portal oficial Galleria…</p>}
           {phase === "checking_portfolio" && <p role="status">Conferindo a carteira Galleria…</p>}
           {phase === "authenticating" && (
