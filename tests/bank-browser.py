@@ -118,6 +118,9 @@ def flow(browser, baseline, size, output):
         click(browser, "Acompanhar prévias")
         click(browser, "Executar prévias (3)")
         wait_text(browser, "Autenticando")
+        buttons = browser.find_elements(By.XPATH, "//button[normalize-space(.)='Submeter proposta']")
+        assert len(buttons) == 3 and all(not button.is_enabled() for button in buttons)
+        assert not browser.execute_script("return window.bankRequests.some(r=>r.action==='submitProposal')")
         click(browser, "Visualizar navegador ao vivo")
         wait_text(browser, "Fechar visualização")
         WebDriverWait(browser, 10).until(

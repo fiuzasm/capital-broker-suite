@@ -1,3 +1,4 @@
+import { BankSubmissionDialog } from "./BankSubmissionDialog";
 import { useEffect, useRef, useState } from "react";
 import { AlertCircle, Check, ChevronDown, Cloud, Loader2, Monitor, Play } from "lucide-react";
 import { Input } from "./ui/input";
@@ -210,9 +211,12 @@ export function SharedBankReview({
           bankCall<Progress>({ action: "progress", lead, institution: bank }, signal),
         refetchInterval: (q: { state: { data?: Progress } }) =>
           !q.state.data ||
-          [q.state.data.prepared, q.state.data.preview, q.state.data.draft].some(
-            (j) => j && ["queued", "running"].includes(j.status),
-          )
+          [
+            q.state.data.prepared,
+            q.state.data.preview,
+            q.state.data.draft,
+            q.state.data.submission?.job,
+          ].some((j) => j && ["queued", "running"].includes(j.status))
             ? 2000
             : (false as const),
       };
@@ -465,9 +469,56 @@ export function SharedBankReview({
       setBusy(false);
     }
   }
+  async function submit(row: Row) {
+    if (
+      lock.current ||
+      !row.checked ||
+      row.progressData?.submission?.job ||
+      !row.progressData?.submission?.available ||
+      Object.keys(row.checked.review.pending).length
+    )
+      return;
+    const source = row.bank === "cashme" ? row.progressData.draft : row.progressData.preview;
+    if (!source || source.status !== "completed") return;
+    lock.current = true;
+    setBusy(true);
+    setMessages((previous) => ({ ...previous, [row.bank]: "" }));
+    try {
+      const submitted = await bankCall<NonNullable<Progress["preview"]>>({
+        lead,
+        institution: row.bank,
+        action: "submitProposal",
+        revision: row.checked.review.revision,
+        source: source.job_id,
+        confirmed: true,
+        borrowerAuthorized: true,
+      });
+      qc.setQueryData<Progress>(["bank-progress", lead, row.bank], (previous) => ({
+        prepared: previous?.prepared ?? null,
+        draft: previous?.draft ?? null,
+        preview: previous?.preview ?? null,
+        submission: { available: true, job: submitted },
+      }));
+    } catch (error) {
+      setMessages((previous) => ({
+        ...previous,
+        [row.bank]:
+          error instanceof Error
+            ? error.message
+            : "Não foi possível verificar a solicitação de envio.",
+      }));
+    } finally {
+      await qc.invalidateQueries({ queryKey: ["bank-progress", lead, row.bank] });
+      await qc.invalidateQueries({ queryKey: ["bank-lead", lead] });
+      setBusy(false);
+      lock.current = false;
+    }
+  }
+
   if (!rows.length) return null;
   const ready = rows.filter(
     (row) =>
+      !row.progressData?.submission?.job &&
       !row.error &&
       row.checked &&
       !Object.keys(row.checked.review.pending).length &&
@@ -861,6 +912,17 @@ export function SharedBankReview({
           <div className="grid items-start gap-3 lg:grid-cols-2 xl:grid-cols-3">
             {rows.map((r) => {
               const preview = r.progressData?.preview;
+              const submission = r.progressData?.submission;
+              const source = r.bank === "cashme" ? r.progressData?.draft : preview;
+              const canSubmit =
+                !busy &&
+                !r.error &&
+                !!submission?.available &&
+                !submission.job &&
+                !!r.checked &&
+                !Object.keys(r.checked.review.pending).length &&
+                source?.status === "completed" &&
+                (r.bank === "cashme" || source.result?.revision === r.checked.review.revision);
               return (
                 <article key={r.bank} className="space-y-3 rounded-xl border bg-card p-4">
                   <h3 className="font-semibold">{banks[r.bank]}</h3>
@@ -884,35 +946,90 @@ export function SharedBankReview({
                       }
                     />
                   )}
-                  {r.bank !== "galleria" && ready.includes(r) && (
-                    <Button
-                      type="button"
-                      variant="outline"
-                      disabled={busy}
-                      onClick={() => void execute([r], "preview")}
-                    >
-                      {preview?.status === "failed" ? "Tentar novamente" : "Executar prévia"}
-                    </Button>
-                  )}
-                  {r.bank === "galleria" &&
-                    r.op?.preview_id &&
-                    r.schema?.preview_available &&
-                    ["completed", "failed"].includes(r.progressData?.preview?.status ?? "") &&
-                    (r.checked ? (
+                  <div className="flex flex-wrap gap-2">
+                    {ready.includes(r) && (
                       <Button
-                        disabled={busy || !ready.includes(r)}
+                        type="button"
+                        variant="outline"
+                        disabled={busy}
                         onClick={() => void execute([r], "preview")}
                       >
-                        Reexecutar prévia no portal Galleria
+                        {r.bank === "galleria" && preview
+                          ? "Reexecutar prévia no portal Galleria"
+                          : preview?.status === "failed"
+                            ? "Tentar novamente"
+                            : "Executar prévia"}
                       </Button>
-                    ) : (
+                    )}
+                    <BankSubmissionDialog
+                      bank={banks[r.bank]}
+                      product={r.product.replaceAll("_", " ")}
+                      disabled={!canSubmit}
+                      onConfirm={() => void submit(r)}
+                    />
+                  </div>
+                  {r.bank === "galleria" &&
+                    preview &&
+                    !r.checked &&
+                    !submission?.job &&
+                    ["completed", "failed"].includes(preview.status) && (
                       <Button
+                        variant="outline"
                         disabled={busy || !client}
                         onClick={() => void execute([r], "review")}
                       >
                         Revisar dados para reexecutar no Galleria
                       </Button>
-                    ))}
+                    )}
+                  {!submission?.job && !canSubmit && (
+                    <p className="text-xs text-muted-foreground">
+                      {submission?.available
+                        ? r.bank === "cashme"
+                          ? "Conclua o rascunho vinculado à revisão."
+                          : "Conclua a prévia da revisão vigente."
+                        : "Envio final indisponível para esta modalidade."}
+                    </p>
+                  )}
+                  {submission?.job && (
+                    <div className="space-y-2 rounded-lg border p-3" role="status">
+                      <p className="font-medium">
+                        Envio real ·{" "}
+                        {submission.job.status === "completed" &&
+                        submission.job.result?.submission_state === "confirmed"
+                          ? "Confirmado pelo portal"
+                          : submission.job.status === "failed"
+                            ? "Conferência manual necessária"
+                            : progressLabels[submission.job.status]}
+                      </p>
+                      {submission.job.error && (
+                        <p className="text-sm text-destructive">{submission.job.error}</p>
+                      )}
+                      {typeof submission.job.result?.proposal_id === "string" && (
+                        <p className="text-sm">Proposta {submission.job.result.proposal_id}</p>
+                      )}
+                      {typeof submission.job.result?.contract_number === "string" && (
+                        <p className="text-sm">Contrato {submission.job.result.contract_number}</p>
+                      )}
+                      {["queued", "running"].includes(submission.job.status) && (
+                        <LiveView
+                          lead={lead}
+                          bank={r.bank}
+                          id={submission.job.job_id}
+                          fields={r.fields}
+                          phase={submission.job.progress?.browser_phase}
+                          queued={submission.job.status === "queued"}
+                          open={activeView === submission.job.job_id}
+                          onToggle={() =>
+                            setActiveView(
+                              activeView === submission.job?.job_id
+                                ? null
+                                : (submission.job?.job_id ?? null),
+                            )
+                          }
+                        />
+                      )}
+                    </div>
+                  )}
                   {r.bank === "cashme" && r.schema?.sfi_draft_available && !r.op?.proposal_id && (
                     <div className="space-y-2">
                       <Button

@@ -51,6 +51,7 @@ export type BankForm = z.infer<typeof form> & {
 export type Progress = {
   prepared: z.infer<typeof job> | null;
   draft?: z.infer<typeof job> | null;
+  submission?: { available: boolean; job: z.infer<typeof job> | null } | null;
   preview: z.infer<typeof job> | null;
 };
 const products: Record<string, string> = {
@@ -67,6 +68,8 @@ const auditLabels: Record<string, string> = {
   stage: "Etapa comercial atualizada",
   mode: "Modo do card atualizado",
   preview: "Prévia solicitada",
+  submission_authorized: "Envio real autorizado",
+  submission: "Envio real solicitado",
   cashme_draft: "Rascunho CashMe solicitado",
   cashme_draft_authorized: "Gravação de rascunho CashMe autorizada",
   prepare: "Preparação iniciada",
