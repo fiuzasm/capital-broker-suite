@@ -139,11 +139,18 @@ export function LeadBanking({
     }
   }
   function go(index: number) {
+    const started = performance.now();
     setVisited((current) => Math.max(current, index));
     setStep(index);
-    requestAnimationFrame(() =>
-      document.getElementById("bank-step-heading")?.focus({ preventScroll: true }),
-    );
+    requestAnimationFrame(() => {
+      const heading = document.getElementById("bank-step-heading");
+      heading?.focus({ preventScroll: true });
+      heading?.scrollIntoView({ block: "nearest" });
+      performance.measure("bank-integration:step-feedback", {
+        start: started,
+        end: performance.now(),
+      });
+    });
   }
   if (assurance.isPending || (enabled && state.isPending))
     return (
@@ -381,7 +388,7 @@ export function LeadBanking({
           step={step}
         />
       </div>
-      <footer className="sticky bottom-0 z-10 flex items-center justify-between gap-2 rounded-xl border bg-card p-3 shadow-sm">
+      <footer className="flex items-center justify-between gap-2 rounded-xl border bg-card p-3 shadow-sm xl:sticky xl:bottom-0 xl:z-10">
         <Button type="button" variant="ghost" onClick={() => go(step - 1)} disabled={step === 0}>
           <ArrowLeft aria-hidden="true" /> Voltar
         </Button>
@@ -437,6 +444,7 @@ function BankPanel({
   const qc = useQueryClient();
   const [search, setSearch] = useState("");
   const [by, setBy] = useState<"name" | "id">("name");
+  const [historyOpen, setHistoryOpen] = useState(false);
   const [candidates, setCandidates] = useState<z.infer<typeof proposal>[] | null>(null);
   const [candidate, setCandidate] = useState("");
   const [page, setPage] = useState(1);
@@ -448,7 +456,7 @@ function BankPanel({
   const base = { lead, institution: bank };
   const details = useQuery({
     queryKey: ["bank-history", lead, bank, linked || candidate, page],
-    enabled: !!(linked || candidate),
+    enabled: Boolean(candidate || (linked && historyOpen)),
     queryFn: ({ signal }) =>
       bankCall<z.infer<typeof history>>(
         { ...base, action: "details", proposal: linked || candidate, page },
@@ -595,8 +603,12 @@ function BankPanel({
         </details>
       )}
       {(linked || candidate) && (
-        <div className="space-y-2 rounded border p-3">
-          <h4 className="font-medium">Detalhes e movimentações</h4>
+        <details
+          open={historyOpen || Boolean(candidate)}
+          onToggle={(event) => setHistoryOpen(event.currentTarget.open)}
+          className="space-y-2 rounded border p-3"
+        >
+          <summary className="cursor-pointer font-medium">Detalhes e movimentações</summary>
           {details.isPending && <p>Consultando carteira…</p>}
           {details.error && <p role="alert">{details.error.message}</p>}
           {activeDetails && (
@@ -653,7 +665,7 @@ function BankPanel({
               )}
             </>
           )}
-        </div>
+        </details>
       )}
     </section>
   );

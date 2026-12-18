@@ -115,7 +115,7 @@ jobs:
           git archive HEAD -- . ':!.env' | tar -x -C "$RUNNER_TEMP/bank-head"
           base=${FCC_BASE_SHA:-$(git merge-base HEAD origin/main)}
           git archive "$base" -- . ':!.env' | tar -x -C "$RUNNER_TEMP/bank-base"
-          python -m pip install 'selenium>=4.27,<5'
+          python -m pip install 'selenium>=4.27,<5' 'Pillow>=11,<14'
           cd "$RUNNER_TEMP/bank-head"
           bun install --frozen-lockfile
           node node_modules/vite/bin/vite.js build
@@ -128,6 +128,38 @@ jobs:
           find .output/public -name '*.css' -exec cat {} + > "$RUNNER_TEMP/bank-base.css"
           test -s "$RUNNER_TEMP/bank-base.css"
           FCC_FIXTURE_CSS="$RUNNER_TEMP/bank-base.css" python "$RUNNER_TEMP/bank-head/tests/bank-browser.py" --baseline --output "$RUNNER_TEMP/bank-evidence"
+
+      - name: Montar folha de contato para auditoria visual
+        if: always()
+        run: |
+          python - <<'PY'
+          from base64 import b64encode
+          from pathlib import Path
+          from PIL import Image, ImageOps
+          import os
+          from textwrap import wrap
+
+          evidence = Path(os.environ["RUNNER_TEMP"]) / "bank-evidence"
+          for width in ("1440x900", "390x844"):
+              files = sorted(evidence.glob(f"*{width}.png"))
+              if not files:
+                  continue
+              tiles = []
+              for file in files:
+                  image = Image.open(file).convert("RGB")
+                  image.thumbnail((475, 490))
+                  tiles.append(ImageOps.expand(image, border=2, fill="#cccccc"))
+              columns = 2
+              cell_w = max(tile.width for tile in tiles) + 8
+              cell_h = max(tile.height for tile in tiles) + 8
+              contact = Image.new("RGB", (columns * cell_w, ((len(tiles) + 1) // columns) * cell_h), "#ffffff")
+              for index, tile in enumerate(tiles):
+                  contact.paste(tile, (index % columns * cell_w, index // columns * cell_h))
+              path = evidence / f"comparacao-{width}.jpg"
+              contact.save(path, quality=65, optimize=True)
+              for part in wrap(b64encode(path.read_bytes()).decode(), 1200):
+                  print(f"FCC_VISUAL[{width}] {part}")
+          PY
       - uses: actions/upload-artifact@v4
         if: always()
         with:

@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { AlertCircle, Check, ChevronDown, Cloud, Loader2, Monitor, Play } from "lucide-react";
 import { Input } from "./ui/input";
 import { Skeleton } from "./ui/skeleton";
@@ -165,6 +165,9 @@ export function SharedBankReview({
   const lock = useRef(false);
   const [activeView, setActiveView] = useState<string | null>(null);
   const [openGroups, setOpenGroups] = useState<Record<string, boolean>>({});
+  useEffect(() => {
+    if (step === 3) performance.mark("bank-review:commit");
+  });
   const context = useQuery({
     queryKey: ["bank-form", lead, "context", client],
     enabled: step > 0 && destinations.length > 0,
@@ -406,6 +409,7 @@ export function SharedBankReview({
   async function execute(chosen: Row[], action: "review" | "preview" | "cashmeDraft") {
     if (lock.current) return;
     lock.current = true;
+    if (action === "review") performance.clearMarks("bank-review:commit");
     const started = performance.now();
     setBusy(true);
     try {

@@ -18,10 +18,12 @@ SIZES = [(1920, 1080), (1440, 900), (1366, 768), (768, 1024), (390, 844)]
 
 def click(browser, label):
     locator = (By.XPATH, f"//button[normalize-space(.)='{label}']")
-    WebDriverWait(browser, 10).until(
+    element = WebDriverWait(browser, 10).until(
         lambda driver: next((el for el in driver.find_elements(*locator)
                              if el.is_displayed() and el.is_enabled()), False)
-    ).click()
+    )
+    browser.execute_script("arguments[0].scrollIntoView({block:'center'})", element)
+    element.click()
 
 
 def wait_text(browser, value):
@@ -64,7 +66,9 @@ def flow(browser, baseline, size, output):
         for group in ["Dados pessoais", "Garantia"]:
             details = browser.find_element(By.XPATH, f"//details[summary[contains(.,'{group}')]]")
             if not details.get_property("open"):
-                details.find_element(By.TAG_NAME, "summary").click()
+                summary = details.find_element(By.TAG_NAME, "summary")
+                browser.execute_script("arguments[0].scrollIntoView({block:'center'})", summary)
+                summary.send_keys(Keys.ENTER)
         cpf = browser.find_element(By.XPATH, "//label[span[contains(.,'CPF')]]//input")
         assert cpf.get_attribute("value") == "000.000.000-00"
         cpf.send_keys(Keys.CONTROL, "a", Keys.BACKSPACE)
@@ -82,7 +86,9 @@ def flow(browser, baseline, size, output):
         wait_text(browser, "Dados pessoais")
         details = browser.find_element(By.XPATH, "//details[summary[contains(.,'Garantia')]]")
         if not details.get_property("open"):
-            details.find_element(By.TAG_NAME, "summary").click()
+            summary = details.find_element(By.TAG_NAME, "summary")
+            browser.execute_script("arguments[0].scrollIntoView({block:'center'})", summary)
+            summary.send_keys(Keys.ENTER)
         assert browser.find_element(By.XPATH, "//label[span[contains(.,'Área construída')]]//input").get_attribute("value") == "125,50"
         wait_text(browser, "m²")
         capture(browser, output, "depois-dados-" + suffix)
@@ -110,6 +116,7 @@ def flow(browser, baseline, size, output):
     return {
         "viewport": size,
         "review_ms": review_ms,
+        "react_review_commits": browser.execute_script("return performance.getEntriesByName(\"bank-review:commit\").length"),
         "flow_ms": round((perf_counter() - started) * 1000),
         "requests": {action: requests.count(action) for action in sorted(set(requests))},
         "measures": browser.execute_script(
@@ -150,11 +157,15 @@ def main():
             reports = []
             for size in SIZES:
                 browser.set_window_size(*size)
+                browser.execute_cdp_cmd("Emulation.setDeviceMetricsOverride", {
+                    "width": size[0], "height": size[1], "mobile": False, "deviceScaleFactor": 1,
+                })
                 browser.get("about:blank")
                 browser.get(page + "#home")
                 reports.append(flow(browser, args.baseline, size, args.output))
+    label = "antes" if args.baseline else "depois"
+    print(f"Métricas sintéticas {label}: " + json.dumps(reports, ensure_ascii=False))
     if args.output:
-        label = "antes" if args.baseline else "depois"
         (args.output / f"metricas-{label}.json").write_text(json.dumps(reports, indent=2))
 
 
