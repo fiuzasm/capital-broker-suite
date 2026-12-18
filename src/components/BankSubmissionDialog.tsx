@@ -16,11 +16,13 @@ import { AlertTriangle, Send } from "lucide-react";
 export function BankSubmissionDialog({
   bank,
   product,
+  customer,
   disabled,
   onConfirm,
 }: {
   bank: string;
   product: string;
+  customer?: string;
   disabled: boolean;
   onConfirm: () => void;
 }) {
@@ -50,6 +52,11 @@ export function BankSubmissionDialog({
             vigente. Esta ação pode iniciar análise de crédito e gerar um registro bancário.
           </AlertDialogDescription>
         </AlertDialogHeader>
+        {customer && (
+          <p className="rounded-lg bg-muted p-3 text-sm">
+            <span className="font-medium">Titular:</span> {customer}
+          </p>
+        )}
         <label className="flex items-start gap-3 rounded-lg border p-3 text-sm">
           <input
             type="checkbox"

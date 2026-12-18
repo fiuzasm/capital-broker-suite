@@ -127,7 +127,11 @@ jobs:
           node node_modules/vite/bin/vite.js build
           find .output/public -name '*.css' -exec cat {} + > "$RUNNER_TEMP/bank-base.css"
           test -s "$RUNNER_TEMP/bank-base.css"
-          FCC_FIXTURE_CSS="$RUNNER_TEMP/bank-base.css" python "$RUNNER_TEMP/bank-head/tests/bank-browser.py" --baseline --output "$RUNNER_TEMP/bank-evidence"
+          if rg -q 'Etapas da integração' src/components/LeadBanking.tsx; then
+            FCC_FIXTURE_CSS="$RUNNER_TEMP/bank-base.css" python tests/bank-browser.py --output "$RUNNER_TEMP/bank-evidence/before"
+          else
+            FCC_FIXTURE_CSS="$RUNNER_TEMP/bank-base.css" python "$RUNNER_TEMP/bank-head/tests/bank-browser.py" --baseline --output "$RUNNER_TEMP/bank-evidence"
+          fi
 
       - name: Montar folha de contato para auditoria visual
         if: always()

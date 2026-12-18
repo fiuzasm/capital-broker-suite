@@ -914,6 +914,21 @@ export function SharedBankReview({
               const preview = r.progressData?.preview;
               const submission = r.progressData?.submission;
               const source = r.bank === "cashme" ? r.progressData?.draft : preview;
+              const sourceResult = source?.result;
+              const finalVerified =
+                r.bank === "cashme"
+                  ? sourceResult?.product === "ACQUISITION_SFI" &&
+                    typeof sourceResult.draft_id === "string"
+                  : r.bank === "galleria"
+                    ? sourceResult?.preview_mode === "official_portal" &&
+                      Array.isArray(sourceResult.portal_steps) &&
+                      sourceResult.portal_steps.includes("Revisão final")
+                    : Array.isArray(sourceResult?.portal_steps) &&
+                      sourceResult.portal_steps.includes(
+                        r.product === "AUTO_EQUITY"
+                          ? "/auto/lead/step-3"
+                          : "/home-financing/lead/step-final",
+                      );
               const canSubmit =
                 !busy &&
                 !r.error &&
@@ -922,6 +937,7 @@ export function SharedBankReview({
                 !!r.checked &&
                 !Object.keys(r.checked.review.pending).length &&
                 source?.status === "completed" &&
+                finalVerified &&
                 (r.bank === "cashme" || source.result?.revision === r.checked.review.revision);
               return (
                 <article key={r.bank} className="space-y-3 rounded-xl border bg-card p-4">
@@ -947,22 +963,21 @@ export function SharedBankReview({
                     />
                   )}
                   <div className="flex flex-wrap gap-2">
-                    {ready.includes(r) && (
-                      <Button
-                        type="button"
-                        variant="outline"
-                        disabled={busy}
-                        onClick={() => void execute([r], "preview")}
-                      >
-                        {r.bank === "galleria" && preview
-                          ? "Reexecutar prévia no portal Galleria"
-                          : preview?.status === "failed"
-                            ? "Tentar novamente"
-                            : "Executar prévia"}
-                      </Button>
-                    )}
+                    <Button
+                      type="button"
+                      variant="outline"
+                      disabled={busy || !ready.includes(r)}
+                      onClick={() => void execute([r], "preview")}
+                    >
+                      {r.bank === "galleria" && preview
+                        ? "Reexecutar prévia no portal Galleria"
+                        : preview?.status === "failed"
+                          ? "Tentar novamente"
+                          : "Executar prévia"}
+                    </Button>
                     <BankSubmissionDialog
                       bank={banks[r.bank]}
+                      customer={r.checked?.review.values.name ?? r.values.name ?? common.name}
                       product={r.product.replaceAll("_", " ")}
                       disabled={!canSubmit}
                       onConfirm={() => void submit(r)}
