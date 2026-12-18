@@ -53,7 +53,7 @@ function LiveView({
   queued: boolean;
 }) {
   const [open, setOpen] = useState(true);
-  const waiting = queued || phase === "starting" || phase === "authenticating";
+  const waiting = queued || phase === "starting";
   const image = useQuery({
     queryKey: ["bank-live", lead, bank, id],
     enabled: open && !waiting,
@@ -73,10 +73,9 @@ function LiveView({
       </Button>
       {open && (
         <div aria-live="off">
+          {phase === "authenticating" && <p role="status">Autenticando na CashMe…</p>}
           {queued ? (
             <p role="status">Na fila. O navegador abrirá quando chegar a vez desta execução.</p>
-          ) : phase === "authenticating" ? (
-            <p role="status">Autenticando na CashMe. A imagem fica oculta durante o login.</p>
           ) : phase === "starting" ? (
             <p role="status">Abrindo o navegador da automação…</p>
           ) : image.error ? (
