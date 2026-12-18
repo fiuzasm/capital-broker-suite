@@ -73,7 +73,13 @@ function LiveView({
       </Button>
       {open && (
         <div aria-live="off">
-          {phase === "authenticating" && <p role="status">Autenticando na CashMe…</p>}
+          {phase === "authenticating" && (
+            <p role="status">
+              {bank === "cashme"
+                ? "Autenticando na CashMe…"
+                : "Autenticando no portal " + banks[bank] + "…"}{" "}
+            </p>
+          )}
           {queued ? (
             <p role="status">Na fila. O navegador abrirá quando chegar a vez desta execução.</p>
           ) : phase === "starting" ? (
@@ -576,6 +582,12 @@ export function SharedBankReview({
                   </>
                 )}
               </div>
+            )}
+            {r.progressData?.preview?.result?.preview_mode === "official_portal" && (
+              <p>Portal oficial · https://parceiros.galleriabank.com.br/ · Submissão bloqueada</p>
+            )}
+            {r.progressData?.preview?.result?.preview_mode === "isolated_fixture" && (
+              <p>Histórico de simulação local</p>
             )}
             {r.progressData?.preview?.error && <p role="alert">{r.progressData.preview.error}</p>}
             {["queued", "running"].includes(r.progressData?.preview?.status ?? "") &&
