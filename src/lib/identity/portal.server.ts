@@ -268,7 +268,6 @@ async function linkLegacy(cfg: Config, form: URLSearchParams, sessionHash: strin
   if (!url || !key) return false;
   const email = field(form.get("email"), /^[^\s@]{1,190}@[^\s@]{1,63}$/);
   const password = field(form.get("password"), /^[\s\S]{1,256}$/);
-  const totp = form.get("totp");
   if (
     (await rpc("identity_portal_link_budget", { p_token: sessionHash, p_issuer: cfg.issuer })) !==
     true
@@ -287,13 +286,6 @@ async function linkLegacy(cfg: Config, form: URLSearchParams, sessionHash: strin
     const user = signed.data.user.id;
     const rule = await rpc("identity_portal_legacy_policy", { p_user: user });
     if (rule === "denied") return false;
-    if (rule === "aal2") {
-      const factors = await client.auth.mfa.listFactors();
-      const factor = factors.data?.totp.find((item) => item.status === "verified");
-      if (!factor || !totp || !/^\d{6}$/.test(totp)) return false;
-      const result = await client.auth.mfa.challengeAndVerify({ factorId: factor.id, code: totp });
-      if (result.error) return false;
-    }
     const checked = await client.auth.getClaims();
     if (checked.error || !checked.data || checked.data.claims.sub !== user) return false;
     if (!(await live(cfg, origin)).active) return false;

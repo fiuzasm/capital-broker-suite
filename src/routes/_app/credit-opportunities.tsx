@@ -70,7 +70,7 @@ async function operatorRequest<T>(action: string, body: unknown): Promise<T> {
   if (!res.ok) {
     const error =
       res.status === 403
-        ? "Acesso indisponível. Confira seu perfil e autenticação em duas etapas."
+        ? "Acesso indisponível. Confira as permissões do seu perfil."
         : res.status === 409
           ? "O estado mudou ou a transição está indisponível. Atualize a consulta."
           : "A fila de oportunidades está indisponível no momento.";

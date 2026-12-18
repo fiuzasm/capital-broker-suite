@@ -277,7 +277,7 @@ function operationCommands(data: Operations) {
   return commands;
 }
 
-export function PartnerOperations({ mfa }: { mfa: boolean }) {
+export function PartnerOperations() {
   const [search, setSearch] = useState("");
   const [typedSearch, setTypedSearch] = useState("");
   const [queue, setQueue] = useState("");
@@ -413,7 +413,6 @@ export function PartnerOperations({ mfa }: { mfa: boolean }) {
           <ActionForm
             key={item.id}
             label="Operar oportunidade"
-            mfa={mfa}
             commands={operationCommands(info)}
             onSubmit={async (action, data) => {
               if (action === "reconcile_legacy") {
@@ -457,7 +456,7 @@ export function PartnerOperations({ mfa }: { mfa: boolean }) {
                   </li>
                 ))}
               </ul>
-              {mfa && commission.entries?.some((entry) => entry.action === "payment") && (
+              {commission.entries?.some((entry) => entry.action === "payment") && (
                 <AttachReceipt commission={commission.id} />
               )}
             </details>
@@ -478,7 +477,6 @@ export function PartnerOperations({ mfa }: { mfa: boolean }) {
           </ul>
           <ActionForm
             label="Operações financeiras"
-            mfa={mfa}
             commands={financeCommands(finance)}
             onSubmit={async (action, data) => {
               if (action.endsWith("_rule")) {

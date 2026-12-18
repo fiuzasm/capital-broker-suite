@@ -450,55 +450,62 @@ test("Supabase local — autorização e fluxos existentes", { timeout: 160_000 
     success(await recovered.auth.signOut());
   });
 
-  await t.test("MFA real protege a alteração de papel e a trilha", async () => {
-    const enrolled = success(
-      await admin.auth.mfa.enroll({ factorType: "totp", friendlyName: "Fixture" }),
-    );
-    const phase = Date.now() % 30_000;
-    if (phase > 27_000) await wait(30_100 - phase);
-    success(
-      await admin.auth.mfa.challengeAndVerify({
-        factorId: enrolled.id,
-        code: totp(enrolled.totp.secret),
-      }),
-    );
-    const aal1 = await signedIn("admin");
-    assert.equal(success(await aal1.rpc("admin_can_manage_users")), false);
-    assert.ok(
-      (await aal1.rpc("admin_set_user_role", { _target_user_id: account(6), _role: "gerente" }))
-        .error,
-    );
-    await expectStatus(
-      await edge(aal1, "admin-users", { action: "set_role", user_id: account(6), role: "gerente" }),
-      403,
-    );
+  await t.test(
+    "Sessão administrativa normal permite gestão e mantém a trilha mesmo com fator cadastrado",
+    async () => {
+      const enrolled = success(
+        await admin.auth.mfa.enroll({ factorType: "totp", friendlyName: "Fixture" }),
+      );
+      const phase = Date.now() % 30_000;
+      if (phase > 27_000) await wait(30_100 - phase);
+      success(
+        await admin.auth.mfa.challengeAndVerify({
+          factorId: enrolled.id,
+          code: totp(enrolled.totp.secret),
+        }),
+      );
+      const aal1 = await signedIn("admin");
+      assert.equal(success(await aal1.rpc("admin_can_manage_users")), true);
+      assert.equal(success(await aal1.rpc("bank_integration_admin")), true);
+      assert.equal(success(await aal1.rpc("legacy_contract_admin")), true);
+      assert.equal(success(await manager.rpc("bank_integration_admin")), false);
+      assert.equal(success(await ownerA.rpc("admin_can_manage_users")), false);
+      await expectStatus(
+        await edge(ownerA, "admin-users", {
+          action: "set_role",
+          user_id: account(6),
+          role: "gerente",
+        }),
+        403,
+      );
 
-    assert.equal(success(await admin.rpc("admin_can_manage_users")), true);
-    await expectStatus(
-      await edge(admin, "admin-users", {
-        action: "set_role",
-        user_id: account(6),
-        role: "gerente",
-      }),
-      200,
-    );
-    assert.deepEqual(
-      success(await admin.from("user_roles").select("role").eq("user_id", account(6))),
-      [{ role: "gerente" }],
-    );
-    const audit = success(
-      await admin
-        .from("access_logs")
-        .select("user_id,event_type")
-        .eq("target_user_id", account(6))
-        .eq("event_type", "role_changed"),
-    );
-    assert.equal(audit.filter((row) => row.user_id === account(1)).length, 2);
-    assert.ok((await admin.rpc("admin_delete_user", { _target_user_id: account(1) })).error);
-    await expectStatus(
-      await edge(admin, "admin-users", { action: "delete_user", user_id: account(6) }),
-      200,
-    );
-    assert.equal(success(await pending.rpc("is_operational_user")), false);
-  });
+      assert.equal(success(await admin.rpc("admin_can_manage_users")), true);
+      await expectStatus(
+        await edge(aal1, "admin-users", {
+          action: "set_role",
+          user_id: account(6),
+          role: "gerente",
+        }),
+        200,
+      );
+      assert.deepEqual(
+        success(await admin.from("user_roles").select("role").eq("user_id", account(6))),
+        [{ role: "gerente" }],
+      );
+      const audit = success(
+        await admin
+          .from("access_logs")
+          .select("user_id,event_type")
+          .eq("target_user_id", account(6))
+          .eq("event_type", "role_changed"),
+      );
+      assert.equal(audit.filter((row) => row.user_id === account(1)).length, 2);
+      assert.ok((await admin.rpc("admin_delete_user", { _target_user_id: account(1) })).error);
+      await expectStatus(
+        await edge(admin, "admin-users", { action: "delete_user", user_id: account(6) }),
+        200,
+      );
+      assert.equal(success(await pending.rpc("is_operational_user")), false);
+    },
+  );
 });

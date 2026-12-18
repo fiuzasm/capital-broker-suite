@@ -72,7 +72,7 @@ export function LaunchStatus({ userId }: { userId: string }) {
       <h2 className="font-semibold">Controles comerciais da Capital</h2>
       {status.isPending && <p role="status">Consultando configuração…</p>}
       {status.isError && (
-        <p role="alert">A consulta exige sessão administrativa com MFA e serviço disponível.</p>
+        <p role="alert">A consulta exige sessão administrativa e serviço disponível.</p>
       )}
       {status.data && (
         <>

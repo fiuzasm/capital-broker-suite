@@ -15,9 +15,7 @@ import { destination } from "@/lib/bank-integration/shared-form";
 import { useState, type FormEvent } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { z } from "zod";
-import { AdminStepUp } from "@/components/AdminStepUp";
 import { Button } from "@/components/ui/button";
-import { supabase } from "@/integrations/supabase/client";
 import { bankCall } from "@/lib/bank-integration/browser";
 import {
   banks,
@@ -101,20 +99,12 @@ export function LeadBanking({
   openDocuments?: () => void;
 }) {
   const qc = useQueryClient();
-  const assurance = useQuery({
-    queryKey: ["bank-assurance"],
-    queryFn: async () =>
-      (await supabase.auth.mfa.getAuthenticatorAssuranceLevel()).data?.currentLevel,
-  });
-  const enabled = assurance.data === "aal2";
   const state = useQuery({
     queryKey: ["bank-lead", lead],
-    enabled,
     queryFn: ({ signal }) => bankCall<LeadState>({ action: "load", lead }, signal),
   });
   const catalog = useQuery({
     queryKey: ["bank-catalog"],
-    enabled,
     retry: false,
     queryFn: ({ signal }) => bankCall<Catalog[]>({ action: "catalog" }, signal),
   });
@@ -155,14 +145,13 @@ export function LeadBanking({
       });
     });
   }
-  if (assurance.isPending || (enabled && state.isPending))
+  if (state.isPending)
     return (
       <div aria-label="Carregando integração bancária" role="status" className="space-y-4">
         <Skeleton className="h-12 w-full" />
         <Skeleton className="h-48 w-full" />
       </div>
     );
-  if (!enabled) return <AdminStepUp onVerified={() => void assurance.refetch()} />;
   if (!state.data) return <p role="alert">{state.error?.message}</p>;
   const data = state.data;
   const operations = new Map(data.operations.map((op) => [op.institution, op]));

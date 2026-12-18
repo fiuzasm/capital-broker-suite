@@ -204,16 +204,6 @@ function PortalContent({ state }: { state: PortalView }) {
               maxLength={256}
             />
           </label>
-          <label className="block text-sm">
-            Código do autenticador, quando exigido
-            <input
-              className={input}
-              name="totp"
-              inputMode="numeric"
-              autoComplete="one-time-code"
-              pattern="[0-9]{6}"
-            />
-          </label>
           <button className={action}>Confirmar vínculo</button>
         </form>
         <a href={PORTAL} className="text-sm underline">

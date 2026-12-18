@@ -156,8 +156,7 @@ export async function financeOperation(req: Request) {
       return response({ error: "payload" }, 400);
     }
     const { data: identity, error: authError } = await client.auth.getClaims(token);
-    if (authError || identity?.claims.aal !== "aal2")
-      return response({ error: "authentication" }, 403);
+    if (authError || !identity?.claims.sub) return response({ error: "authentication" }, 403);
     const actor = identity.claims.sub;
     if (path === "/api/credit-operation/list") {
       const filters = z

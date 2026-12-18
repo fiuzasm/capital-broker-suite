@@ -162,7 +162,8 @@ def main():
         with webdriver.Chrome(options=opts, service=Service(driver) if driver else None) as browser:
             page = (Path(directory) / "index.html").as_uri()
             browser.get(page + "#mfa")
-            wait_text(browser, "Código do autenticador")
+            wait_text(browser, "Home Equity")
+            assert "Código do autenticador" not in browser.find_element(By.TAG_NAME, "body").text
             browser.get("about:blank")
             browser.get(page + "#auto")
             wait_text(browser, "Auto Equity")

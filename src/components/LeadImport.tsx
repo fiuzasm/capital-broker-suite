@@ -55,7 +55,7 @@ export function LeadImport() {
       setError(
         failure instanceof Error && failure.message !== "42501"
           ? failure.message
-          : "Importação disponível a operadores autorizados com MFA.",
+          : "Importação disponível a operadores autorizados.",
       );
     } finally {
       setBusy(false);

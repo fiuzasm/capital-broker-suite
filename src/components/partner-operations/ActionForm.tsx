@@ -36,12 +36,10 @@ const fieldValue = (field: Field, data: FormData) => {
 export function ActionForm({
   label,
   commands,
-  mfa,
   onSubmit,
 }: {
   label: string;
   commands: Record<string, Command>;
-  mfa: boolean;
   onSubmit: (action: string, payload: Record<string, unknown>) => Promise<unknown>;
 }) {
   const [action, setAction] = useState("");
@@ -51,7 +49,7 @@ export function ActionForm({
   const selected = commands[action];
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!selected || pending || (selected.sensitive && (!mfa || !approved))) return;
+    if (!selected || pending || (selected.sensitive && !approved)) return;
     const body = new FormData(event.currentTarget);
     setPending(true);
     setNotice(undefined);
@@ -126,23 +124,18 @@ export function ActionForm({
           ))}
         </div>
       )}
-      {selected?.sensitive &&
-        (mfa ? (
-          <Label className="flex items-center gap-2">
-            <input
-              type="checkbox"
-              checked={approved}
-              onChange={(event) => setApproved(event.target.checked)}
-            />
-            Confirmo a ação e a evidência informada
-          </Label>
-        ) : (
-          <p role="status" className="text-sm">
-            Confirme a autenticação multifator para executar esta ação.
-          </p>
-        ))}
+      {selected?.sensitive && (
+        <Label className="flex items-center gap-2">
+          <input
+            type="checkbox"
+            checked={approved}
+            onChange={(event) => setApproved(event.target.checked)}
+          />
+          Confirmo a ação e a evidência informada
+        </Label>
+      )}
       {selected && (
-        <Button type="submit" disabled={pending || (selected.sensitive && (!approved || !mfa))}>
+        <Button type="submit" disabled={pending || (selected.sensitive && !approved)}>
           {pending ? "Registrando…" : "Registrar"}
         </Button>
       )}

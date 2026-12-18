@@ -7,7 +7,6 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { Badge } from "@/components/ui/badge";
 import {
   Dialog,
   DialogContent,
@@ -19,20 +18,12 @@ import {
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { PageHeader } from "@/components/PageHeader";
 import { toast } from "sonner";
-import { ShieldCheck, Smartphone, Trash2, AlertTriangle, KeyRound, Check } from "lucide-react";
+import { Trash2, AlertTriangle } from "lucide-react";
 
 export const Route = createFileRoute("/_app/settings/account")({ component: AccountSettings });
 
-type Factor = { id: string; status: string; friendly_name?: string; factor_type: string };
-
 function AccountSettings() {
   const { user } = useAuth();
-  const [factors, setFactors] = useState<Factor[]>([]);
-  const [enrollOpen, setEnrollOpen] = useState(false);
-  const [qr, setQr] = useState<string | null>(null);
-  const [secret, setSecret] = useState<string | null>(null);
-  const [factorId, setFactorId] = useState<string | null>(null);
-  const [otp, setOtp] = useState("");
   const [busy, setBusy] = useState(false);
 
   // Exclusão
@@ -44,12 +35,6 @@ function AccountSettings() {
     status: string;
     requested_at: string;
   } | null>(null);
-
-  async function loadFactors() {
-    const { data } = await supabase.auth.mfa.listFactors();
-    const all = [...(data?.totp ?? [])] as Factor[];
-    setFactors(all);
-  }
 
   async function loadDeletion() {
     if (!user) return;
@@ -63,62 +48,8 @@ function AccountSettings() {
   }
 
   useEffect(() => {
-    loadFactors();
     loadDeletion();
   }, [user?.id]);
-
-  async function startEnroll() {
-    setBusy(true);
-    const { data, error } = await supabase.auth.mfa.enroll({
-      factorType: "totp",
-      friendlyName: "Authenticator",
-    });
-    setBusy(false);
-    if (error) {
-      toast.error("Falha ao iniciar 2FA", { description: error.message });
-      return;
-    }
-    setQr(data?.totp?.qr_code ?? null);
-    setSecret(data?.totp?.secret ?? null);
-    setFactorId(data?.id ?? null);
-    setEnrollOpen(true);
-  }
-
-  async function verifyEnroll() {
-    if (!factorId || !otp) return;
-    setBusy(true);
-    const challenge = await supabase.auth.mfa.challenge({ factorId });
-    if (challenge.error || !challenge.data) {
-      setBusy(false);
-      toast.error("Erro no desafio", { description: challenge.error?.message });
-      return;
-    }
-    const { error } = await supabase.auth.mfa.verify({
-      factorId,
-      challengeId: challenge.data.id,
-      code: otp,
-    });
-    setBusy(false);
-    if (error) {
-      toast.error("Código inválido", { description: error.message });
-      return;
-    }
-    toast.success("2FA ativado!");
-    setEnrollOpen(false);
-    setOtp("");
-    setQr(null);
-    setSecret(null);
-    setFactorId(null);
-    loadFactors();
-  }
-
-  async function unenroll(id: string) {
-    if (!confirm("Remover este fator de autenticação?")) return;
-    const { error } = await supabase.auth.mfa.unenroll({ factorId: id });
-    if (error) return toast.error("Falha ao remover", { description: error.message });
-    toast.success("Fator removido");
-    loadFactors();
-  }
 
   async function submitDeletion() {
     if (delConfirm !== "EXCLUIR") {
@@ -141,68 +72,9 @@ function AccountSettings() {
     loadDeletion();
   }
 
-  const verifiedTotp = factors.filter((f) => f.factor_type === "totp" && f.status === "verified");
-
   return (
     <div className="container max-w-3xl mx-auto p-6 space-y-6">
-      <PageHeader
-        title="Minha conta"
-        description="Segurança da conta, autenticação em duas etapas e dados pessoais (LGPD)."
-      />
-
-      {/* 2FA */}
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <ShieldCheck className="h-5 w-5 text-primary" /> Autenticação em duas etapas
-          </CardTitle>
-          <CardDescription>
-            Adicione uma camada extra de segurança usando um aplicativo autenticador (Google
-            Authenticator, 1Password, Authy).
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          {verifiedTotp.length === 0 ? (
-            <Alert>
-              <Smartphone className="h-4 w-4" />
-              <AlertTitle>Nenhum fator ativo</AlertTitle>
-              <AlertDescription>
-                Recomendamos ativar o 2FA, principalmente se você é admin ou gerente.
-              </AlertDescription>
-            </Alert>
-          ) : (
-            <div className="space-y-2">
-              {verifiedTotp.map((f) => (
-                <div
-                  key={f.id}
-                  className="flex items-center justify-between rounded-md border border-border p-3"
-                >
-                  <div className="flex items-center gap-3">
-                    <Check className="h-4 w-4 text-success-text" />
-                    <div>
-                      <div className="text-sm font-medium">
-                        {f.friendly_name ?? "Authenticator"}
-                      </div>
-                      <div className="text-xs text-muted-foreground">Ativo · TOTP</div>
-                    </div>
-                  </div>
-                  <Button variant="ghost" size="sm" onClick={() => unenroll(f.id)}>
-                    Remover
-                  </Button>
-                </div>
-              ))}
-            </div>
-          )}
-          <Button
-            onClick={startEnroll}
-            disabled={busy}
-            className="gradient-primary text-primary-foreground"
-          >
-            <KeyRound className="h-4 w-4 mr-2" />{" "}
-            {verifiedTotp.length === 0 ? "Ativar 2FA" : "Adicionar outro app"}
-          </Button>
-        </CardContent>
-      </Card>
+      <PageHeader title="Minha conta" description="Segurança da conta e dados pessoais (LGPD)." />
 
       {/* LGPD */}
       <Card className="border-destructive/30">
@@ -244,53 +116,6 @@ function AccountSettings() {
           </p>
         </CardContent>
       </Card>
-
-      {/* Enroll dialog */}
-      <Dialog open={enrollOpen} onOpenChange={setEnrollOpen}>
-        <DialogContent className="sm:max-w-md">
-          <DialogHeader>
-            <DialogTitle>Configurar 2FA</DialogTitle>
-            <DialogDescription>
-              Escaneie o QR Code com seu app autenticador e digite o código gerado.
-            </DialogDescription>
-          </DialogHeader>
-          {qr && (
-            <div className="flex flex-col items-center gap-3">
-              <img
-                src={qr}
-                alt="QR Code 2FA"
-                className="h-44 w-44 rounded-md border border-border p-2 bg-white"
-              />
-              {secret && (
-                <code className="text-[11px] font-mono bg-muted px-2 py-1 rounded">{secret}</code>
-              )}
-            </div>
-          )}
-          <div className="space-y-2">
-            <Label htmlFor="otp">Código de 6 dígitos</Label>
-            <Input
-              id="otp"
-              inputMode="numeric"
-              maxLength={6}
-              value={otp}
-              onChange={(e) => setOtp(e.target.value.replace(/\D/g, ""))}
-              placeholder="000000"
-            />
-          </div>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setEnrollOpen(false)}>
-              Cancelar
-            </Button>
-            <Button
-              onClick={verifyEnroll}
-              disabled={busy || otp.length !== 6}
-              className="gradient-primary text-primary-foreground"
-            >
-              Verificar e ativar
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
 
       {/* Deletion dialog */}
       <Dialog open={delOpen} onOpenChange={setDelOpen}>

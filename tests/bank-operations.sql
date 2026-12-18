@@ -53,7 +53,7 @@ BEGIN
 END $$;
 
 SET LOCAL ROLE authenticated;
-SELECT set_config('request.jwt.claims', '{"sub":"ad500000-0000-4000-8000-000000000099","aal":"aal2","role":"authenticated"}', true);
+SELECT set_config('request.jwt.claims', '{"sub":"ad500000-0000-4000-8000-000000000099","aal":"aal1","role":"authenticated"}', true);
 SELECT 1 / CASE WHEN NOT public.bank_integration_admin() THEN 1 ELSE 0 END;
 SELECT 1 / CASE WHEN NOT EXISTS (SELECT 1 FROM public.bank_operations) THEN 1 ELSE 0 END;
 SELECT 1 / CASE WHEN NOT has_function_privilege(

@@ -7,7 +7,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { AdminStepUp, useAdminAuthorization } from "@/components/AdminStepUp";
+import { useAdminAuthorization } from "@/hooks/useAdminAuthorization";
 import { PageHeader } from "@/components/PageHeader";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import {
@@ -149,7 +149,7 @@ function AccessLogsPage() {
   if (!authorization.data) {
     return (
       <div className="p-6">
-        <AdminStepUp onVerified={() => void authorization.refetch()} />
+        <p role="alert">Acesso administrativo indisponível.</p>
       </div>
     );
   }
