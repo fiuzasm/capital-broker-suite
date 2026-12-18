@@ -42,16 +42,21 @@ function LiveView({
   bank,
   id,
   fields,
+  phase,
+  queued,
 }: {
   lead: string;
   bank: Bank;
   id: string;
   fields: Field[];
+  phase?: unknown;
+  queued: boolean;
 }) {
   const [open, setOpen] = useState(true);
+  const waiting = queued || phase === "starting" || phase === "authenticating";
   const image = useQuery({
     queryKey: ["bank-live", lead, bank, id],
-    enabled: open,
+    enabled: open && !waiting,
     gcTime: 0,
     retry: false,
     refetchInterval: 1500,
@@ -68,8 +73,14 @@ function LiveView({
       </Button>
       {open && (
         <div aria-live="off">
-          {image.error ? (
-            <p role="status">Visualizador indisponível. Aguardando reconexão.</p>
+          {queued ? (
+            <p role="status">Na fila. O navegador abrirá quando chegar a vez desta execução.</p>
+          ) : phase === "authenticating" ? (
+            <p role="status">Autenticando na CashMe. A imagem fica oculta durante o login.</p>
+          ) : phase === "starting" ? (
+            <p role="status">Abrindo o navegador da automação…</p>
+          ) : image.error ? (
+            <p role="status">A execução continua. Reconectando à imagem do navegador…</p>
           ) : image.data ? (
             <>
               <img
@@ -559,6 +570,8 @@ export function SharedBankReview({
                         lead={lead}
                         bank={r.bank}
                         id={r.progressData.draft.job_id}
+                        queued={r.progressData.draft.status === "queued"}
+                        phase={r.progressData.draft.progress?.browser_phase}
                       />
                     )}
                   </>
@@ -574,6 +587,8 @@ export function SharedBankReview({
                   lead={lead}
                   bank={r.bank}
                   id={r.op.preview_id}
+                  queued={r.progressData?.preview?.status === "queued"}
+                  phase={r.progressData?.preview?.progress?.browser_phase}
                 />
               )}
             {r.progressData?.preview?.result && (
