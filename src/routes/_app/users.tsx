@@ -14,7 +14,7 @@ import {
 import { Shield, Trash2, Mail, Calendar, Check, X, Clock } from "lucide-react";
 import { toast } from "sonner";
 import { useAuth } from "@/hooks/useAuth";
-import { AdminStepUp, useAdminAuthorization } from "@/components/AdminStepUp";
+import { useAdminAuthorization } from "@/hooks/useAdminAuthorization";
 import { fmtDate } from "@/lib/format";
 
 export const Route = createFileRoute("/_app/users")({ component: UsersPage });
@@ -89,7 +89,7 @@ function UsersPage() {
   if (!authorization.data) {
     return (
       <PageContainer>
-        <AdminStepUp onVerified={() => void authorization.refetch()} />
+        <p role="alert">Acesso administrativo indisponível.</p>
       </PageContainer>
     );
   }

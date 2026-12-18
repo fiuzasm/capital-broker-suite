@@ -53,7 +53,7 @@ function PrivacyPage() {
 
           <section>
             <h2 className="text-lg font-semibold text-foreground">5. Segurança</h2>
-            <p>Aplicamos controles de acesso por função (RBAC), criptografia em trânsito (TLS), bucket privado para documentos, registro de auditoria e autenticação multifator opcional para todos os usuários.</p>
+            <p>Aplicamos controles de acesso por função (RBAC), criptografia em trânsito (TLS), bucket privado para documentos e registro de auditoria.</p>
           </section>
 
           <section>

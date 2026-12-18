@@ -130,6 +130,16 @@ const actions = z.discriminatedUnion("action", [
   z.object({ action: z.literal("preview"), ...reviewRequest, revision: engineId }),
   z
     .object({
+      action: z.literal("submitProposal"),
+      ...perBank,
+      revision: engineId,
+      source: z.string().uuid(),
+      confirmed: z.literal(true),
+      borrowerAuthorized: z.literal(true),
+    })
+    .strict(),
+  z
+    .object({
       action: z.literal("cashmeDraft"),
       ...reviewRequest,
       institution: z.literal("cashme"),
@@ -242,9 +252,16 @@ export async function bankOperator(request: Request) {
     const official = leadProduct(lead.operation_type, lead.products?.name);
     let permitted: string | null = null;
     if (
-      ["form", "prepare", "validate", "ltv", "preview", "cashmeDraft", "decision"].includes(
-        input.action,
-      ) &&
+      [
+        "form",
+        "prepare",
+        "validate",
+        "ltv",
+        "preview",
+        "cashmeDraft",
+        "decision",
+        "submitProposal",
+      ].includes(input.action) &&
       "institution" in input
     ) {
       const catalog = await engine("/financial-platforms", platforms);
@@ -518,6 +535,74 @@ export async function bankOperator(request: Request) {
           }),
         );
       }
+      case "submitProposal": {
+        const op = await operation(id, input.institution);
+        if (!op?.preparation_id || op.proposal_id || !client || op.product !== permitted)
+          throw new BankError(409, "A operação atual não permite submissão.");
+        const status = await engine(
+          "/proposals/submissions/" + client + "/" + input.institution + "/" + op.product,
+          z.object({ available: z.boolean(), job: job.nullable() }),
+        );
+        if (!status.available || status.job)
+          throw new BankError(
+            409,
+            "Envio indisponível ou já registrado. Consulte o acompanhamento.",
+          );
+        if (op.institution === "cashme") {
+          const saved = checked(
+            await db
+              .from("bank_operation_audit")
+              .select("details")
+              .eq("operation_id", op.id)
+              .eq("action", "cashme_draft")
+              .contains("details", {
+                job_id: input.source,
+                preparation_id: op.preparation_id,
+                revision: input.revision,
+              })
+              .limit(1),
+          );
+          if (!saved?.length) throw new BankError(409, "O rascunho não pertence à revisão atual.");
+        } else if (op.preview_id !== input.source) {
+          throw new BankError(409, "Confira a prévia atual antes de submeter.");
+        }
+        const authorization = {
+          lead_id: id,
+          operation_id: op.id,
+          institution: op.institution,
+          actor,
+          source: "admin",
+          details: {
+            preparation_id: op.preparation_id,
+            source_id: input.source,
+            revision: input.revision,
+            borrower_authorized: true,
+          },
+        };
+        checked(
+          await db
+            .from("bank_operation_audit")
+            .insert({ ...authorization, action: "submission_authorized" }),
+        );
+        const submitted = await engine("/proposals/submit", job, {
+          json: {
+            preparation_id: op.preparation_id,
+            source_id: input.source,
+            revision: input.revision,
+            operator_id: actor,
+            confirmed: true,
+            borrower_authorized: true,
+          },
+        });
+        checked(
+          await db.from("bank_operation_audit").insert({
+            ...authorization,
+            action: "submission",
+            details: { ...authorization.details, job_id: submitted.job_id },
+          }),
+        );
+        return bankResponse(submitted);
+      }
       case "frame": {
         const op = await operation(id, input.institution);
         if (!op || op.proposal_id) throw new BankError(404, "Prévia indisponível.");
@@ -527,7 +612,10 @@ export async function bankOperator(request: Request) {
             .select("id")
             .eq("operation_id", op.id)
             .eq("actor", actor)
-            .eq("action", op.preview_id === input.job ? "preview" : "cashme_draft")
+            .in(
+              "action",
+              op.preview_id === input.job ? ["preview"] : ["cashme_draft", "submission"],
+            )
             .contains("details", { job_id: input.job })
             .gte("created_at", new Date(Date.now() - 1800000).toISOString())
             .limit(1),
@@ -567,7 +655,18 @@ export async function bankOperator(request: Request) {
         const draft = draftId.success
           ? await engine("/proposals/cashme/drafts/" + draftId.data.job_id, job)
           : null;
-        return bankResponse({ prepared, preview, draft });
+        const submission =
+          op?.product && client
+            ? await engine(
+                "/proposals/submissions/" + client + "/" + input.institution + "/" + op.product,
+                z.object({ available: z.boolean(), job: job.nullable() }),
+              ).catch((failure) => {
+                // An older engine can still serve pre-existing previews.
+                if (failure instanceof BankError && failure.status === 404) return null;
+                throw failure;
+              })
+            : null;
+        return bankResponse({ prepared, preview, draft, submission });
       }
       case "ltv":
       case "validate":

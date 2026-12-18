@@ -118,6 +118,9 @@ def flow(browser, baseline, size, output):
         click(browser, "Acompanhar prévias")
         click(browser, "Executar prévias (3)")
         wait_text(browser, "Autenticando")
+        buttons = browser.find_elements(By.XPATH, "//button[normalize-space(.)='Submeter proposta']")
+        assert len(buttons) == 3 and all(not button.is_enabled() for button in buttons)
+        assert not browser.execute_script("return window.bankRequests.some(r=>r.action==='submitProposal')")
         click(browser, "Visualizar navegador ao vivo")
         wait_text(browser, "Fechar visualização")
         WebDriverWait(browser, 10).until(
@@ -159,7 +162,8 @@ def main():
         with webdriver.Chrome(options=opts, service=Service(driver) if driver else None) as browser:
             page = (Path(directory) / "index.html").as_uri()
             browser.get(page + "#mfa")
-            wait_text(browser, "Código do autenticador")
+            wait_text(browser, "Home Equity")
+            assert "Código do autenticador" not in browser.find_element(By.TAG_NAME, "body").text
             browser.get("about:blank")
             browser.get(page + "#auto")
             wait_text(browser, "Auto Equity")
@@ -216,6 +220,20 @@ def main():
                 wait_text(browser, "Rascunho CashMe · Em execução")
                 click(browser, "Visualizar navegador ao vivo")
                 wait_text(browser, "Autenticando na CashMe")
+                browser.get("about:blank")
+                browser.get(page + "#submission-ready")
+                wait_text(browser, "Financiamento imobiliário")
+                for _ in range(3):
+                    click(browser, "Continuar")
+                click(browser, "Revisar instituições")
+                wait_text(browser, "Revisão concluída.")
+                click(browser, "Acompanhar prévias")
+                def all_submission_controls_ready(driver):
+                    controls = driver.find_elements(By.XPATH, "//button[normalize-space(.)='Submeter proposta']")
+                    return len(controls) == 3 and all(control.is_enabled() for control in controls)
+                WebDriverWait(browser, 12).until(all_submission_controls_ready)
+                capture(browser, args.output, "submissao-disponivel")
+                assert not browser.execute_script("return window.bankRequests.some(r=>r.action==='submitProposal')")
             reports = []
             for size in SIZES:
                 browser.set_window_size(*size)

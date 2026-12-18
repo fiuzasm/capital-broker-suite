@@ -13,7 +13,6 @@ export type CommercialCapabilities = {
   funnel?: boolean;
   opportunities?: boolean;
   finance?: boolean;
-  mfa?: boolean;
 };
 
 export const Route = createFileRoute("/_app/parcerias")({ component: Partnerships });
@@ -60,11 +59,11 @@ function Partnerships() {
           <TabsTrigger value="dashboard">Indicadores</TabsTrigger>
         </TabsList>
         <TabsContent value="funnel">
-          <PartnerFunnel mfa={commercial.mfa === true} />
+          <PartnerFunnel />
         </TabsContent>
         {commercial.opportunities && (
           <TabsContent value="operations">
-            <PartnerOperations mfa={commercial.mfa === true} />
+            <PartnerOperations />
           </TabsContent>
         )}
         <TabsContent value="dashboard">

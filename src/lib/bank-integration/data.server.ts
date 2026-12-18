@@ -26,8 +26,6 @@ export async function requireAdmin(request: Request) {
   });
   const auth = await client.auth.getClaims(token);
   if (auth.error || !auth.data?.claims.sub) throw new BankError(401, "Sua sessão expirou.");
-  if (auth.data.claims.aal !== "aal2")
-    throw new BankError(403, "Confirme a autenticação multifator.");
   if (checked(await client.rpc("bank_integration_admin")) !== true)
     throw new BankError(403, "Acesso exclusivo de administradores ativos.");
   return auth.data.claims.sub;

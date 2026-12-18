@@ -201,7 +201,7 @@ function actions(row: FunnelRow, operators: Choice[]) {
   return result;
 }
 
-export function PartnerFunnel({ mfa }: { mfa: boolean }) {
+export function PartnerFunnel() {
   const [typedSearch, setTypedSearch] = useState("");
   const [search, setSearch] = useState("");
   const [stage, setStage] = useState("");
@@ -382,7 +382,6 @@ export function PartnerFunnel({ mfa }: { mfa: boolean }) {
               lead,
               operators.map((item) => ({ value: item.id, label: item.name })),
             )}
-            mfa={mfa}
             onSubmit={async (action, data) => {
               await partnerRpc("partner_funnel_action", {
                 p_lead: lead.id,

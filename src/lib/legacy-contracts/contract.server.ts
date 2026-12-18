@@ -59,8 +59,8 @@ async function authorize(request: Request) {
     global: { headers: { Authorization: `Bearer ${token}` } },
     auth: { persistSession: false, autoRefreshToken: false },
   });
-  const { data } = await client.auth.getClaims(token);
-  if (data?.claims.aal !== "aal2") return null;
+  const { data, error } = await client.auth.getClaims(token);
+  if (error || !data?.claims.sub) return null;
   const { data: allowed } = await client.rpc("legacy_contract_admin");
   return allowed === true ? { client, actor: data.claims.sub } : null;
 }
@@ -139,8 +139,7 @@ export async function legacyContracts(request: Request) {
   }
   try {
     const auth = await authorize(request);
-    if (!auth)
-      return failure("Confirme a autenticação multifator com uma conta administradora.", 403);
+    if (!auth) return failure("Acesso exclusivo de administradores ativos.", 403);
     const { client, actor } = auth;
     const record = (action: string, data: object) =>
       financeRpc("legacy_contract_record", {

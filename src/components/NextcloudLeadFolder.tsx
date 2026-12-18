@@ -1,10 +1,8 @@
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Cloud, FolderSearch } from "lucide-react";
-import { AdminStepUp } from "./AdminStepUp";
 import { Button } from "./ui/button";
 import { Input } from "./ui/input";
-import { supabase } from "@/integrations/supabase/client";
 import { bankCall } from "@/lib/bank-integration/browser";
 import { fieldPayload, inputDraft } from "@/lib/bank-integration/field-format";
 
@@ -12,15 +10,8 @@ type Folder = { id: string; name: string; path: string };
 
 export function NextcloudLeadFolder({ lead }: { lead: string }) {
   const qc = useQueryClient();
-  const [confirming, setConfirming] = useState(false);
-  const assurance = useQuery({
-    queryKey: ["bank-assurance"],
-    queryFn: async () =>
-      (await supabase.auth.mfa.getAuthenticatorAssuranceLevel()).data?.currentLevel,
-  });
   const state = useQuery({
     queryKey: ["bank-lead", lead],
-    enabled: assurance.data === "aal2",
     queryFn: ({ signal }) =>
       bankCall<{ client: string | null; requiresCpf: boolean }>({ action: "load", lead }, signal),
   });
@@ -81,16 +72,7 @@ export function NextcloudLeadFolder({ lead }: { lead: string }) {
           </p>
         </div>
       </div>
-      {assurance.isPending || state.isFetching ? <p role="status">Consultando vínculo…</p> : null}
-      {assurance.data !== "aal2" &&
-        !assurance.isPending &&
-        (confirming ? (
-          <AdminStepUp onVerified={() => void assurance.refetch()} />
-        ) : (
-          <Button type="button" variant="outline" onClick={() => setConfirming(true)}>
-            Confirmar acesso administrativo
-          </Button>
-        ))}
+      {state.isFetching ? <p role="status">Consultando vínculo…</p> : null}
       {state.error && (
         <p role="alert" className="text-destructive">
           {state.error.message}

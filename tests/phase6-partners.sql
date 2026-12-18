@@ -55,17 +55,17 @@ begin
   lead := (receipt#>>'{receipt,commercial_lead_id}')::uuid;
   if lead is null or exists(select from capital_private.commercial_partners) then raise exception 'automatic approval'; end if;
 
-  perform set_config('request.jwt.claims',jsonb_build_object('sub',admin,'aal','aal1')::text,true);
+  perform set_config('request.jwt.claims',jsonb_build_object('sub','11111111-0000-4000-8000-000000000003','aal','aal1')::text,true);
   begin
     perform public.commercial_launch_status();
-    raise exception 'launch status exposed without MFA';
+    raise exception 'launch status exposed to broker';
   exception when insufficient_privilege then null; end;
   begin
     perform public.partner_funnel_action(lead,1,'assign',jsonb_build_object('note','Distribuição de teste','responsible',admin));
-    raise exception 'MFA was bypassed';
+    raise exception 'broker was allowed to assign';
   exception when insufficient_privilege then null; end;
 
-  perform set_config('request.jwt.claims',jsonb_build_object('sub',admin,'aal','aal2')::text,true);
+  perform set_config('request.jwt.claims',jsonb_build_object('sub',admin,'aal','aal1')::text,true);
   if public.commercial_launch_status()->'features'->>'funnel' is distinct from 'true'
     or (public.partner_funnel_read(null,'unapproached',null,0,lead)->>'total')::int<>1
   then raise exception 'commercial status or first-approach queue inconsistent'; end if;
@@ -93,7 +93,7 @@ begin
     perform public.partner_funnel_action(lead,9,'approve',v_entry);
     raise exception 'self approval was allowed';
   exception when insufficient_privilege then null; end;
-  perform set_config('request.jwt.claims',jsonb_build_object('sub',manager,'aal','aal2')::text,true);
+  perform set_config('request.jwt.claims',jsonb_build_object('sub',manager,'aal','aal1')::text,true);
   partner := public.partner_funnel_action(lead,9,'approve',v_entry);
   perform public.partner_funnel_action(lead,10,'access',jsonb_build_object(
     'note','Acesso sintético','subject',subject,'refer',true,'read',true,'statement',true));
@@ -150,7 +150,7 @@ begin
       'rule_id',rule,'evidence','Reconhecimento sintético','evidence_key',gen_random_uuid()));
     raise exception 'draft was applied';
   exception when insufficient_privilege then null; end;
-  perform set_config('request.jwt.claims',jsonb_build_object('sub',admin,'aal','aal2')::text,true);
+  perform set_config('request.jwt.claims',jsonb_build_object('sub',admin,'aal','aal1')::text,true);
   perform public.partner_rule_action('approve',rule,'{"evidence":"Aprovação financeira de teste"}');
   v_entry := jsonb_build_object('rule_id',rule,'evidence','Reconhecimento sintético','evidence_key',gen_random_uuid());
   commission := public.partner_commission_action(opportunity,beneficiary,'recognize',v_entry);
@@ -177,18 +177,18 @@ begin
     perform public.partner_commission_action(opportunity,beneficiary,'payment',payment);
     raise exception 'payment self approval';
   exception when invalid_parameter_value then null; end;
-  perform set_config('request.jwt.claims',jsonb_build_object('sub',manager,'aal','aal2')::text,true);
+  perform set_config('request.jwt.claims',jsonb_build_object('sub',manager,'aal','aal1')::text,true);
   perform public.partner_commission_action(opportunity,beneficiary,'payment',payment);
   perform public.partner_commission_action(opportunity,beneficiary,'payment',payment);
   if (select count(*) from capital_private.partner_commission_entries where commission_id=commission and action='payment')<>1
     then raise exception 'duplicate payment'; end if;
 
-  perform set_config('request.jwt.claims',jsonb_build_object('sub',manager,'aal','aal1')::text,true);
+  perform set_config('request.jwt.claims',jsonb_build_object('sub','11111111-0000-4000-8000-000000000003','aal','aal1')::text,true);
   begin
     perform public.partner_payment_receipt_attach(commission,'255044462d312e370a');
-    raise exception 'receipt attached without MFA';
+    raise exception 'receipt attached by broker without financial permission';
   exception when insufficient_privilege then null; end;
-  perform set_config('request.jwt.claims',jsonb_build_object('sub',manager,'aal','aal2')::text,true);
+  perform set_config('request.jwt.claims',jsonb_build_object('sub',manager,'aal','aal1')::text,true);
   if public.partner_payment_receipt_attach(commission,'255044462d312e370a') is not true or
      public.partner_payment_receipt_attach(commission,'255044462d312e370a') is not false
     then raise exception 'receipt replay'; end if;
@@ -273,17 +273,12 @@ alter table public.document_versions enable trigger check_document_version_path;
 do $$
 declare v_lead uuid := '33333333-0000-4000-8000-000000000001';
 begin
-  perform set_config('request.jwt.claims','{"sub":"11111111-0000-4000-8000-000000000004","aal":"aal2"}',true);
+  perform set_config('request.jwt.claims','{"sub":"11111111-0000-4000-8000-000000000004","aal":"aal1"}',true);
   begin
     perform public.archive_legacy_lead_document(v_lead,'Histórico sintético');
     raise exception 'other team archived a document';
   exception when insufficient_privilege then null; end;
   perform set_config('request.jwt.claims','{"sub":"11111111-0000-4000-8000-000000000003","aal":"aal1"}',true);
-  begin
-    perform public.archive_legacy_lead_document(v_lead,'Histórico sintético');
-    raise exception 'document archived without MFA';
-  exception when insufficient_privilege then null; end;
-  perform set_config('request.jwt.claims','{"sub":"11111111-0000-4000-8000-000000000003","aal":"aal2"}',true);
   if public.archive_legacy_lead_document(v_lead,'Histórico sintético')<>1 or
      public.archive_legacy_lead_document(v_lead,'Histórico sintético')<>0 then
     raise exception 'document archive replay';
@@ -305,12 +300,12 @@ begin
   if has_function_privilege('anon','public.legacy_lead_import(jsonb,boolean)','EXECUTE') then
     raise exception 'anonymous spreadsheet import allowed';
   end if;
-  perform set_config('request.jwt.claims','{"sub":"11111111-0000-4000-8000-000000000001","aal":"aal1"}',true);
+  perform set_config('request.jwt.claims','{"sub":"11111111-0000-4000-8000-000000000006","aal":"aal1"}',true);
   begin
     perform public.legacy_lead_import(sample,false);
-    raise exception 'spreadsheet import allowed without MFA';
+    raise exception 'pending user allowed to import';
   exception when insufficient_privilege then null; end;
-  perform set_config('request.jwt.claims','{"sub":"11111111-0000-4000-8000-000000000001","aal":"aal2"}',true);
+  perform set_config('request.jwt.claims','{"sub":"11111111-0000-4000-8000-000000000001","aal":"aal1"}',true);
   select count(*) into count_before from public.leads;
   result := public.legacy_lead_import(sample,false);
   if result#>'{rows,0,errors}'<>'[]'::jsonb or result#>>'{rows,1,errors,0}'<>'duplicado'

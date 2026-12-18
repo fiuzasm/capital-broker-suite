@@ -1,4 +1,3 @@
-import { AdminStepUp } from "@/components/AdminStepUp";
 import * as reactExports from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Navigate } from "@tanstack/react-router";
@@ -100,7 +99,7 @@ function ContractsPage() {
           Authorization: `Bearer ${authData.session?.access_token}`,
         },
       });
-      if (!response.ok) throw new Error(response.status === 403 ? "mfa" : "storage");
+      if (!response.ok) throw new Error(response.status === 403 ? "forbidden" : "storage");
       return response.json();
     },
   });
@@ -156,8 +155,8 @@ function ContractsPage() {
           title="Contratos"
           description="Modelos e documentos da Ferreira Costa Capital."
         />
-        {loadError.message === "mfa" ? (
-          <AdminStepUp onVerified={() => qc.invalidateQueries({ queryKey: ["contracts-admin"] })} />
+        {loadError.message === "forbidden" ? (
+          <p role="alert">Acesso administrativo indisponível.</p>
         ) : (
           <p role="alert">Não foi possível carregar os contratos.</p>
         )}

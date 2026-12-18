@@ -1,7 +1,6 @@
 import { useState, type FormEvent } from "react";
 import { useQuery } from "@tanstack/react-query";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { AdminStepUp } from "@/components/AdminStepUp";
 import { PageContainer, PageHeader } from "@/components/PageHeader";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -62,7 +61,7 @@ export function ClientAccessAdmin() {
       ) : permission.isError ? (
         <p role="alert">Não foi possível confirmar as permissões.</p>
       ) : !permission.data ? (
-        <AdminStepUp onVerified={() => void permission.refetch()} />
+        <p role="alert">Acesso administrativo indisponível.</p>
       ) : (
         <form method="post" onSubmit={(event) => void manage(event)} className="max-w-lg space-y-4">
           <Label className="grid gap-2">

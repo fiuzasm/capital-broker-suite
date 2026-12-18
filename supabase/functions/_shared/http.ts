@@ -96,8 +96,7 @@ export function serviceClient() {
 
 export function checkDatabaseError(error: { code: string } | null) {
   if (!error) return;
-  if (error.code === "42501")
-    throw new HttpError(403, "Permissão ou verificação em duas etapas insuficiente");
+  if (error.code === "42501") throw new HttpError(403, "Permissão administrativa insuficiente");
   if (error.code === "22023") throw new HttpError(400, "Operação indisponível para este usuário");
   if (error.code === "P0002") throw new HttpError(404, "Registro indisponível");
   throw new HttpError(500, "Não foi possível concluir a operação");

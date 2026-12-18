@@ -1,4 +1,3 @@
-import { AdminStepUp } from "@/components/AdminStepUp";
 import { Button } from "@/components/ui/button";
 import { bankCall } from "@/lib/bank-integration/browser";
 import { banks, type Bank, type BankOperation } from "@/lib/bank-integration/contract";
@@ -50,15 +49,9 @@ function FunnelPage() {
   const canEdit = role === "admin" || role === "gerente";
   const [view, setView] = useState<"leads" | "banks">("leads");
   const showBanks = role === "admin" && view === "banks";
-  const assurance = useQuery({
-    queryKey: ["bank-assurance"],
-    enabled: showBanks,
-    queryFn: async () =>
-      (await supabase.auth.mfa.getAuthenticatorAssuranceLevel()).data?.currentLevel,
-  });
   const board = useQuery({
     queryKey: ["bank-board"],
-    enabled: showBanks && assurance.data === "aal2",
+    enabled: showBanks,
     queryFn: ({ signal }) => bankCall<BankBoard>({ action: "board" }, signal),
     refetchInterval: 15000,
   });
@@ -175,9 +168,7 @@ function FunnelPage() {
       />
 
       {showBanks && board.data && <BankRules rules={board.data.rules} />}
-      {showBanks && !assurance.isPending && assurance.data !== "aal2" ? (
-        <AdminStepUp onVerified={() => void assurance.refetch()} />
-      ) : (showBanks ? board : funnel).isError || (showBanks ? board : funnel).isPending ? (
+      {(showBanks ? board : funnel).isError || (showBanks ? board : funnel).isPending ? (
         <QueryFeedback
           error={(showBanks ? board : funnel).error}
           onRetry={() => void (showBanks ? board : funnel).refetch()}

@@ -7,7 +7,6 @@ import { assertQuery } from "@/lib/query-failure";
 import { QueryFeedback } from "@/components/QueryFeedback";
 import { readAllRows } from "@/lib/read-all-rows";
 import { LeadOperationDetails } from "@/components/LeadOperationDetails";
-import { AdminStepUp } from "@/components/AdminStepUp";
 import { partnerRpc } from "@/lib/partner-operations/operator";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -161,7 +160,6 @@ function LeadDetail() {
   const replaceInputRef = useRef<HTMLInputElement>(null);
   const [uploading, setUploading] = useState(false);
   const [tab, setTab] = useState("overview");
-  const [needsArchiveMfa, setNeedsArchiveMfa] = useState(false);
   const [replacingDocName, setReplacingDocName] = useState<string | null>(null);
   const [expanded, setExpanded] = useState<Set<string>>(new Set());
   const [generatingDefense, setGeneratingDefense] = useState(false);
@@ -462,8 +460,11 @@ function LeadDetail() {
         toast.success("Documento arquivado");
         await qc.invalidateQueries({ queryKey: ["lead-doc-versions", id] });
       } catch (error) {
-        if (error instanceof Error && error.message === "42501") setNeedsArchiveMfa(true);
-        else toast.error("Não foi possível arquivar o documento.");
+        toast.error(
+          error instanceof Error && error.message === "42501"
+            ? "Seu perfil não tem permissão para arquivar este documento."
+            : "Não foi possível arquivar o documento.",
+        );
       }
       return;
     }
@@ -770,17 +771,6 @@ function LeadDetail() {
         {/* === CHECKLIST + DOCUMENTOS === */}
         <TabsContent value="checklist" className="space-y-4">
           {role === "admin" && <NextcloudLeadFolder lead={id} />}
-          {needsArchiveMfa && (
-            <div className="space-y-2">
-              <p role="status">Confirme a autenticação multifator para arquivar o documento.</p>
-              <AdminStepUp
-                onVerified={() => {
-                  setNeedsArchiveMfa(false);
-                  toast.success("Autenticação confirmada. Selecione o documento para arquivar.");
-                }}
-              />
-            </div>
-          )}
           <Card className="p-5 border-border/60 shadow-card">
             <div className="flex items-center justify-between mb-4 gap-2 flex-wrap">
               <h3 className="font-semibold">

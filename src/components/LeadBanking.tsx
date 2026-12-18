@@ -15,9 +15,7 @@ import { destination } from "@/lib/bank-integration/shared-form";
 import { useState, type FormEvent } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { z } from "zod";
-import { AdminStepUp } from "@/components/AdminStepUp";
 import { Button } from "@/components/ui/button";
-import { supabase } from "@/integrations/supabase/client";
 import { bankCall } from "@/lib/bank-integration/browser";
 import {
   banks,
@@ -51,6 +49,7 @@ export type BankForm = z.infer<typeof form> & {
 export type Progress = {
   prepared: z.infer<typeof job> | null;
   draft?: z.infer<typeof job> | null;
+  submission?: { available: boolean; job: z.infer<typeof job> | null } | null;
   preview: z.infer<typeof job> | null;
 };
 const products: Record<string, string> = {
@@ -67,6 +66,8 @@ const auditLabels: Record<string, string> = {
   stage: "Etapa comercial atualizada",
   mode: "Modo do card atualizado",
   preview: "Prévia solicitada",
+  submission_authorized: "Envio real autorizado",
+  submission: "Envio real solicitado",
   cashme_draft: "Rascunho CashMe solicitado",
   cashme_draft_authorized: "Gravação de rascunho CashMe autorizada",
   prepare: "Preparação iniciada",
@@ -98,20 +99,12 @@ export function LeadBanking({
   openDocuments?: () => void;
 }) {
   const qc = useQueryClient();
-  const assurance = useQuery({
-    queryKey: ["bank-assurance"],
-    queryFn: async () =>
-      (await supabase.auth.mfa.getAuthenticatorAssuranceLevel()).data?.currentLevel,
-  });
-  const enabled = assurance.data === "aal2";
   const state = useQuery({
     queryKey: ["bank-lead", lead],
-    enabled,
     queryFn: ({ signal }) => bankCall<LeadState>({ action: "load", lead }, signal),
   });
   const catalog = useQuery({
     queryKey: ["bank-catalog"],
-    enabled,
     retry: false,
     queryFn: ({ signal }) => bankCall<Catalog[]>({ action: "catalog" }, signal),
   });
@@ -152,14 +145,13 @@ export function LeadBanking({
       });
     });
   }
-  if (assurance.isPending || (enabled && state.isPending))
+  if (state.isPending)
     return (
       <div aria-label="Carregando integração bancária" role="status" className="space-y-4">
         <Skeleton className="h-12 w-full" />
         <Skeleton className="h-48 w-full" />
       </div>
     );
-  if (!enabled) return <AdminStepUp onVerified={() => void assurance.refetch()} />;
   if (!state.data) return <p role="alert">{state.error?.message}</p>;
   const data = state.data;
   const operations = new Map(data.operations.map((op) => [op.institution, op]));
@@ -401,7 +393,9 @@ export function LeadBanking({
             {step === 3 ? "Acompanhar prévias" : "Continuar"} <ArrowRight aria-hidden="true" />
           </Button>
         ) : (
-          <span className="text-xs text-muted-foreground">Envio bancário bloqueado</span>
+          <span className="text-xs text-muted-foreground">
+            Envio real exige confirmação administrativa
+          </span>
         )}
       </footer>
       <details className="rounded-xl border bg-card p-4">
