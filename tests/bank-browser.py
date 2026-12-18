@@ -41,6 +41,13 @@ def select_banks(browser):
 
 def capture(browser, output, name):
     browser.execute_script("window.scrollTo(0, 0)")
+    browser.execute_async_script("""
+        const done = arguments[0];
+        const finite = document.getAnimations().filter(
+          (animation) => Number.isFinite(animation.effect?.getComputedTiming().endTime)
+        );
+        Promise.allSettled(finite.map((animation) => animation.finished)).then(done);
+    """)
     assert browser.execute_script(
         "return document.documentElement.scrollWidth <= window.innerWidth + 1"
     ), f"Overflow horizontal em {name}"
@@ -96,10 +103,14 @@ def flow(browser, baseline, size, output):
         click(browser, "Continuar")
     elapsed_start = perf_counter()
     click(browser, "Revisar instituições")
+    WebDriverWait(browser, 12).until(
+        lambda driver: sum("Pronto para prévia" in card.text
+                           for card in driver.find_elements(By.TAG_NAME, "article")) == 3
+    )
+    review_ms = round((perf_counter() - elapsed_start) * 1000)
     if not baseline:
         click(browser, "Acompanhar prévias")
     wait_text(browser, "Executar prévias (3)")
-    review_ms = round((perf_counter() - elapsed_start) * 1000)
     requests = browser.execute_script("return window.bankRequests.map(({action})=>action)")
     if not baseline:
         click(browser, "Voltar")
@@ -154,6 +165,57 @@ def main():
             wait_text(browser, "Auto Equity")
             boxes = browser.find_elements(By.CSS_SELECTOR, "fieldset input[type=checkbox]")
             assert [box.is_enabled() for box in boxes] == [True, False, False]
+            if not args.baseline:
+                browser.get("about:blank")
+                browser.get(page + "#documents-select")
+                wait_text(browser, "Associe a pasta")
+                click(browser, "Pesquisar")
+                wait_text(browser, "Pastas encontradas")
+                browser.find_element(By.CSS_SELECTOR, "input[type=radio]").click()
+                click(browser, "Confirmar associação")
+                wait_text(browser, "Pasta vinculada a este lead")
+                browser.get("about:blank")
+                browser.get(page + "#documents-create")
+                wait_text(browser, "Associe a pasta")
+                click(browser, "Localizar pelo CPF ou criar pasta")
+                wait_text(browser, "Pasta existente vinculada pelo CPF.")
+                browser.get("about:blank")
+                browser.get(page + "#documents-existing")
+                wait_text(browser, "Pasta vinculada a este lead")
+                assert not browser.find_elements(By.XPATH, "//button[contains(.,'criar pasta')]")
+                browser.get("about:blank")
+                browser.get(page + "#documents-offline")
+                wait_text(browser, "Associe a pasta")
+                click(browser, "Pesquisar")
+                wait_text(browser, "Nextcloud indisponível.")
+                browser.get("about:blank")
+                browser.get(page + "#outcomes")
+                wait_text(browser, "Home Equity")
+                click(browser, "Continuar")
+                click(browser, "Continuar")
+                click(browser, "Continuar")
+                click(browser, "Acompanhar prévias")
+                wait_text(browser, "Prévia parcial")
+                wait_text(browser, "Ação humana necessária")
+                wait_text(browser, "Prévia concluída")
+                browser.get("about:blank")
+                browser.get(page + "#sfi")
+                wait_text(browser, "Financiamento imobiliário")
+                cashme = browser.find_element(By.XPATH, "//fieldset[legend='Instituições']//label[contains(.,'CashMe')]/input")
+                cashme.click()
+                for _ in range(3):
+                    click(browser, "Continuar")
+                click(browser, "Revisar instituições")
+                wait_text(browser, "Pronto para prévia")
+                click(browser, "Acompanhar prévias")
+                click(browser, "Criar rascunho na CashMe")
+                browser.switch_to.alert.dismiss()
+                assert "Rascunho CashMe ·" not in browser.find_element(By.TAG_NAME, "body").text
+                click(browser, "Criar rascunho na CashMe")
+                browser.switch_to.alert.accept()
+                wait_text(browser, "Rascunho CashMe · Em execução")
+                click(browser, "Visualizar navegador ao vivo")
+                wait_text(browser, "Autenticando na CashMe")
             reports = []
             for size in SIZES:
                 browser.set_window_size(*size)

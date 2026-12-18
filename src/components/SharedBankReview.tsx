@@ -20,7 +20,6 @@ import {
   type Field,
   type Values,
 } from "@/lib/bank-integration/shared-form";
-import { fmtBRL } from "@/lib/format";
 import type { BankForm, Progress } from "./LeadBanking";
 import type { z } from "zod";
 
@@ -39,6 +38,7 @@ type Props = {
   operations: BankOperation[];
   destinations: Target[];
   step: number;
+  onEdit: () => void;
 };
 const progressLabels: Record<string, string> = {
   queued: "Na fila",
@@ -152,6 +152,7 @@ export function SharedBankReview({
   draft,
   official,
   step,
+  onEdit,
 }: Props) {
   const qc = useQueryClient();
   const [edits, setEdits] = useState<Values>(draft?.edits ?? {});
@@ -173,7 +174,11 @@ export function SharedBankReview({
     enabled: step > 0 && destinations.length > 0,
     staleTime: 60_000,
     queryFn: ({ signal }) =>
-      bankCall<Pick<BankForm, "defaults" | "documents">>(
+      bankCall<
+        Pick<BankForm, "defaults" | "documents"> & {
+          folder?: { status: string; path: string[] } | null;
+        }
+      >(
         {
           action: "formContext",
           lead,
@@ -549,7 +554,9 @@ export function SharedBankReview({
                 <summary className="flex cursor-pointer list-none items-center gap-3 rounded-xl p-4 transition-colors hover:bg-muted motion-reduce:transition-none [&::-webkit-details-marker]:hidden">
                   <span className="flex-1 font-medium">{group}</span>
                   <span className="text-xs text-muted-foreground">
-                    {pending ? pending + " pendentes" : fields.length + " campos"}
+                    {pending
+                      ? pending + (pending === 1 ? " pendente" : " pendentes")
+                      : fields.length + (fields.length === 1 ? " campo" : " campos")}
                   </span>
                   <ChevronDown
                     className="size-4 transition-transform duration-200 group-open:rotate-180 motion-reduce:transition-none"
@@ -641,6 +648,13 @@ export function SharedBankReview({
                 ? "Consultando o inventário…"
                 : documents.size + " arquivos disponíveis no inventário"}
           </p>
+          {context.data?.folder && (
+            <p className="text-sm text-muted-foreground">
+              {context.data.folder.status === "confirmed"
+                ? (context.data.folder.path.at(-1) ?? "Pasta confirmada")
+                : "Pasta aguardando confirmação no Nextcloud"}
+            </p>
+          )}
           {[...documents].map(([id, name]) => (
             <label key={id} className="flex items-start gap-2 break-all text-sm">
               <input
@@ -693,6 +707,11 @@ export function SharedBankReview({
             )}
             {busy ? "Consultando instituições…" : "Revisar instituições"}
           </Button>
+          {fieldsPending.length > 0 && (
+            <Button type="button" variant="outline" onClick={onEdit}>
+              Corrigir dados
+            </Button>
+          )}
           <p className="text-sm text-muted-foreground" role="status">
             {!client
               ? "Vincule a pasta na ficha do lead."
@@ -703,7 +722,7 @@ export function SharedBankReview({
         </div>
       )}
       {step === 3 && (
-        <div className="grid items-start gap-3 lg:grid-cols-2">
+        <div className="grid items-start gap-3 lg:grid-cols-2 xl:grid-cols-3">
           {rows.map((r) => (
             <article key={r.bank} className="space-y-3 rounded-xl border bg-card p-4">
               <div className="flex items-center justify-between gap-2 border-b pb-3">
@@ -739,15 +758,23 @@ export function SharedBankReview({
                   {r.schema.portal_limit} O CRM não cria rascunho bancário para esta modalidade.
                 </p>
               )}
-              {!r.checked &&
-                r.fields
-                  .filter((f) => f.required && !r.values[f.key])
-                  .map((f) => (
-                    <p key={f.key} className="text-destructive">
-                      {f.label} · Preenchimento obrigatório
-                    </p>
-                  ))}
-              {r.checked?.ltv && <LtvResult result={r.checked.ltv} />}
+              {!r.checked && r.fields.some((f) => f.required && !r.values[f.key]) && (
+                <details className="rounded-lg border p-3 text-sm">
+                  <summary className="cursor-pointer font-medium">
+                    Campos obrigatórios pendentes
+                  </summary>
+                  <ul className="mt-2 space-y-1 text-muted-foreground">
+                    {r.fields
+                      .filter((f) => f.required && !r.values[f.key])
+                      .map((f) => (
+                        <li key={f.key}>{f.label}</li>
+                      ))}
+                  </ul>
+                </details>
+              )}
+              {r.checked?.ltv && (
+                <LtvResult result={r.checked.ltv} requested={common.credit_amount} />
+              )}
               {!!r.checked?.ltv?.ltv_blocker && r.checked.analysis && (
                 <Decision
                   key={r.checked.analysis}
@@ -831,7 +858,7 @@ export function SharedBankReview({
             )}
             Executar prévias ({ready.length})
           </Button>
-          <div className="grid items-start gap-3 lg:grid-cols-2">
+          <div className="grid items-start gap-3 lg:grid-cols-2 xl:grid-cols-3">
             {rows.map((r) => {
               const preview = r.progressData?.preview;
               return (
@@ -1115,6 +1142,18 @@ function ExecutionStatus({ preview, fields }: { preview?: Progress["preview"]; f
   const security = /seguran[çc]a|interrompida preventivamente/i.test(preview?.error ?? "");
   const running = preview?.status === "running";
   const live = running || preview?.status === "queued";
+  const [now, setNow] = useState(Date.now);
+  useEffect(() => {
+    if (!live) return;
+    const id = window.setInterval(() => setNow(Date.now()), 1000);
+    return () => window.clearInterval(id);
+  }, [live]);
+  const created = Date.parse(preview?.created_at ?? "");
+  const updated = Date.parse(preview?.updated_at ?? "");
+  const seconds = Math.max(0, Math.floor(((live ? now : updated) - created) / 1000));
+  const duration = Number.isFinite(seconds)
+    ? Math.floor(seconds / 60) + " min " + (seconds % 60) + " s"
+    : null;
   const phase =
     typeof preview?.progress?.browser_phase === "string" ? preview.progress.browser_phase : "";
   const steps = Array.isArray(result?.portal_steps)
@@ -1167,6 +1206,24 @@ function ExecutionStatus({ preview, fields }: { preview?: Progress["preview"]; f
           <div className="h-full w-full rounded-full bg-gold/70 motion-safe:animate-pulse" />
         </div>
       )}
+      {(duration || Number.isFinite(updated)) && (
+        <dl className="flex flex-wrap gap-x-5 gap-y-2 text-xs text-muted-foreground">
+          {duration && (
+            <div>
+              <dt>Tempo desde a fila</dt>
+              <dd className="font-medium text-foreground">{duration}</dd>
+            </div>
+          )}
+          {Number.isFinite(updated) && (
+            <div>
+              <dt>Último evento</dt>
+              <dd className="font-medium text-foreground">
+                {new Date(updated).toLocaleTimeString("pt-BR")}
+              </dd>
+            </div>
+          )}
+        </dl>
+      )}
       {verified !== null && (
         <p className="text-sm">
           {verified} campos conferidos · {fieldErrors.length} pendências
@@ -1208,7 +1265,7 @@ function ExecutionStatus({ preview, fields }: { preview?: Progress["preview"]; f
   );
 }
 
-function LtvResult({ result }: { result: Record<string, unknown> }) {
+function LtvResult({ result, requested }: { result: Record<string, unknown>; requested?: string }) {
   const labels: Record<string, string> = {
     within_limit: "Dentro do limite",
     above_limit: "Acima do limite",
@@ -1219,49 +1276,45 @@ function LtvResult({ result }: { result: Record<string, unknown> }) {
     eligible: "Enquadrado",
   };
   const ratio = result.current_ltv ?? result.indicative_ltv;
+  const rule = result.rule;
+  const limit = rule && typeof rule === "object" && "maximum_ltv" in rule ? rule.maximum_ltv : null;
+  const percentage = (value: unknown) =>
+    (100 * Number(value)).toLocaleString("pt-BR", { maximumFractionDigits: 2 }) + "%";
+  const metrics = Object.entries({
+    LTV: ratio == null ? null : percentage(ratio),
+    Limite: limit == null ? null : percentage(limit),
+    "Crédito máximo":
+      result.max_credit == null ? null : fieldText("money", String(result.max_credit)),
+    "Crédito solicitado": requested ? fieldText("money", requested) : null,
+    "Base de cálculo": result.base == null ? null : fieldText("money", String(result.base)),
+    "Redução mínima":
+      result.minimum_reduction == null
+        ? null
+        : fieldText("money", String(result.minimum_reduction)),
+    "Avaliação mínima":
+      result.minimum_valuation == null
+        ? null
+        : fieldText("money", String(result.minimum_valuation)),
+    "Entrada mínima":
+      result.minimum_entry == null ? null : fieldText("money", String(result.minimum_entry)),
+  });
   return (
-    <dl className="grid grid-cols-2 gap-x-3 gap-y-2 rounded-lg bg-muted/60 p-3 text-sm sm:grid-cols-3">
-      <div>
-        <dt className="inline font-medium">Enquadramento </dt>
-        <dd className="inline">
-          {labels[String(result.status)] ?? String(result.status ?? "").replaceAll("_", " ")}
-        </dd>
-      </div>
-      {ratio != null && (
-        <div>
-          <dt className="inline font-medium">LTV </dt>
-          <dd className="inline">
-            {(100 * Number(ratio)).toLocaleString("pt-BR", { maximumFractionDigits: 2 })}%
-          </dd>
-        </div>
-      )}
-      {Object.entries({
-        minimum_valuation: "Avaliação mínima necessária",
-        minimum_entry: "Entrada mínima",
-        minimum_reduction: "Redução mínima",
-        base: "Base de cálculo",
-      }).map(
-        ([key, label]) =>
-          result[key] != null && (
-            <div key={key}>
-              <dt className="inline">{label} </dt>
-              <dd className="inline">{fmtBRL(Number(result[key]))}</dd>
-            </div>
-          ),
-      )}
-      {typeof result.rule === "object" &&
-        result.rule !== null &&
-        "maximum_ltv" in result.rule &&
-        result.rule.maximum_ltv != null && (
-          <div>Limite da instituição {Number(result.rule.maximum_ltv) * 100}%</div>
+    <div className="space-y-2 rounded-lg bg-muted/50 p-3">
+      <p className="text-xs font-medium">
+        {labels[String(result.status)] ?? "Enquadramento a conferir"}
+      </p>
+      <dl className="grid grid-cols-2 gap-x-3 gap-y-2">
+        {metrics.map(
+          ([label, value]) =>
+            value && (
+              <div key={label} className="min-w-0">
+                <dt className="text-xs text-muted-foreground">{label}</dt>
+                <dd className="break-words font-semibold tabular-nums">{value}</dd>
+              </div>
+            ),
         )}
-      {result.max_credit != null && (
-        <div>
-          <dt className="inline font-medium">Crédito máximo </dt>
-          <dd className="inline">{fmtBRL(Number(result.max_credit))}</dd>
-        </div>
-      )}
-    </dl>
+      </dl>
+    </div>
   );
 }
 

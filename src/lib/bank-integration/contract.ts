@@ -63,6 +63,8 @@ export const job = z.object({
   client_id: engineId,
   status: z.enum(["queued", "running", "completed", "failed"]),
   error: z.string().nullable(),
+  created_at: z.string().optional(),
+  updated_at: z.string().optional(),
   result: z.looseObject({}).nullable(),
   progress: z.looseObject({}).nullable(),
 });

@@ -386,6 +386,7 @@ export function LeadBanking({
           operations={data.operations}
           destinations={targets}
           step={step}
+          onEdit={() => go(1)}
         />
       </div>
       <footer className="flex items-center justify-between gap-2 rounded-xl border bg-card p-3 shadow-sm xl:sticky xl:bottom-0 xl:z-10">

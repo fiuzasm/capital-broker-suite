@@ -6,6 +6,7 @@ import { Button } from "./ui/button";
 import { Input } from "./ui/input";
 import { supabase } from "@/integrations/supabase/client";
 import { bankCall } from "@/lib/bank-integration/browser";
+import { fieldPayload, inputDraft } from "@/lib/bank-integration/field-format";
 
 type Folder = { id: string; name: string; path: string };
 
@@ -47,7 +48,7 @@ export function NextcloudLeadFolder({ lead }: { lead: string }) {
           ...(action === "folderSelect"
             ? { client: selected, confirmed: true }
             : cpf
-              ? { cpf }
+              ? { cpf: fieldPayload("cpf", cpf) }
               : {}),
         });
         setMessage(
@@ -170,7 +171,10 @@ export function NextcloudLeadFolder({ lead }: { lead: string }) {
                       inputMode="numeric"
                       maxLength={14}
                       className="mt-1"
-                      onChange={(event) => setCpf(event.target.value)}
+                      onChange={(event) => {
+                        const value = inputDraft("cpf", event.target.value);
+                        if (value !== null) setCpf(value);
+                      }}
                     />
                   </label>
                 )}
