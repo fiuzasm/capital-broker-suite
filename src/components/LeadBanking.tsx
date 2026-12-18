@@ -94,12 +94,16 @@ export function LeadBanking({ lead, documents }: { lead: string; documents: Docu
     setError("");
     setMessage("");
     try {
-      await bankCall({ ...action, lead });
+      const result = await bankCall<{ reused_folder?: boolean }>({ ...action, lead });
       await Promise.all([
         qc.invalidateQueries({ queryKey: ["bank-lead", lead] }),
         qc.invalidateQueries({ queryKey: ["bank-form", lead] }),
       ]);
-      setMessage(success);
+      setMessage(
+        result?.reused_folder
+          ? "Já havia uma pasta para este CPF. A pasta existente foi vinculada."
+          : success,
+      );
     } catch (failure) {
       setError(failure instanceof Error ? failure.message : "Integração indisponível.");
     } finally {
