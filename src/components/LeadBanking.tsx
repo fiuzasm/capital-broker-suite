@@ -81,7 +81,7 @@ export function LeadBanking({ lead, documents }: { lead: string; documents: Docu
     retry: false,
     queryFn: ({ signal }) => bankCall<Catalog[]>({ action: "catalog" }, signal),
   });
-  const [selected, select] = useState<Bank[]>([]);
+  const [selection, setSelection] = useState<Partial<Record<Bank, boolean>>>({});
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
   const [pending, setPending] = useState(false);
@@ -129,6 +129,18 @@ export function LeadBanking({ lead, documents }: { lead: string; documents: Docu
   if (!enabled) return <AdminStepUp onVerified={() => void assurance.refetch()} />;
   if (!state.data) return <p role="alert">{state.error?.message}</p>;
   const data = state.data;
+  const operations = new Map(data.operations.map((op) => [op.institution, op]));
+  const institutions = (Object.keys(banks) as Bank[]).map((bank) => {
+    const operation = operations.get(bank);
+    const product = destination(
+      data.product,
+      bank,
+      catalog.data?.find((row) => row.id === bank)?.products ?? [],
+    );
+    const linked = Boolean(operation?.proposal_id);
+    const included = !!product && !linked && (selection[bank] ?? Boolean(operation));
+    return { bank, operation, product, linked, included };
+  });
   return (
     <section className="space-y-5">
       <h2 className="text-lg font-semibold">Integração bancária</h2>
@@ -258,36 +270,23 @@ export function LeadBanking({ lead, documents }: { lead: string; documents: Docu
       </fieldset>
       <fieldset className="flex flex-wrap gap-4 rounded-lg border p-4">
         <legend className="px-1 font-medium">Instituições</legend>
-        {(Object.keys(banks) as Bank[]).map((bank) => (
+        {institutions.map(({ bank, product, linked, included }) => (
           <label key={bank} className="flex gap-2">
             <input
               type="checkbox"
-              checked={
-                selected.includes(bank) || data.operations.some((op) => op.institution === bank)
-              }
-              disabled={
-                !destination(
-                  data.product,
-                  bank,
-                  catalog.data?.find((row) => row.id === bank)?.products ?? [],
-                ) || data.operations.some((op) => op.institution === bank)
-              }
-              onChange={(event) =>
-                select(
-                  event.target.checked
-                    ? [...selected, bank]
-                    : selected.filter((item) => item !== bank),
-                )
-              }
+              checked={linked || included}
+              disabled={!product || linked}
+              onChange={(event) => {
+                const checked = event.currentTarget.checked;
+                setSelection((previous) => ({ ...previous, [bank]: checked }));
+              }}
             />
-            {banks[bank]}{" "}
-            {!destination(
-              data.product,
-              bank,
-              catalog.data?.find((row) => row.id === bank)?.products ?? [],
-            ) &&
-              catalog.data &&
-              " · Produto indisponível"}
+            {banks[bank]}
+            {linked
+              ? " · Proposta vinculada"
+              : !product && catalog.data
+                ? " · Produto indisponível"
+                : ""}
           </label>
         ))}
       </fieldset>
@@ -299,26 +298,14 @@ export function LeadBanking({ lead, documents }: { lead: string; documents: Docu
         lead={lead}
         client={data.client}
         operations={data.operations}
-        destinations={(catalog.data ?? []).flatMap((row) => {
-          const op = data.operations.find((item) => item.institution === row.id);
-          const product = destination(data.product, row.id, row.products);
-          return product && !op?.proposal_id && (selected.includes(row.id) || op)
-            ? [{ bank: row.id, product }]
-            : [];
-        })}
+        destinations={institutions.flatMap(({ bank, product, included }) =>
+          product && included ? [{ bank, product }] : [],
+        )}
       />
-      {(Object.keys(banks) as Bank[])
-        .filter(
-          (bank) =>
-            selected.includes(bank) || data.operations.some((op) => op.institution === bank),
-        )
-        .map((bank) => (
-          <BankPanel
-            key={bank}
-            lead={lead}
-            bank={bank}
-            operation={data.operations.find((op) => op.institution === bank)}
-          />
+      {institutions
+        .filter(({ included, operation }) => included || operation)
+        .map(({ bank, operation }) => (
+          <BankPanel key={bank} lead={lead} bank={bank} operation={operation} />
         ))}
       {data.audit.length > 0 && (
         <details className="rounded-lg border p-4">
