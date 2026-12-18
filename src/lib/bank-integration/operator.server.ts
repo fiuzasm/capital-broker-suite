@@ -385,15 +385,22 @@ export async function bankOperator(request: Request) {
         );
         if (input.cpf) values.cpf = input.cpf;
         if (!values.cpf) throw new BankError(422, "Informe o CPF do titular ou do responsável.");
-        const created = await engine("/clients", profile, {
-          json: { values },
-          key: "capital:" + id,
-        });
+        const created = await engine(
+          "/clients",
+          profile.extend({ reused_folder: z.boolean().optional() }),
+          {
+            json: { values, reuse_confirmed_folder: true },
+            key: "capital:" + id,
+          },
+        );
         const folder =
           created.folder.status === "confirmed"
             ? created
             : await engine("/clients/" + created.client_id + "/folder", profile, { json: {} });
-        return bankResponse(await bindFolder(id, actor, folder.client_id));
+        return bankResponse({
+          ...(await bindFolder(id, actor, folder.client_id)),
+          reused_folder: created.reused_folder === true,
+        });
       }
       case "sync":
         if (!client) throw new BankError(409, "Selecione a pasta antes de sincronizar.");

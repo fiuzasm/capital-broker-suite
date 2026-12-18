@@ -77,6 +77,17 @@ export async function engine<T>(path: string, schema: ZodType<T>, options: Engin
           "A carteira CashMe já possui uma operação correspondente. Use a busca de propostas na ficha e confira o vínculo.",
         );
     }
+    if (path === "/clients" && body && response.status === 409) {
+      const reason = await response.json().catch(() => null);
+      const conflicts = [
+        "Confira o titular da pasta existente antes de vincular.",
+        "CPF associado a mais de um cadastro. Confira a pasta antes de vincular.",
+        "Já existe um cadastro para esse CPF. A pasta ainda não está confirmada.",
+        "O CPF já está ligado a um cadastro ou documento inventariado. Consulte as duplicidades.",
+        "Há outro cadastro com o mesmo nome. Confira o CPF e confirme se é outra pessoa.",
+      ];
+      if (conflicts.includes(reason?.detail)) throw new BankError(409, reason.detail);
+    }
     const known = [404, 409, 413, 415, 422].includes(response.status);
     throw new BankError(
       known ? response.status : 503,
