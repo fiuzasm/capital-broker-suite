@@ -37,6 +37,16 @@ const progressLabels: Record<string, string> = {
   failed: "Falhou",
 };
 const inputClass = "mt-1 block w-full rounded-md border bg-background px-3 py-2 text-sm";
+const galleriaPhases: Record<string, string> = {
+  PORTAL_AUTHENTICATED: "Carteira autenticada",
+  OPEN_REGISTRATION: "Abrindo o cadastro e reservando o número de contrato…",
+  FILL_FIRST_STEP: "Preenchendo Dados Iniciais…",
+  ADVANCE_TO_NEXT_STEP: "Avançando para Dados da Garantia…",
+  FILL_ADDITIONAL_STEPS: "Preenchendo os dados da operação e do imóvel…",
+  FINAL_REVIEW: "Conferindo o formulário final…",
+  STOP_BEFORE_SUBMISSION: "Prévia interrompida antes do cadastro definitivo. Proposta não enviada.",
+};
+
 function LiveView({
   lead,
   bank,
@@ -73,6 +83,9 @@ function LiveView({
       </Button>
       {open && (
         <div aria-live="off">
+          {bank === "galleria" && typeof phase === "string" && galleriaPhases[phase] && (
+            <p role="status">{galleriaPhases[phase]}</p>
+          )}
           {phase === "opening_portal" && <p role="status">Abrindo o portal oficial Galleria…</p>}
           {phase === "checking_portfolio" && <p role="status">Conferindo a carteira Galleria…</p>}
           {phase === "authenticating" && (
@@ -540,7 +553,13 @@ export function SharedBankReview({
                 ))}
               </dl>
             </details>
-            {r.schema?.preview_available && <p className="text-sm">{r.schema.portal_limit}</p>}
+            {r.schema?.preview_available && (
+              <p className="text-sm">
+                {r.bank === "galleria"
+                  ? "Abrir o cadastro reserva um número de contrato. A prévia bloqueia o envio da proposta."
+                  : r.schema.portal_limit}
+              </p>
+            )}
             {r.bank === "galleria" &&
               r.op?.preview_id &&
               r.schema?.preview_available &&
@@ -621,6 +640,15 @@ export function SharedBankReview({
                   phase={r.progressData?.preview?.progress?.browser_phase}
                 />
               )}
+            {r.bank === "galleria" &&
+              r.progressData?.preview?.status === "completed" &&
+              r.progressData.preview.result?.preview_mode === "official_portal" &&
+              Array.isArray(r.progressData.preview.result.portal_steps) &&
+              r.progressData.preview.result.portal_steps.includes("Revisão final") && (
+                <p role="status">
+                  Prévia concluída. Formulários preenchidos no portal oficial. Proposta NÃO enviada.
+                </p>
+              )}
             {r.progressData?.preview?.result && (
               <details>
                 <summary>Resultado da conferência</summary>
@@ -628,7 +656,7 @@ export function SharedBankReview({
                   {Object.entries(r.progressData.preview.result.field_errors ?? {}).map(
                     ([k, v]) => (
                       <li key={k}>
-                        {k} · {String(v)}
+                        {r.fields.find((field) => field.key === k)?.label ?? k} · {String(v)}
                       </li>
                     ),
                   )}
