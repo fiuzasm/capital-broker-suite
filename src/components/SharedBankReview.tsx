@@ -192,7 +192,11 @@ export function SharedBankReview({
   }
   for (const [key, set] of candidates)
     if (!defaults[key] && set.size === 1) defaults[key] = [...set][0];
-  const common = { ...defaults, ...edits };
+  const common: Values = {
+    ...defaults,
+    ...edits,
+    galleria_responsible: "Ferreira Costa Capital LTDA",
+  };
   const controls = new Map<
     string,
     { label: string; type: string; required: boolean; choices: Set<string>; banks: Bank[] }
@@ -396,6 +400,7 @@ export function SharedBankReview({
                 ) : (
                   <input
                     className={inputClass}
+                    readOnly={key === "galleria_responsible"}
                     type={f.type === "date" ? "date" : "text"}
                     value={common[key] ?? ""}
                     onChange={(e) => setEdits({ ...edits, [key]: e.target.value })}
