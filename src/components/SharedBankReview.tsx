@@ -86,6 +86,12 @@ function LiveView({
           {bank === "galleria" && typeof phase === "string" && galleriaPhases[phase] && (
             <p role="status">{galleriaPhases[phase]}</p>
           )}
+          {bank === "cashme" && phase === "waiting_document" && (
+            <p role="status">Aguardando a consulta do CPF ou CNPJ na CashMe…</p>
+          )}
+          {bank === "cashme" && phase === "checking_fields" && (
+            <p role="status">Conferindo os campos após a consulta…</p>
+          )}
           {phase === "opening_portal" && <p role="status">Abrindo o portal oficial Galleria…</p>}
           {phase === "checking_portfolio" && <p role="status">Conferindo a carteira Galleria…</p>}
           {phase === "authenticating" && (
@@ -652,6 +658,17 @@ export function SharedBankReview({
               r.progressData.preview.result.portal_steps.includes("Revisão final") && (
                 <p role="status">
                   Prévia concluída. Formulários preenchidos no portal oficial. Proposta NÃO enviada.
+                </p>
+              )}
+            {r.bank === "cashme" &&
+              r.product === "REAL_ESTATE_FINANCING" &&
+              r.progressData?.preview?.status === "completed" &&
+              r.progressData.preview.result?.eligibility_divergence === false &&
+              Array.isArray(r.progressData.preview.result.verified_fields) && (
+                <p role="status">
+                  Prévia concluída no simulador CashMe.{" "}
+                  {r.progressData.preview.result.verified_fields.length} campos conferidos. Nenhum
+                  rascunho criado ou proposta enviada.
                 </p>
               )}
             {r.progressData?.preview?.result && (
