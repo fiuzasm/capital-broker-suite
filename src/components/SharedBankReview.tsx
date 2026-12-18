@@ -73,6 +73,8 @@ function LiveView({
       </Button>
       {open && (
         <div aria-live="off">
+          {phase === "opening_portal" && <p role="status">Abrindo o portal oficial Galleria…</p>}
+          {phase === "checking_portfolio" && <p role="status">Conferindo a carteira Galleria…</p>}
           {phase === "authenticating" && (
             <p role="status">
               {bank === "cashme"
