@@ -8,9 +8,9 @@ if (!directory) throw new Error("Informe o diretório temporário de saída.");
 const fixture = `
 const ops = new Map();
 let linkedFolder = location.hash === "#documents-existing" ? "pasta-existente" : location.hash.startsWith("#documents") ? null : "cliente-sintetico";
-const product = location.hash === "#auto" ? "AUTO_EQUITY" : ["#sfi","#retry"].includes(location.hash) ? "REAL_ESTATE_FINANCING" : "HOME_EQUITY";
+const product = location.hash === "#auto" ? "AUTO_EQUITY" : ["#sfi","#retry","#submission-ready"].includes(location.hash) ? "REAL_ESTATE_FINANCING" : "HOME_EQUITY";
 const requests = window.bankRequests = [];
-if(location.hash==="#outcomes"){
+if(["#outcomes","#submission-ready"].includes(location.hash)){
  for(const bank of ["creditas","cashme","galleria"])ops.set(bank,{institution:bank,product,preparation_id:bank,preview_id:bank,mode:"automatic"});
 }
 if(location.hash==="#legacyGalleria")ops.set("galleria",{institution:"galleria",product,preparation_id:"galleria",preview_id:"legacy",mode:"automatic"});
@@ -40,7 +40,13 @@ export async function bankCall(input){
  case "form":return {fields,documents:[],checklist:{items:[]},defaults:sfi?{property_value:"500000",credit_amount:"200000"}:{cpf:"00000000000"},preview_available:true,sfi_draft_available:sfi,portal_limit:"Prévia de teste"};
  case "saveReview":return {revision:input.revision+1};
  case "prepare":{const item=op?.preparation_id===bank ? op : {institution:bank,product,preparation_id:bank,mode:"automatic"};ops.set(bank,item);return {...item,preparation:{job_id:bank,status:"completed",result:{}}};}
- case "progress":if(location.hash==="#outcomes"){
+ case "progress":if(location.hash==="#submission-ready"){
+ return {prepared:{job_id:bank,status:"completed",result:{}},
+  preview:{job_id:bank,status:"completed",result:{revision:"teste-analise-"+bank,preview_mode:"official_portal",portal_steps:bank==="galleria"?["Revisão final"]:["/home-financing/lead/step-final"]}},
+  draft:bank==="cashme"?{job_id:"rascunho-sintetico",status:"completed",result:{product:"ACQUISITION_SFI",draft_id:"rascunho-sintetico"}}:null,
+  submission:{available:true,job:null}};
+ }
+ if(location.hash==="#outcomes"){
  const data={
   creditas:{status:"failed",result:{verified_fields:["cpf"],field_errors:{city:"Etapa indisponível"}}},
   cashme:{status:"failed",error:"Execução cancelada: aviso de verificação humana"},

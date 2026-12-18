@@ -219,6 +219,20 @@ def main():
                 wait_text(browser, "Rascunho CashMe · Em execução")
                 click(browser, "Visualizar navegador ao vivo")
                 wait_text(browser, "Autenticando na CashMe")
+                browser.get("about:blank")
+                browser.get(page + "#submission-ready")
+                wait_text(browser, "Financiamento imobiliário")
+                for _ in range(3):
+                    click(browser, "Continuar")
+                click(browser, "Revisar instituições")
+                wait_text(browser, "Revisão concluída.")
+                click(browser, "Acompanhar prévias")
+                def all_submission_controls_ready(driver):
+                    controls = driver.find_elements(By.XPATH, "//button[normalize-space(.)='Submeter proposta']")
+                    return len(controls) == 3 and all(control.is_enabled() for control in controls)
+                WebDriverWait(browser, 12).until(all_submission_controls_ready)
+                capture(browser, args.output, "submissao-disponivel")
+                assert not browser.execute_script("return window.bankRequests.some(r=>r.action==='submitProposal')")
             reports = []
             for size in SIZES:
                 browser.set_window_size(*size)
