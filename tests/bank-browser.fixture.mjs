@@ -24,10 +24,10 @@ export async function bankCall(input){
  case "form":return {fields,documents:[],checklist:{items:[]},defaults:sfi?{property_value:"500000",credit_amount:"200000"}:{cpf:"00000000000"},preview_available:true,sfi_draft_available:sfi,portal_limit:"Prévia de teste"};
  case "saveReview":return {revision:input.revision+1};
  case "prepare":{const item={institution:bank,product,preparation_id:bank,mode:"automatic"};ops.set(bank,item);return item;}
- case "progress":return {prepared:{job_id:bank,status:"completed",result:{}},draft:op.draft,preview:op.preview_id?{status:"running"}:null};
+ case "progress":return {prepared:{job_id:bank,status:"completed",result:{}},draft:op.draft?{...op.draft,progress:{browser_phase:op.draft_phase}}:null,preview:op.preview_id?{status:"running"}:null};
  case "validate":return {values:input.values,revision:"teste-"+input.eligibility,pending:Object.fromEntries(fields.filter(f=>!input.values[f.key]).map(f=>[f.key,"obrigatorio"]))};
  case "ltv":return {analysis_id:"analise-"+bank,results:{[bank]:{status:"within_limit",current_ltv:"0.5"}}};
- case "cashmeDraft":if(!sfi || !input.saveDraft || input.revision!=="teste-"+input.eligibility)throw new Error("Sem autorização.");op.draft={job_id:"rascunho-sintetico",status:"running"};return op.draft;
+ case "cashmeDraft":if(!sfi || !input.saveDraft || input.revision!=="teste-"+input.eligibility)throw new Error("Sem autorização.");op.draft_phase="authenticating";op.draft={job_id:"rascunho-sintetico",status:"running"};setTimeout(()=>op.draft_phase="filling",4000);return op.draft;
  case "preview":if(input.revision!=="teste-"+input.eligibility || (product!=="AUTO_EQUITY" && !input.eligibility))throw new Error("A revisão mudou.");op.preview_id=bank;return {};
  case "frame":return {image:"",field:bank+"_cpf",at:1};
  default:throw new Error("Ação não esperada no teste: "+action);

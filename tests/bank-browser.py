@@ -37,6 +37,9 @@ def check(browser, folder):
     click("Criar rascunho na CashMe")
     browser.switch_to.alert.accept()
     text("Rascunho CashMe · Em execução")
+    text("Autenticando na CashMe")
+    wait.until(lambda d: d.find_elements(By.CSS_SELECTOR, 'img[alt="Navegador da prévia CashMe"]'))
+    assert "Autenticando na CashMe" in browser.find_element(By.TAG_NAME,"body").text
     text("Fechar visualização")
     open_page("#home")
     text("Home Equity")
