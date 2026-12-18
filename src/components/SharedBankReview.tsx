@@ -343,7 +343,8 @@ export function SharedBankReview({
       !Object.keys(row.checked.review.pending).length &&
       row.schema?.preview_available &&
       !["queued", "running"].includes(row.progressData?.preview?.status ?? "") &&
-      (row.progressData?.preview?.status !== "completed" ||
+      (row.bank === "galleria" ||
+        row.progressData?.preview?.status !== "completed" ||
         row.progressData.preview.result?.revision !== row.checked.review.revision),
   );
   return (
@@ -538,6 +539,22 @@ export function SharedBankReview({
               </dl>
             </details>
             {r.schema?.preview_available && <p className="text-sm">{r.schema.portal_limit}</p>}
+            {r.bank === "galleria" &&
+              r.op?.preview_id &&
+              r.schema?.preview_available &&
+              ["completed", "failed"].includes(r.progressData?.preview?.status ?? "") &&
+              (r.checked ? (
+                <Button
+                  disabled={busy || !ready.includes(r)}
+                  onClick={() => void execute([r], "preview")}
+                >
+                  Reexecutar prévia no portal Galleria
+                </Button>
+              ) : (
+                <Button disabled={busy || !client} onClick={() => void execute([r], "review")}>
+                  Revisar dados para reexecutar no Galleria
+                </Button>
+              ))}
             {r.bank === "cashme" && r.schema?.sfi_draft_available && !r.op?.proposal_id && (
               <div className="space-y-2">
                 <Button
