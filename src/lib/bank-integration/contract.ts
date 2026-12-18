@@ -88,6 +88,7 @@ export const form = z.object({
     }),
   ),
   preview_available: z.boolean(),
+  sfi_draft_available: z.boolean().optional(),
   portal_limit: z.string(),
 });
 export const profile = z.object({

@@ -124,7 +124,7 @@ export function SharedBankReview({
           bankCall<Progress>({ action: "progress", lead, institution: bank }, signal),
         refetchInterval: (q: { state: { data?: Progress } }) =>
           !q.state.data ||
-          [q.state.data.prepared, q.state.data.preview].some(
+          [q.state.data.prepared, q.state.data.preview, q.state.data.draft].some(
             (j) => j && ["queued", "running"].includes(j.status),
           )
             ? 2000
@@ -211,10 +211,10 @@ export function SharedBankReview({
     };
   });
   type Row = (typeof rows)[number];
-  async function act(row: Row, action: "review" | "preview") {
+  async function act(row: Row, action: "review" | "preview" | "cashmeDraft") {
     const { bank, product, values, attachments, signature, checked } = row;
     const call = <T,>(data: object) => bankCall<T>({ lead, institution: bank, ...data });
-    if (action === "preview") {
+    if (action === "preview" || action === "cashmeDraft") {
       if (!checked || Object.keys(checked.review.pending).length) return;
       await call({
         action,
@@ -222,6 +222,7 @@ export function SharedBankReview({
         attachments,
         eligibility: checked.analysis,
         revision: checked.review.revision,
+        ...(action === "cashmeDraft" ? { saveDraft: true } : {}),
       });
     } else {
       const prepared = await call<BankOperation>({
@@ -278,7 +279,7 @@ export function SharedBankReview({
       }));
     }
   }
-  async function execute(chosen: Row[], action: "review" | "preview") {
+  async function execute(chosen: Row[], action: "review" | "preview" | "cashmeDraft") {
     setBusy(true);
     try {
       setSaveError("");
@@ -521,6 +522,49 @@ export function SharedBankReview({
               </dl>
             </details>
             {r.schema?.preview_available && <p className="text-sm">{r.schema.portal_limit}</p>}
+            {r.bank === "cashme" && r.schema?.sfi_draft_available && !r.op?.proposal_id && (
+              <div className="space-y-2">
+                <Button
+                  variant="outline"
+                  disabled={
+                    busy ||
+                    !r.checked ||
+                    !!Object.keys(r.checked.review.pending).length ||
+                    !!r.progressData?.draft
+                  }
+                  onClick={() => {
+                    if (
+                      window.confirm(
+                        "Calcular a simulação e criar um rascunho de Aquisição SFI na CashMe com os dados revisados? O envio para análise permanece bloqueado.",
+                      )
+                    )
+                      void execute([r], "cashmeDraft");
+                  }}
+                >
+                  Criar rascunho na CashMe
+                </Button>
+                {r.progressData?.draft && (
+                  <>
+                    <p role="status">
+                      Rascunho CashMe · {progressLabels[r.progressData.draft.status]}
+                    </p>
+                    {r.progressData.draft.error && <p role="alert">{r.progressData.draft.error}</p>}
+                    {typeof r.progressData.draft.result?.draft_id === "string" && (
+                      <p>Identificador CashMe · {r.progressData.draft.result.draft_id}</p>
+                    )}
+                    {["queued", "running"].includes(r.progressData.draft.status) && (
+                      <LiveView
+                        key={r.progressData.draft.job_id}
+                        fields={r.fields}
+                        lead={lead}
+                        bank={r.bank}
+                        id={r.progressData.draft.job_id}
+                      />
+                    )}
+                  </>
+                )}
+              </div>
+            )}
             {r.progressData?.preview?.error && <p role="alert">{r.progressData.preview.error}</p>}
             {["queued", "running"].includes(r.progressData?.preview?.status ?? "") &&
               r.op?.preview_id && (

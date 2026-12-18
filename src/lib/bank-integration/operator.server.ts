@@ -124,6 +124,15 @@ const actions = z.discriminatedUnion("action", [
   z.object({ action: z.literal("ltv"), ...reviewRequest }),
   z.object({ action: z.literal("validate"), ...reviewRequest }),
   z.object({ action: z.literal("preview"), ...reviewRequest, revision: engineId }),
+  z
+    .object({
+      action: z.literal("cashmeDraft"),
+      ...reviewRequest,
+      institution: z.literal("cashme"),
+      revision: engineId,
+      saveDraft: z.literal(true),
+    })
+    .strict(),
 ]);
 
 const listClients = z.array(z.object({ id: engineId, name: z.string(), path: z.string() }));
@@ -255,7 +264,9 @@ export async function bankOperator(request: Request) {
     const official = leadProduct(lead.operation_type, lead.products?.name);
     let permitted: string | null = null;
     if (
-      ["form", "prepare", "validate", "ltv", "preview", "decision"].includes(input.action) &&
+      ["form", "prepare", "validate", "ltv", "preview", "cashmeDraft", "decision"].includes(
+        input.action,
+      ) &&
       "institution" in input
     ) {
       const catalog = await engine("/financial-platforms", platforms);
@@ -527,15 +538,14 @@ export async function bankOperator(request: Request) {
       }
       case "frame": {
         const op = await operation(id, input.institution);
-        if (!op || op.preview_id !== input.job || op.proposal_id)
-          throw new BankError(404, "Prévia indisponível.");
+        if (!op || op.proposal_id) throw new BankError(404, "Prévia indisponível.");
         const grant = checked(
           await db
             .from("bank_operation_audit")
             .select("id")
             .eq("operation_id", op.id)
             .eq("actor", actor)
-            .eq("action", "preview")
+            .eq("action", op.preview_id === input.job ? "preview" : "cashme_draft")
             .contains("details", { job_id: input.job })
             .gte("created_at", new Date(Date.now() - 1800000).toISOString())
             .limit(1),
@@ -558,10 +568,28 @@ export async function bankOperator(request: Request) {
           op?.preparation_id ? engine("/proposals/prepare/" + op.preparation_id, job) : null,
           op?.preview_id ? engine("/proposals/jobs/" + op.preview_id, job) : null,
         ]);
-        return bankResponse({ prepared, preview });
+        const saved =
+          op && input.institution === "cashme"
+            ? checked(
+                await db
+                  .from("bank_operation_audit")
+                  .select("details")
+                  .eq("operation_id", op.id)
+                  .eq("action", "cashme_draft")
+                  .order("id", { ascending: false })
+                  .limit(1)
+                  .maybeSingle(),
+              )
+            : null;
+        const draftId = z.object({ job_id: z.string().uuid() }).safeParse(saved?.details);
+        const draft = draftId.success
+          ? await engine("/proposals/cashme/drafts/" + draftId.data.job_id, job)
+          : null;
+        return bankResponse({ prepared, preview, draft });
       }
       case "ltv":
       case "validate":
+      case "cashmeDraft":
       case "preview": {
         const op = await operation(id, input.institution);
         if (op?.product !== permitted)
@@ -575,7 +603,10 @@ export async function bankOperator(request: Request) {
 }
 
 async function reviewBank(
-  input: Extract<z.infer<typeof actions>, { action: "ltv" | "validate" | "preview" }>,
+  input: Extract<
+    z.infer<typeof actions>,
+    { action: "ltv" | "validate" | "preview" | "cashmeDraft" }
+  >,
   op: BankOperation | null,
   actor: string,
 ) {
@@ -605,6 +636,34 @@ async function reviewBank(
   }
   if (input.action === "validate") return engine("/proposals/validate", review, { json: request });
   const json = { ...request, revision: input.revision };
+  if (input.action === "cashmeDraft") {
+    if (op.institution !== "cashme" || op.product !== "REAL_ESTATE_FINANCING")
+      throw new BankError(409, "Rascunho indisponível para este produto.");
+    const authorization = {
+      lead_id: op.lead_id,
+      operation_id: op.id,
+      institution: op.institution,
+      actor,
+      source: "admin",
+    };
+    const scope = { preparation_id: op.preparation_id, revision: input.revision };
+    checked(
+      await db
+        .from("bank_operation_audit")
+        .insert({ ...authorization, action: "cashme_draft_authorized", details: scope }),
+    );
+    const draft = await engine("/proposals/cashme/sfi-drafts", job, {
+      json: { ...json, save_draft: true },
+    });
+    checked(
+      await db.from("bank_operation_audit").insert({
+        ...authorization,
+        action: "cashme_draft",
+        details: { ...scope, job_id: draft.job_id },
+      }),
+    );
+    return draft;
+  }
   const retry = op.preview_id ? await engine("/proposals/jobs/" + op.preview_id, job) : null;
   const preview = await engine("/proposals/execute", job, {
     json,

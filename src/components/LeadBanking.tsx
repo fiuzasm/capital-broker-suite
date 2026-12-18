@@ -39,6 +39,7 @@ export type BankForm = z.infer<typeof form> & {
 };
 export type Progress = {
   prepared: z.infer<typeof job> | null;
+  draft?: z.infer<typeof job> | null;
   preview: z.infer<typeof job> | null;
 };
 const products: Record<string, string> = {
@@ -55,6 +56,8 @@ const auditLabels: Record<string, string> = {
   stage: "Etapa comercial atualizada",
   mode: "Modo do card atualizado",
   preview: "Prévia solicitada",
+  cashme_draft: "Rascunho CashMe solicitado",
+  cashme_draft_authorized: "Gravação de rascunho CashMe autorizada",
   prepare: "Preparação iniciada",
 };
 const entryClass = "rounded-md border bg-background px-2 py-1.5 text-sm";

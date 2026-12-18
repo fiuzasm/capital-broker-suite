@@ -66,6 +66,17 @@ export async function engine<T>(path: string, schema: ZodType<T>, options: Engin
   if (response.status === 429)
     throw new BankError(429, "O motor atingiu o limite de chamadas. Tente novamente em instantes.");
   if (!response.ok) {
+    if (path === "/proposals/cashme/sfi-drafts" && response.status === 409) {
+      const reason = await response.json().catch(() => null);
+      if (
+        reason?.detail ===
+        "Confira a operação CashMe existente na carteira antes de criar um rascunho."
+      )
+        throw new BankError(
+          409,
+          "A carteira CashMe já possui uma operação correspondente. Use a busca de propostas na ficha e confira o vínculo.",
+        );
+    }
     const known = [404, 409, 413, 415, 422].includes(response.status);
     throw new BankError(
       known ? response.status : 503,
