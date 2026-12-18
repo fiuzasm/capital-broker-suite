@@ -92,6 +92,9 @@ function LiveView({
           {bank === "cashme" && phase === "checking_fields" && (
             <p role="status">Conferindo os campos após a consulta…</p>
           )}
+          {phase === "UPLOADING_DOCUMENTS" && (
+            <p role="status">Anexando os documentos revisados no portal…</p>
+          )}
           {phase === "opening_portal" && <p role="status">Abrindo o portal oficial Galleria…</p>}
           {phase === "checking_portfolio" && <p role="status">Conferindo a carteira Galleria…</p>}
           {phase === "authenticating" && (
@@ -600,7 +603,7 @@ export function SharedBankReview({
                   onClick={() => {
                     if (
                       window.confirm(
-                        "Calcular a simulação e criar um rascunho de Aquisição SFI na CashMe com os dados revisados? O envio para análise permanece bloqueado.",
+                        "Calcular a simulação e criar um rascunho de Aquisição SFI na CashMe com os dados e PDFs selecionados na revisão? O envio para análise permanece bloqueado.",
                       )
                     )
                       void execute([r], "cashmeDraft");
@@ -608,11 +611,22 @@ export function SharedBankReview({
                 >
                   Criar rascunho na CashMe
                 </Button>
+                <p>
+                  O rascunho pode receber RG e comprovante de residência em PDF selecionados na
+                  revisão.
+                </p>
                 {r.progressData?.draft && (
                   <>
                     <p role="status">
                       Rascunho CashMe · {progressLabels[r.progressData.draft.status]}
                     </p>
+                    {r.progressData.draft.status === "completed" &&
+                      Array.isArray(r.progressData.draft.result?.attached_roles) && (
+                        <p>
+                          Anexos confirmados na CashMe:{" "}
+                          {r.progressData.draft.result.attached_roles.length}.
+                        </p>
+                      )}
                     {r.progressData.draft.error && <p role="alert">{r.progressData.draft.error}</p>}
                     {typeof r.progressData.draft.result?.draft_id === "string" && (
                       <p>Identificador CashMe · {r.progressData.draft.result.draft_id}</p>
@@ -674,6 +688,18 @@ export function SharedBankReview({
             {r.progressData?.preview?.result && (
               <details>
                 <summary>Resultado da conferência</summary>
+                {Array.isArray(r.progressData.preview.result.documents) &&
+                  r.progressData.preview.result.documents.length > 0 && (
+                    <p>
+                      Anexos confirmados no portal:{" "}
+                      {
+                        r.progressData.preview.result.documents.filter(
+                          (doc) => doc?.state === "confirmado_no_portal",
+                        ).length
+                      }{" "}
+                      de {r.progressData.preview.result.documents.length}.
+                    </p>
+                  )}
                 <ul>
                   {Object.entries(r.progressData.preview.result.field_errors ?? {}).map(
                     ([k, v]) => (
