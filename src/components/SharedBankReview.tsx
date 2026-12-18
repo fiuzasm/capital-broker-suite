@@ -970,7 +970,7 @@ export function SharedBankReview({
                       onClick={() => void execute([r], "preview")}
                     >
                       {r.bank === "galleria" && preview
-                        ? "Reexecutar prévia no portal Galleria"
+                        ? "Reexecutar prévia"
                         : preview?.status === "failed"
                           ? "Tentar novamente"
                           : "Executar prévia"}

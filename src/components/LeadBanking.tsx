@@ -404,7 +404,9 @@ export function LeadBanking({
             {step === 3 ? "Acompanhar prévias" : "Continuar"} <ArrowRight aria-hidden="true" />
           </Button>
         ) : (
-          <span className="text-xs text-muted-foreground">Envio bancário bloqueado</span>
+          <span className="text-xs text-muted-foreground">
+            Envio real exige confirmação administrativa
+          </span>
         )}
       </footer>
       <details className="rounded-xl border bg-card p-4">
