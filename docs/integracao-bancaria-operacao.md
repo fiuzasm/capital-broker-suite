@@ -34,3 +34,9 @@ Antes da alteração, cada card guardava modalidade, valores editados, documento
 Na ficha, selecione os destinos compatíveis com o produto do cadastro. Complete o formulário comum. **Revisar instituições** salva uma versão dos complementos, prepara os destinos e consulta validação e enquadramento. O motor fornece a chave comum, as opções e a condição de cada campo. O operador escolhe separadamente os ajustes de LTV. A operação histórica vinculada continua disponível para consulta.
 
 **Executar prévias** enfileira as instituições prontas. Durante a execução, **Visualizar automação ao vivo** consulta quadros do display privado pelo backend da Vercel. A sessão do administrador deve continuar em MFA e corresponder ao autor da solicitação. Os dados pessoais dos quadros não são armazenados. O acesso termina com o job ou após 30 minutos. A prévia do Galleria passa da carteira real à reprodução local porque abrir o cadastro bancário reservaria um contrato.
+
+## Financiamento imobiliário na CashMe
+
+Na ficha de um lead com Financiamento Imobiliário, selecione a CashMe e revise os dados. A correção e a amortização fazem parte dessa revisão. **Executar prévias** abre o simulador para conferência. **Criar rascunho na CashMe** pede autorização separada para calcular, continuar para a proposta e escolher Aquisição SFI. Ambas as execuções oferecem visualização em tempo real na ficha, restrita ao administrador que iniciou o job.
+
+Quando a carteira indicar uma operação existente, confira a identidade do titular e use **Vincular proposta existente**. Se a CashMe já tiver criado o rascunho e o job falhar ao confirmar o produto, use o identificador mostrado para verificar o registro antes de qualquer nova tentativa. O encaminhamento à análise continua bloqueado.
