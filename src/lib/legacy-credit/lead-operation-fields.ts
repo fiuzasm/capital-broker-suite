@@ -55,6 +55,12 @@ export const operationFields: Record<LeadOperation, Field[]> = {
     { section: "property", key: "state", label: "UF do imóvel" },
     { section: "property", key: "neighborhood", label: "Bairro do imóvel" },
     { section: "property", key: "chosen", label: "Imóvel escolhido", type: "yesno" },
+    {
+      section: "property",
+      key: "client_is_owner",
+      label: "O cliente já é o proprietário do imóvel?",
+      type: "yesno",
+    },
     { section: "property", key: "use_fgts", label: "Uso de FGTS", type: "yesno" },
     { section: "property", key: "active_financing", label: "Financiamento ativo", type: "yesno" },
   ],
