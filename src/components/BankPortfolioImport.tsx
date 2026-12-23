@@ -187,7 +187,6 @@ export function BankPortfolioImport() {
   if (!open)
     return (
       <Button
-        variant="outline"
         className="mb-4"
         onClick={() => {
           setOpen(true);

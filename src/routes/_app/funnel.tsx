@@ -152,14 +152,16 @@ function FunnelPage() {
 
   const activeLead = leads.find((l) => l.id === activeId);
 
-  const description = canEdit
-    ? "Arraste os cards entre as etapas para atualizar o status"
-    : "Acompanhe a evolução dos leads pelas etapas. Apenas administradores podem mover cards.";
+  const description = showBanks
+    ? "Acompanhe as propostas vinculadas aos leads da FCC."
+    : canEdit
+      ? "Arraste os cards entre as etapas para atualizar o status"
+      : "Acompanhe a evolução dos leads pelas etapas. Apenas administradores podem mover cards.";
 
   return (
     <PageContainer className="max-w-none">
       <PageHeader
-        title="Funil Comercial"
+        title={showBanks ? "Operações bancárias" : "Funil Comercial"}
         description={description}
         actions={
           role === "admin" ? (
@@ -179,6 +181,15 @@ function FunnelPage() {
         }
       />
 
+      {showBanks && board.isSuccess && !leads.length && (
+        <Card className="mb-4 p-4">
+          <h2 className="font-semibold">Nenhuma proposta vinculada</h2>
+          <p className="mt-1 text-sm text-muted-foreground">
+            Abra a Central de Importação para revisar as carteiras lidas pelo motor e aprovar os
+            vínculos.
+          </p>
+        </Card>
+      )}
       {showBanks && <BankPortfolioImport />}
       {showBanks && board.data && <BankRules rules={board.data.rules} />}
       {(showBanks ? board : funnel).isError || (showBanks ? board : funnel).isPending ? (
@@ -186,7 +197,7 @@ function FunnelPage() {
           error={(showBanks ? board : funnel).error}
           onRetry={() => void (showBanks ? board : funnel).refetch()}
         />
-      ) : (
+      ) : showBanks && !leads.length ? null : (
         <DndContext
           sensors={sensors}
           onDragStart={(e: DragStartEvent) => {
