@@ -153,7 +153,7 @@ function FunnelPage() {
   const activeLead = leads.find((l) => l.id === activeId);
 
   const description = showBanks
-    ? "Acompanhe as propostas vinculadas aos leads da FCC."
+    ? "Acompanhe as propostas vinculadas aos leads da Ferreira Costa Capital."
     : canEdit
       ? "Arraste os cards entre as etapas para atualizar o status"
       : "Acompanhe a evolução dos leads pelas etapas. Apenas administradores podem mover cards.";
