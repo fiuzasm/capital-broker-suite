@@ -30,6 +30,17 @@ export async function bankCall(input){
  const fields=sfi?[field("credit_amount","Crédito desejado","credit_amount"),field("property_value","Valor do imóvel","property_value")]:[field(bank+"_cpf","CPF","cpf"),field(bank+"_civil","Estado civil","marital_status",bank==="galleria"?{"Casado(a)":"Casado"}:{Casado:"Casado"})];
  if(bank==="galleria")fields.push(field("galleria_responsible","Responsável","galleria_responsible"),field("galleria_property_area","Área construída","property_area"));
  switch(action){
+ case "portfolioStart":
+ case "portfolioCoverage":
+   return input.institutions.map(institution=>({institution,total:institution==="creditas"?2:0,last_success:"2026-12-20T12:00:00Z",
+     job:{status:institution==="cashme"?"failed":"completed",proposals_found:institution==="creditas"?2:0,proposals_processed:institution==="creditas"?2:0,
+       proposals_failed:0,finished_at:"2026-12-23T12:00:00Z",errors:institution==="cashme"?[{reason:"authentication_required"}]:[]}}));
+ case "portfolioList":
+   return {total:2,items:[["portfolio-001","Cliente da carteira","create"],["portfolio-002","Titular pendente","review"]]
+     .map(([proposal,name,situation])=>({institution:bank,proposal,name,situation,product:"Home Equity",revision:1,seen:"2026-12-23T12:00:00Z",
+        status:"Aprovado",updated:"2026-12-20",documentEnd:situation==="create"?"4725":null,lead:null,candidates:[]}))};
+ case "portfolioImport":
+   return input.items.map(({institution,proposal})=>({institution,proposal,result:"created"}));
  case "load":return {product,client:linkedFolder,operations:[...ops.values()],audit:[],transfers:[]};
  case "folderSearch":if(location.hash==="#documents-offline")throw new Error("Nextcloud indisponível.");return [{id:"pasta-existente",name:"Cliente Sintético",path:"Crédito/Cliente Sintético"}];
  case "folderSelect":if(!input.confirmed || input.client!=="pasta-existente")throw new Error("Confirmação obrigatória.");linkedFolder=input.client;return {};
@@ -74,7 +85,7 @@ export async function bankCall(input){
 `;
 await build({
   stdin: {
-    contents: `import React from "react";import {createRoot} from "react-dom/client";import {QueryClient,QueryClientProvider} from "@tanstack/react-query";import {LeadBanking} from "./src/components/LeadBanking";import {NextcloudLeadFolder} from "./src/components/NextcloudLeadFolder";createRoot(document.getElementById("root")).render(<QueryClientProvider client={new QueryClient()}>{location.hash.startsWith("#documents")?<NextcloudLeadFolder lead="lead-sintetico"/>:<LeadBanking lead="lead-sintetico" summary={{name:"Cliente Sintético", amount:200000, modality:"Crédito com garantia", collateral:"Apartamento"}} documents={[]}/>}</QueryClientProvider>);`,
+    contents: `import React from "react";import {createRoot} from "react-dom/client";import {QueryClient,QueryClientProvider} from "@tanstack/react-query";import {LeadBanking} from "./src/components/LeadBanking";import {BankPortfolioImport} from "./src/components/BankPortfolioImport";import {NextcloudLeadFolder} from "./src/components/NextcloudLeadFolder";createRoot(document.getElementById("root")).render(<QueryClientProvider client={new QueryClient()}>{location.hash==="#portfolio"?<BankPortfolioImport/>:location.hash.startsWith("#documents")?<NextcloudLeadFolder lead="lead-sintetico"/>:<LeadBanking lead="lead-sintetico" summary={{name:"Cliente Sintético", amount:200000, modality:"Crédito com garantia", collateral:"Apartamento"}} documents={[]}/>}</QueryClientProvider>);`,
     loader: "tsx",
     resolveDir: process.cwd(),
   },

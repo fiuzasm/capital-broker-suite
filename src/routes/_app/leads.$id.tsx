@@ -10,7 +10,7 @@ import { LeadOperationDetails } from "@/components/LeadOperationDetails";
 import { partnerRpc } from "@/lib/partner-operations/operator";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { PageContainer, PageHeader } from "@/components/PageHeader";
 import { Card } from "@/components/ui/card";
@@ -133,7 +133,11 @@ function slugify(s: string) {
   );
 }
 
-export const Route = createFileRoute("/_app/leads/$id")({ component: LeadDetail });
+export const Route = createFileRoute("/_app/leads/$id")({
+  component: LeadDetail,
+  validateSearch: (search): { tab?: "bank-integration" } =>
+    search.tab === "bank-integration" ? { tab: "bank-integration" } : {},
+});
 
 type DocVersion = {
   id: string;
@@ -159,7 +163,9 @@ function LeadDetail() {
   const newFileInputRef = useRef<HTMLInputElement>(null);
   const replaceInputRef = useRef<HTMLInputElement>(null);
   const [uploading, setUploading] = useState(false);
-  const [tab, setTab] = useState("overview");
+  const { tab: requestedTab } = Route.useSearch();
+  const [tab, setTab] = useState<string>(requestedTab ?? "overview");
+  useEffect(() => { if (requestedTab) setTab(requestedTab); }, [requestedTab, id]);
   const [replacingDocName, setReplacingDocName] = useState<string | null>(null);
   const [expanded, setExpanded] = useState<Set<string>>(new Set());
   const [generatingDefense, setGeneratingDefense] = useState(false);

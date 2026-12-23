@@ -1,3 +1,5 @@
+import { portfolioActions } from "./portfolio";
+import { portfolioOperator } from "./portfolio.server";
 import { fieldIssue } from "./field-format";
 import { bankSpan } from "./timing.server";
 import { leadProduct, destination } from "./shared-form";
@@ -114,8 +116,13 @@ const actions = z.discriminatedUnion("action", [
   }),
   z.object({ action: z.literal("link"), ...details, confirmed: z.literal(true) }),
   z.object({ action: z.literal("unlink"), ...details, reason: z.string().trim().min(8).max(300) }),
-  z.object({ action: z.literal("mode"), ...perBank, mode }),
-  z.object({ action: z.literal("stage"), ...perBank, stage: z.enum(STATUS_ORDER) }),
+  z.object({ action: z.literal("mode"), ...perBank, mode, operation: leadId.optional() }),
+  z.object({
+    action: z.literal("stage"),
+    ...perBank,
+    stage: z.enum(STATUS_ORDER),
+    operation: leadId.optional(),
+  }),
   z.object({ action: z.literal("form"), ...preparation, sharedContext: z.boolean().optional() }),
   z.object({ action: z.literal("formContext"), ...base }),
   z.object({
@@ -212,7 +219,6 @@ async function board() {
 
 export async function bankOperator(request: Request) {
   try {
-    const actor = await requireAdmin(request);
     const bytes = await readFinanceBody(request, 100000);
     if (!bytes) return bankResponse({ error: "Requisição excede o limite." }, 413);
     let raw: unknown;
@@ -221,6 +227,12 @@ export async function bankOperator(request: Request) {
     } catch {
       return bankResponse({ error: "Requisição inválida." }, 400);
     }
+    const portfolio = portfolioActions.safeParse(raw);
+    if (portfolio.success)
+      return bankResponse(
+        await portfolioOperator(portfolio.data, await requireAdmin(request, true)),
+      );
+    const actor = await requireAdmin(request);
     const parsed = await bankSpan("decode", () => actions.safeParse(raw));
     if (!parsed.success) return bankResponse({ error: "Ação ou dados inválidos." }, 400);
     const input = parsed.data;
@@ -420,6 +432,7 @@ export async function bankOperator(request: Request) {
       case "details":
         return bankResponse(await historyPage(input.institution, input.proposal, input.page));
       case "link": {
+        await requireAdmin(request, true);
         const candidate = await engine(
           "/proposals/" + encodeURIComponent(input.proposal),
           proposal,
@@ -447,13 +460,10 @@ export async function bankOperator(request: Request) {
       case "mode":
       case "stage":
         return bankResponse(
-          await change(
-            id,
-            input.institution,
-            actor,
-            input.action,
-            input.action === "mode" ? { mode: input.mode } : { stage: input.stage },
-          ),
+          await change(id, input.institution, actor, input.action, {
+            ...(input.action === "mode" ? { mode: input.mode } : { stage: input.stage }),
+            operation_id: input.operation,
+          }),
         );
       case "formContext":
         return bankResponse(await formContext(client, defaults));

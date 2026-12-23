@@ -14,7 +14,7 @@ export function checked<T>(result: { data: T; error: { code?: string } | null })
   return result.data;
 }
 
-export async function requireAdmin(request: Request) {
+export async function requireAdmin(request: Request, mfa = false) {
   const token = request.headers.get("authorization")?.match(/^Bearer ([\w.-]+)$/)?.[1];
   const url = process.env.SUPABASE_URL;
   const key = process.env.SUPABASE_PUBLISHABLE_KEY;
@@ -28,6 +28,8 @@ export async function requireAdmin(request: Request) {
   if (auth.error || !auth.data?.claims.sub) throw new BankError(401, "Sua sessão expirou.");
   if (checked(await client.rpc("bank_integration_admin")) !== true)
     throw new BankError(403, "Acesso exclusivo de administradores ativos.");
+  if (mfa && auth.data.claims.aal !== "aal2")
+    throw new BankError(403, "Confirme o MFA para acessar a importação de carteiras.");
   return auth.data.claims.sub;
 }
 
@@ -68,6 +70,7 @@ export async function operation(lead: string, institution: Bank) {
       .select("*")
       .eq("lead_id", lead)
       .eq("institution", institution)
+      .eq("active", true)
       .maybeSingle(),
   ) as BankOperation | null;
 }
