@@ -54,6 +54,12 @@ function identity(row: Item) {
   return validated.isValid ? validated.digits : null;
 }
 
+function validatedReviewDocument(value: string) {
+  if (!/^[0-9./ -]+$/.test(value)) return null;
+  const result = validateTaxId(value);
+  return result.isValid ? result.digits : null;
+}
+
 async function classify(row: Item) {
   const operation = checked(
     await db
@@ -105,14 +111,39 @@ async function apply(actor: string, batch: string, accepted: Selection) {
   }
   if (row.revision !== accepted.revision || row.last_seen !== accepted.seen)
     throw new BankError(409, "A coleta mudou após a revisão. Atualize a seleção.");
+  const bankDocument = identity(row);
+  const review = accepted.decision === "review" || accepted.decision === "reviewCreate";
+  const confirmedDocument = accepted.document ? validatedReviewDocument(accepted.document) : null;
+  if (
+    accepted.document &&
+    (!review || !confirmedDocument || (bankDocument && bankDocument !== confirmedDocument))
+  )
+    throw new BankError(409, "Confira o documento informado com o titular da proposta.");
   if (
     (accepted.decision === "link" &&
       (identified.situation !== "link" || identified.lead !== accepted.lead)) ||
-    (accepted.decision === "review" &&
-      (identified.situation !== "review" || !accepted.lead || !accepted.reason)) ||
+    (review &&
+      (identified.situation !== "review" ||
+        (accepted.reason?.length ?? 0) < 8 ||
+        (accepted.decision === "review" && !accepted.lead))) ||
     accepted.decision === "refresh"
   )
-    throw new BankError(409, "A situação no CRM mudou. Revise o vínculo.");
+    throw new BankError(409, "A situação no CRM mudou. Revise a seleção.");
+  if (accepted.decision === "reviewCreate") {
+    if (!confirmedDocument)
+      throw new BankError(422, "Informe o CPF ou CNPJ conferido para criar o lead.");
+    const matches = checked(
+      await db.rpc("bank_portfolio_candidates", {
+        p_document: confirmedDocument,
+        p_name: row.proposal.customer.name,
+      }),
+    );
+    if (matches.length)
+      throw new BankError(
+        409,
+        "Já existe um cadastro possível. Pesquise e selecione o lead correto.",
+      );
+  }
   const revisions = await readObservations(accepted.institution, accepted.proposal, 0);
   if (revisions.at(-1)?.revision !== row.revision)
     throw new BankError(409, "O histórico mudou após a revisão. Atualize a seleção.");
@@ -132,14 +163,16 @@ async function apply(actor: string, batch: string, accepted: Selection) {
       p_actor: actor,
       p_institution: accepted.institution,
       p_proposal: accepted.proposal,
-      p_choice: accepted.decision,
+      p_choice: accepted.decision === "reviewCreate" ? "create" : accepted.decision,
       p_lead: accepted.lead,
-      p_reason: accepted.reason ?? null,
+      p_reason: confirmedDocument
+        ? "Documento conferido pelo administrador. " + (accepted.reason ?? "")
+        : (accepted.reason ?? null),
       p_batch: batch,
       p_product: crmProduct,
       p_holder: {
         name: row.proposal.customer.name,
-        document: identity(row),
+        document: bankDocument ?? confirmedDocument,
         email: z.email().safeParse(row.holder?.email).data ?? null,
         phone:
           row.holder?.phone && /^[+() .0-9-]{8,25}$/.test(row.holder.phone)
@@ -156,6 +189,30 @@ async function apply(actor: string, batch: string, accepted: Selection) {
 
 export async function portfolioOperator(input: z.infer<typeof portfolioActions>, actor: string) {
   switch (input.action) {
+    case "portfolioLeadSearch": {
+      const document = validatedReviewDocument(input.q);
+      if (document) {
+        const matches = z.array(candidate).parse(
+          checked(
+            await db.rpc("bank_portfolio_candidates", {
+              p_document: document,
+              p_name: null,
+            }),
+          ),
+        );
+        return matches.map(({ id, client_name }) => ({ id, client_name }));
+      }
+      const escaped = input.q.replace(/[\\%_]/g, "\\$&");
+      return checked(
+        await db
+          .from("leads")
+          .select("id, client_name")
+          .ilike("client_name", "%" + escaped + "%")
+          .order("client_name")
+          .order("id")
+          .limit(15),
+      );
+    }
     case "portfolioMovements": {
       const linked = checked(
         await db
@@ -247,7 +304,12 @@ export async function portfolioOperator(input: z.infer<typeof portfolioActions>,
       return { total, items: results };
     }
     case "portfolioImport": {
-      if (input.items.length > 1 && input.items.some((entry) => entry.decision === "review"))
+      if (
+        input.items.length > 1 &&
+        input.items.some(
+          (entry) => entry.decision === "review" || entry.decision === "reviewCreate",
+        )
+      )
         throw new BankError(400, "Revise as identidades ambíguas individualmente.");
       const results = [];
       for (const entry of input.items) {

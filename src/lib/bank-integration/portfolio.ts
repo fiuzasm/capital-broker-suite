@@ -7,7 +7,8 @@ export const selection = z.object({
   ...operation,
   revision: z.number().int().positive(),
   seen: z.iso.datetime({ offset: true }),
-  decision: z.enum(["create", "link", "review", "refresh"]),
+  decision: z.enum(["create", "link", "review", "reviewCreate", "refresh"]),
+  document: z.string().trim().max(24).optional(),
   lead: z.string().uuid().nullable(),
   reason: z.string().trim().max(500).optional(),
 });
@@ -18,6 +19,7 @@ export const portfolioActions = z.discriminatedUnion("action", [
     lead: z.string().uuid(),
     page: z.number().int().min(1).max(1_000_000),
   }),
+  z.object({ action: z.literal("portfolioLeadSearch"), q: z.string().trim().min(3).max(120) }),
   z.object({ action: z.literal("portfolioStart"), institutions: z.array(bank).min(1).max(3) }),
   z.object({ action: z.literal("portfolioCoverage"), institutions: z.array(bank).min(1).max(3) }),
   z.object({

@@ -39,8 +39,14 @@ export async function bankCall(input){
    return {total:2,items:[["portfolio-001","Cliente da carteira","create"],["portfolio-002","Titular pendente","review"]]
      .map(([proposal,name,situation])=>({institution:bank,proposal,name,situation,product:"Home Equity",revision:1,seen:"2026-12-23T12:00:00Z",
         status:"Aprovado",updated:"2026-12-20",documentEnd:situation==="create"?"4725":null,lead:null,candidates:[]}))};
+ case "portfolioLeadSearch":
+   return [{id:"6d8a4fc0-0baf-45bf-8d74-d4abc3a5fb24",client_name:"Cliente existente sintético"}];
  case "portfolioImport":
-   return input.items.map(({institution,proposal})=>({institution,proposal,result:"created"}));
+   return input.items.map(({institution,proposal,decision,lead,document})=>{
+     if(decision==="review" && lead!=="6d8a4fc0-0baf-45bf-8d74-d4abc3a5fb24")throw new Error("Selecione o cadastro encontrado.");
+     if(decision==="reviewCreate" && document!=="52998224725")throw new Error("Confira o documento de teste.");
+     return {institution,proposal,result:decision==="review"?"linked":"created"};
+   });
  case "load":return {product,client:linkedFolder,operations:[...ops.values()],audit:[],transfers:[]};
  case "folderSearch":if(location.hash==="#documents-offline")throw new Error("Nextcloud indisponível.");return [{id:"pasta-existente",name:"Cliente Sintético",path:"Crédito/Cliente Sintético"}];
  case "folderSelect":if(!input.confirmed || input.client!=="pasta-existente")throw new Error("Confirmação obrigatória.");linkedFolder=input.client;return {};
