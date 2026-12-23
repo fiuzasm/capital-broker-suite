@@ -165,7 +165,9 @@ function LeadDetail() {
   const [uploading, setUploading] = useState(false);
   const { tab: requestedTab } = Route.useSearch();
   const [tab, setTab] = useState<string>(requestedTab ?? "overview");
-  useEffect(() => { if (requestedTab) setTab(requestedTab); }, [requestedTab, id]);
+  useEffect(() => {
+    if (requestedTab) setTab(requestedTab);
+  }, [requestedTab, id]);
   const [replacingDocName, setReplacingDocName] = useState<string | null>(null);
   const [expanded, setExpanded] = useState<Set<string>>(new Set());
   const [generatingDefense, setGeneratingDefense] = useState(false);
