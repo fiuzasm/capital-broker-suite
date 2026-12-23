@@ -25,7 +25,7 @@ const jobLabels: Record<string, string> = {
 };
 
 type Row = Pick<Selection, "institution" | "proposal" | "revision" | "seen" | "lead"> & {
-  situation: Selection["decision"];
+  situation: Exclude<Selection["decision"], "reviewCreate">;
   name: string | null;
   product: string | null;
   status: string | null;
@@ -72,11 +72,17 @@ export function BankPortfolioImport() {
   const [manual, setManual] = useState<Row | null>(null);
   const [lead, setLead] = useState("");
   const [reason, setReason] = useState("");
+  const [leadSearch, setLeadSearch] = useState("");
+  const [leadResults, setLeadResults] = useState<Row["candidates"] | null>(null);
+  const [searchingLead, setSearchingLead] = useState(false);
+  const [reviewAction, setReviewAction] = useState<"review" | "reviewCreate">("review");
+  const [document, setDocument] = useState("");
   const [results, setResults] = useState<Result[]>([]);
   const [pending, setPending] = useState(false);
   const [cancelled, setCancelled] = useState(false);
   const [error, setError] = useState("");
   const cancel = useRef(false);
+  const reviewVersion = useRef(0);
   const coverage = useQuery({
     queryKey: ["portfolio-coverage", selected],
     enabled: open && selected.length > 0,
@@ -130,12 +136,18 @@ export function BankPortfolioImport() {
     setError("");
     setResults([]);
     setStep("report");
+    let keepReview = false;
     const batch = crypto.randomUUID();
     try {
       for (let offset = 0; offset < entries.length && !cancel.current; offset += 2) {
         const items = entries.slice(offset, offset + 2);
         const reply = await bankCall<Result[]>({ action: "portfolioImport", batch, items });
         setResults((previous) => [...previous, ...reply]);
+        if (manual && reply[0]?.result === "failed") {
+          keepReview = true;
+          setStep("select");
+          setError(reply[0].error ?? "Não foi possível concluir a revisão.");
+        }
         setPicks((previous) => {
           const remaining = { ...previous };
           for (const result of reply)
@@ -144,11 +156,18 @@ export function BankPortfolioImport() {
         });
       }
     } catch (failure) {
+      if (manual) {
+        keepReview = true;
+        setStep("select");
+      }
       setError(failure instanceof Error ? failure.message : "A importação foi interrompida.");
     } finally {
       setCancelled(cancel.current);
       setPending(false);
-      setManual(null);
+      if (!keepReview) {
+        setManual(null);
+        setDocument("");
+      }
       void cache.invalidateQueries({ queryKey: ["portfolio-list"] });
       void cache.invalidateQueries({ queryKey: ["bank-board"] });
       void cache.invalidateQueries({ queryKey: ["leads-list"] });
@@ -412,9 +431,15 @@ export function BankPortfolioImport() {
                             size="sm"
                             variant="outline"
                             onClick={() => {
+                              reviewVersion.current++;
+                              setSearchingLead(false);
                               setManual(row);
                               setLead("");
                               setReason("");
+                              setLeadSearch(row.name ?? "");
+                              setLeadResults(null);
+                              setReviewAction("review");
+                              setDocument("");
                             }}
                           >
                             Revisar
@@ -465,47 +490,158 @@ export function BankPortfolioImport() {
             </Button>
           </footer>
           {manual && (
-            <form
-              className="space-y-2 rounded border p-4"
-              onSubmit={(event) => {
-                event.preventDefault();
-                void commit([{ ...manual, decision: "review", lead: lead.trim(), reason }]);
-              }}
-            >
+            <section className="space-y-3 rounded border p-4">
               <h3 className="font-medium">
-                Revisar {banks[manual.institution]} · {manual.proposal}
+                Revisar {manual.name ?? "titular"} · {banks[manual.institution]} · {manual.proposal}
               </h3>
-              {manual.candidates.map((candidate) => (
-                <label className="block" key={candidate.id}>
-                  <input
-                    type="radio"
-                    checked={lead === candidate.id}
-                    onChange={() => setLead(candidate.id)}
-                  />{" "}
-                  <Link to="/leads/$id" params={{ id: candidate.id }}>
-                    {candidate.client_name}
-                  </Link>
+              <p className="text-sm text-muted-foreground">
+                Confira quem é o titular. Se já houver cadastro, escolha o lead. Se ainda não
+                houver, informe o documento conferido para criar um.
+              </p>
+              <div className="flex flex-wrap gap-2">
+                <Button
+                  type="button"
+                  size="sm"
+                  variant={reviewAction === "review" ? "default" : "outline"}
+                  onClick={() => setReviewAction("review")}
+                >
+                  Vincular cadastro existente
+                </Button>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant={reviewAction === "reviewCreate" ? "default" : "outline"}
+                  onClick={() => setReviewAction("reviewCreate")}
+                >
+                  Criar novo lead
+                </Button>
+              </div>
+              {reviewAction === "review" && (
+                <form
+                  className="flex flex-wrap items-end gap-2"
+                  onSubmit={async (event) => {
+                    event.preventDefault();
+                    setError("");
+                    const version = ++reviewVersion.current;
+                    setSearchingLead(true);
+                    setLead("");
+                    try {
+                      const matches = await bankCall<Row["candidates"]>({
+                        action: "portfolioLeadSearch",
+                        q: leadSearch,
+                      });
+                      if (version === reviewVersion.current) setLeadResults(matches);
+                    } catch (failure) {
+                      if (version === reviewVersion.current)
+                        setError(
+                          failure instanceof Error ? failure.message : "Falha ao pesquisar leads.",
+                        );
+                    } finally {
+                      if (version === reviewVersion.current) setSearchingLead(false);
+                    }
+                  }}
+                >
+                  <label className="text-sm">
+                    Buscar lead por nome, CPF ou CNPJ
+                    <Input
+                      value={leadSearch}
+                      maxLength={120}
+                      onChange={(event) => setLeadSearch(event.target.value)}
+                    />
+                  </label>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    disabled={searchingLead || leadSearch.trim().length < 3}
+                  >
+                    Buscar lead
+                  </Button>
+                </form>
+              )}
+              <form
+                className="space-y-2"
+                onSubmit={(event) => {
+                  event.preventDefault();
+                  void commit([
+                    {
+                      ...manual,
+                      decision: reviewAction,
+                      lead: reviewAction === "review" ? lead : null,
+                      reason,
+                      document: reviewAction === "reviewCreate" ? document : undefined,
+                    },
+                  ]);
+                }}
+              >
+                {reviewAction === "review" ? (
+                  <fieldset className="space-y-1">
+                    <legend className="text-sm font-medium">Selecione o cadastro do titular</legend>
+                    {(leadResults ?? manual.candidates).length === 0 && (
+                      <p className="text-sm text-muted-foreground">
+                        Nenhum cadastro sugerido. Pesquise para confirmar se já existe.
+                      </p>
+                    )}
+                    {(leadResults ?? manual.candidates).map((candidate) => (
+                      <div className="flex flex-wrap items-center gap-2 text-sm" key={candidate.id}>
+                        <label>
+                          <input
+                            type="radio"
+                            name="portfolio-lead"
+                            checked={lead === candidate.id}
+                            onChange={() => setLead(candidate.id)}
+                          />{" "}
+                          {candidate.client_name}
+                        </label>
+                        <a
+                          className="underline"
+                          href={"/leads/" + candidate.id}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                        >
+                          Conferir ficha
+                        </a>
+                      </div>
+                    ))}
+                  </fieldset>
+                ) : (
+                  <label className="block text-sm">
+                    CPF ou CNPJ conferido do titular
+                    <Input
+                      required
+                      autoComplete="off"
+                      inputMode="numeric"
+                      maxLength={24}
+                      value={document}
+                      onChange={(event) => setDocument(event.target.value)}
+                    />
+                  </label>
+                )}
+                <label className="block text-sm">
+                  Como você confirmou o titular?
+                  <Input
+                    required
+                    minLength={8}
+                    maxLength={500}
+                    value={reason}
+                    placeholder="Exemplo: conferi o documento na ficha do cliente"
+                    onChange={(event) => setReason(event.target.value)}
+                  />
                 </label>
-              ))}
-              <label className="block text-sm">
-                ID do lead confirmado
-                <Input required value={lead} onChange={(event) => setLead(event.target.value)} />
-              </label>
-              <label className="block text-sm">
-                Evidência usada para confirmar o titular
-                <Input
-                  required
-                  minLength={8}
-                  maxLength={500}
-                  value={reason}
-                  onChange={(event) => setReason(event.target.value)}
-                />
-              </label>
-              <Button>Confirmar vínculo individual</Button>{" "}
-              <Button type="button" variant="outline" onClick={() => setManual(null)}>
-                Fechar revisão
-              </Button>
-            </form>
+                <Button
+                  disabled={
+                    reason.trim().length < 8 ||
+                    (reviewAction === "review" ? !lead : !document.trim())
+                  }
+                >
+                  {reviewAction === "review"
+                    ? "Confirmar vínculo individual"
+                    : "Criar lead e vincular"}
+                </Button>{" "}
+                <Button type="button" variant="outline" onClick={() => setManual(null)}>
+                  Fechar revisão
+                </Button>
+              </form>
+            </section>
           )}
         </>
       )}
