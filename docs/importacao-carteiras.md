@@ -1,6 +1,6 @@
 # Importação de operações bancárias
 
-No Funil, abra **Operações bancárias → Importar operações bancárias** e confirme o MFA. A central agenda a leitura de cada carteira no worker Selenium existente. O painel mostra os contadores do job, o total no catálogo acumulado e a data da última leitura completa. Os três números podem divergir quando a conta deixa de listar operações antigas ou uma leitura falha.
+No Funil, abra **Operações bancárias → Importar operações bancárias** com sua conta de administrador. A central agenda a leitura de cada carteira no worker Selenium existente. O painel mostra os contadores do job, o total no catálogo acumulado e a data da última leitura completa. Os três números podem divergir quando a conta deixa de listar operações antigas ou uma leitura falha.
 
 Selecione as propostas que serão importadas e confira o destino antes de aprovar. Um CPF ou CNPJ completo e validado permite sugerir a criação ou localizar um lead existente. Um documento compartilhado por vários leads ou um nome coincidente sem confirmação deixa a proposta em revisão. Registre a evidência antes de vincular um caso ambíguo individualmente. As operações já vinculadas podem ser reconciliadas novamente.
 
@@ -17,7 +17,7 @@ Cada proposta é confirmada em uma transação SQL. Se o processamento for inter
 
 Status sem equivalência aprovada aparecem em **Mapeamento pendente** para cards automáticos. Operações canceladas, concluídas ou com recurso liberado mantêm o status original. A carteira deve confirmar o pagamento antes de usar a etapa **Pago**. O modo manual mantém a coluna escolhida e continua recebendo atualizações na ficha.
 
-A unidade `fcc-credit-integration-reconcile.timer` dispara a reconciliação a cada hora, no minuto 39. Use o timer para alterar a frequência conforme a capacidade do servidor. O agendamento diário da Vercel continua disponível. A entrega assinada processa revisões que o motor já observou e a reconciliação busca revisões pendentes. A importação inicial grava as observações no histórico, com resumo na central. Revisões posteriores de status, etapa, subetapa ou pendência geram avisos no sino para administradores com MFA. O aviso abre a integração bancária da ficha.
+A unidade `fcc-credit-integration-reconcile.timer` dispara a reconciliação a cada hora, no minuto 39. Use o timer para alterar a frequência conforme a capacidade do servidor. O agendamento diário da Vercel continua disponível. A entrega assinada processa revisões que o motor já observou e a reconciliação busca revisões pendentes. A importação inicial grava as observações no histórico, com resumo na central. Revisões posteriores de status, etapa, subetapa ou pendência geram avisos no sino para administradores ativos. O aviso abre a integração bancária da ficha.
 
 ## Ordem de implantação
 

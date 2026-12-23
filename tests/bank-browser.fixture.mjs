@@ -115,7 +115,7 @@ await build({
               ? fixture
               : path === "mfa"
                 ? 'export const AdminStepUp=()=> "Código do autenticador"'
-                : 'export const supabase={auth:{mfa:{getAuthenticatorAssuranceLevel:async()=>({data:{currentLevel:location.hash==="#mfa"?"aal1":"aal2"}})}}}',
+                : 'export const supabase={auth:{mfa:{getAuthenticatorAssuranceLevel:async()=>({data:{currentLevel:"aal1"}})}}}',
         }));
       },
     },
