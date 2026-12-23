@@ -22,31 +22,62 @@ const updates = new Set([
   "proposal.amount_changed",
 ]);
 
-export async function reconcile(op: BankOperation, source: string, eventId: string | null = null) {
-  if (!op.proposal_id) return;
-  const id = op.proposal_id;
-  const first = await historyPage(op.institution, id);
+export function observation(item: z.infer<typeof import("./contract").history>["items"][number]) {
+  const current = item.current;
+  return {
+    revision: item.revision,
+    moved: current.dates.updated_at,
+    detected: item.occurred_at,
+    data: {
+      ...current.status,
+      credit: current.credit,
+      protocol: current.source.protocol,
+      proposal_url: current.source.proposal_url,
+      operation_type: current.operation_type,
+      bank_created_at: current.dates.created_at,
+    },
+  };
+}
+
+export async function readObservations(
+  institution: BankOperation["institution"],
+  id: string,
+  after: number,
+) {
+  const first = await historyPage(institution, id);
   if (!first.items.length) throw new BankError(503, "Histórico bancário indisponível.");
   const revisions = new Map(first.items.map((entry) => [entry.revision, entry]));
   let items = first.items;
   for (
     let page = 2;
-    (page - 1) * 50 < first.total && items.every((entry) => entry.revision > op.revision);
+    (page - 1) * 50 < first.total && items.every((entry) => entry.revision > after);
     page++
   ) {
-    ({ items } = await historyPage(op.institution, id, page));
+    ({ items } = await historyPage(institution, id, page));
     if (!items.length) break;
     for (const entry of items) revisions.set(entry.revision, entry);
   }
   const updates = [...revisions.values()]
-    .filter((entry) => entry.revision > op.revision)
+    .filter((entry) => entry.revision > after)
     .sort((a, b) => a.revision - b.revision);
-  if (updates.some((entry, index) => entry.revision !== op.revision + index + 1))
-    throw new BankError(503, "O histórico mudou durante a coleta. A reconciliação será repetida.");
+  if (
+    updates.some(
+      (entry, index) =>
+        entry.revision !== after + index + 1 ||
+        entry.current.platform !== institution ||
+        entry.current.proposal_id !== id,
+    )
+  )
+    throw new BankError(503, "Histórico inconsistente. Atualize a consulta e tente novamente.");
+  return updates;
+}
+
+export async function reconcile(op: BankOperation, source: string, eventId: string | null = null) {
+  if (!op.proposal_id) return;
+  const id = op.proposal_id;
+  const updates = await readObservations(op.institution, id, op.revision);
   for (const item of updates) {
-    const current = item.current;
-    if (current.platform !== op.institution || current.proposal_id !== id)
-      throw new BankError(502, "Identidade bancária incompatível.");
+    const entry = observation(item);
     checked(
       await db.rpc("bank_project_observation", {
         p_operation: op.id,
@@ -54,14 +85,9 @@ export async function reconcile(op: BankOperation, source: string, eventId: stri
         p_revision: item.revision,
         p_source: source,
         p_event: eventId,
-        p_data: {
-          ...current.status,
-          credit: current.credit,
-          protocol: current.source.protocol,
-          bank_created_at: current.dates.created_at,
-        },
-        p_moved: current.dates.updated_at,
-        p_detected: item.occurred_at,
+        p_data: entry.data,
+        p_moved: entry.moved,
+        p_detected: entry.detected,
       }),
     );
   }

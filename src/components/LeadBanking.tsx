@@ -1,3 +1,4 @@
+import { toast } from "sonner";
 import {
   ArrowLeft,
   ArrowRight,
@@ -154,7 +155,9 @@ export function LeadBanking({
     );
   if (!state.data) return <p role="alert">{state.error?.message}</p>;
   const data = state.data;
-  const operations = new Map(data.operations.map((op) => [op.institution, op]));
+  const operations = new Map(
+    data.operations.filter((op) => op.active !== false).map((op) => [op.institution, op]),
+  );
   const institutions = (Object.keys(banks) as Bank[]).map((bank) => {
     const operation = operations.get(bank);
     const product = destination(
@@ -369,13 +372,24 @@ export function LeadBanking({
             )}
           </section>
         )}
+        {data.operations
+          .filter((op) => op.active === false)
+          .map((op) => (
+            <section className="rounded-xl border bg-card p-4" key={op.id}>
+              <h3 className="font-medium">
+                {banks[op.institution]} · {op.proposal_id}
+              </h3>
+              <p className="text-sm text-muted-foreground">Operação histórica</p>
+              <ExistingBankHistory lead={lead} operation={op} />
+            </section>
+          ))}
         <SharedBankReview
           draft={data.draft}
           official={data.product}
           key={lead + data.product}
           lead={lead}
           client={data.client}
-          operations={data.operations}
+          operations={data.operations.filter((op) => op.active !== false)}
           destinations={targets}
           step={step}
           onEdit={() => go(1)}
@@ -614,8 +628,13 @@ function BankPanel({
               </p>
               <p>
                 Protocolo {activeDetails.source.protocol ?? "indisponível"} · Crédito solicitado{" "}
-                {fmtBRL(Number(activeDetails.credit.requested_amount))}
+                {activeDetails.credit.requested_amount
+                  ? fmtBRL(Number(activeDetails.credit.requested_amount))
+                  : "indisponível"}
               </p>
+              {operation?.import_context?.participants && (
+                <PortalMovements lead={lead} operation={operation} />
+              )}
               <ul className="space-y-1 text-sm">
                 {details.data?.items.map((item) => (
                   <li key={item.revision}>
@@ -661,6 +680,164 @@ function BankPanel({
             </>
           )}
         </details>
+      )}
+    </section>
+  );
+}
+
+function ExistingBankHistory({ lead, operation }: { lead: string; operation: BankOperation }) {
+  const cache = useQueryClient();
+  const [page, setPage] = useState(0);
+  const history = useQuery({
+    queryKey: ["bank-historical", operation.id, page],
+    enabled: page > 0,
+    queryFn: () =>
+      bankCall<{
+        items: {
+          revision: number;
+          occurred_at: string;
+          current: {
+            status: {
+              raw_status: string | null;
+              current_stage: string | null;
+              substage: string | null;
+            };
+          };
+        }[];
+        total: number;
+      }>({
+        action: "details",
+        lead,
+        institution: operation.institution,
+        proposal: operation.proposal_id,
+        page,
+      }),
+  });
+  return (
+    <div className="space-y-2 text-sm">
+      <p>{operation.bank_data.raw_status ?? "Status indisponível"}</p>
+      {page > 0 && <PortalMovements lead={lead} operation={operation} />}
+      <label>
+        Modo do card{" "}
+        <select
+          value={operation.mode}
+          onChange={async (event) => {
+            try {
+              await bankCall({
+                action: "mode",
+                lead,
+                institution: operation.institution,
+                operation: operation.id,
+                mode: event.target.value,
+              });
+              await cache.invalidateQueries({ queryKey: ["bank-lead", lead] });
+              await cache.invalidateQueries({ queryKey: ["bank-board"] });
+            } catch (error) {
+              toast.error(error instanceof Error ? error.message : "Falha ao atualizar o modo.");
+            }
+          }}
+        >
+          <option value="automatic">Automático</option>
+          <option value="manual">Manual</option>
+        </select>
+      </label>
+      <div className="flex gap-2">
+        <Button
+          variant="outline"
+          size="sm"
+          disabled={page === 1}
+          onClick={() => setPage(page ? page - 1 : 1)}
+        >
+          {page ? "Anterior" : "Ver histórico"}
+        </Button>
+        {page > 0 && (
+          <Button
+            variant="outline"
+            size="sm"
+            disabled={page * 50 >= (history.data?.total ?? 0)}
+            onClick={() => setPage(page + 1)}
+          >
+            Seguinte
+          </Button>
+        )}
+      </div>
+      {page > 0 && history.isFetching && <Skeleton className="h-10" />}
+      {page > 0 && history.error && <p role="alert">{history.error.message}</p>}
+      <ul>
+        {history.data?.items.map((entry) => (
+          <li key={entry.revision}>
+            {new Date(entry.occurred_at).toLocaleString("pt-BR")} ·{" "}
+            {Object.values(entry.current.status).filter(Boolean).join(" · ")}
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+function PortalMovements({ lead, operation }: { lead: string; operation: BankOperation }) {
+  const [page, setPage] = useState(1);
+  const history = useQuery({
+    queryKey: ["bank-portal-movements", operation.id, page],
+    queryFn: () =>
+      bankCall<{
+        total: number;
+        items: { title: string; description: string | null; occurred_at: string | null }[];
+      }>({
+        action: "portfolioMovements",
+        lead,
+        institution: operation.institution,
+        proposal: operation.proposal_id,
+        page,
+      }),
+    retry: false,
+  });
+  return (
+    <section className="space-y-1 border-t pt-2 text-sm">
+      <h4 className="font-medium">Movimentações registradas no portal</h4>
+      {history.isFetching && <Skeleton className="h-8" />}
+      {history.error && <p role="alert">{history.error.message}</p>}
+      {history.data && !history.data.total && (
+        <p>O portal não forneceu movimentações para esta operação.</p>
+      )}
+      <ul>
+        {history.data?.items.map((movement, index) => (
+          <li key={index} className="py-1">
+            {movement.occurred_at && <time>{movement.occurred_at} · </time>}
+            {movement.title}
+            {movement.description && (
+              <p className="text-muted-foreground">{movement.description}</p>
+            )}
+          </li>
+        ))}
+      </ul>
+      {(history.data?.total ?? 0) > 50 && (
+        <div className="flex gap-2">
+          <Button
+            size="sm"
+            variant="outline"
+            disabled={page <= 1}
+            onClick={() => setPage(page - 1)}
+          >
+            Mais recentes
+          </Button>
+          <Button
+            size="sm"
+            variant="outline"
+            disabled={page * 50 >= (history.data?.total ?? 0)}
+            onClick={() => setPage(page + 1)}
+          >
+            Mais antigas
+          </Button>
+        </div>
+      )}
+      {!!operation.import_context?.participants?.length && (
+        <p>
+          Participantes ·{" "}
+          {operation.import_context.participants
+            .map((participant) => participant.role + " · " + participant.name)
+            .join(" / ")}
+        </p>
       )}
     </section>
   );

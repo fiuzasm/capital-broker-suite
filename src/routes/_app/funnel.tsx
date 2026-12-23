@@ -1,3 +1,4 @@
+import { BankPortfolioImport } from "@/components/BankPortfolioImport";
 import { Button } from "@/components/ui/button";
 import { bankCall } from "@/lib/bank-integration/browser";
 import { banks, type Bank, type BankOperation } from "@/lib/bank-integration/contract";
@@ -81,7 +82,17 @@ function FunnelPage() {
         ...operation.leads,
         id: operation.id,
         leadId: operation.lead_id,
-        status: operation.stage,
+        status:
+          operation.mode === "automatic" &&
+          operation.proposal_id &&
+          operation.revision > 0 &&
+          !board.data?.rules.some(
+            (rule) =>
+              rule.institution === operation.institution &&
+              rule.bank_status === operation.bank_data.normalized_status,
+          )
+            ? "mapping_pending"
+            : operation.stage,
         desired_credit: operation.bank_data.credit?.requested_amount
           ? Number(operation.bank_data.credit.requested_amount)
           : null,
@@ -103,6 +114,7 @@ function FunnelPage() {
           action: "stage",
           lead: lead.leadId,
           institution: lead.operation.institution,
+          operation: lead.operation.id,
           stage: newStatus,
         });
         void qc.invalidateQueries({ queryKey: ["bank-board"] });
@@ -167,6 +179,7 @@ function FunnelPage() {
         }
       />
 
+      {showBanks && <BankPortfolioImport />}
       {showBanks && board.data && <BankRules rules={board.data.rules} />}
       {(showBanks ? board : funnel).isError || (showBanks ? board : funnel).isPending ? (
         <QueryFeedback
@@ -182,7 +195,7 @@ function FunnelPage() {
           onDragEnd={onDragEnd}
         >
           <div className="flex gap-4 overflow-x-auto pb-4 -mx-2 px-2">
-            {STATUS_ORDER.map((status) => {
+            {(showBanks ? [...STATUS_ORDER, "mapping_pending"] : STATUS_ORDER).map((status) => {
               const colLeads = leads.filter((l) => l.status === status);
               const total = colLeads.reduce((s, l) => s + Number(l.desired_credit || 0), 0);
               return (
@@ -191,7 +204,7 @@ function FunnelPage() {
                   status={status}
                   count={colLeads.length}
                   total={total}
-                  canEdit={canEdit}
+                  canEdit={canEdit && status !== "mapping_pending"}
                 >
                   {colLeads.map((l) => (
                     <KanbanCard key={l.id} lead={l} canEdit={canEdit} />
@@ -234,7 +247,9 @@ function KanbanColumn({
     >
       <div className="p-3 border-b bg-card rounded-t-lg sticky top-0">
         <div className="flex items-center justify-between mb-1">
-          <h3 className="font-semibold text-sm text-primary">{STATUS_LABELS[status]}</h3>
+          <h3 className="font-semibold text-sm text-primary">
+            {status === "mapping_pending" ? "Mapeamento pendente" : STATUS_LABELS[status]}
+          </h3>
           <span className="text-xs font-bold bg-primary/10 text-primary px-2 py-0.5 rounded-full">
             {count}
           </span>
@@ -284,6 +299,8 @@ function KanbanCard({
       {lead.operation && (
         <p className="mb-2 text-xs font-medium">
           {banks[lead.operation.institution]} ·{" "}
+          {lead.operation.proposal_id && `#${lead.operation.proposal_id} · `}
+          {!lead.operation.active && "Histórica · "}
           {lead.operation.mode === "automatic" ? "Automático" : "Manual"}
           {lead.operation.bank_data.raw_status && " · " + lead.operation.bank_data.raw_status}
         </p>

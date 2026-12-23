@@ -31,6 +31,9 @@ export const proposal = z.object({
     approved_amount: z.string().nullable(),
     contracted_amount: z.string().nullable(),
     currency: z.string().nullable(),
+    requested_term_months: z.number().nullable().optional(),
+    approved_term_months: z.number().nullable().optional(),
+    observed_values: z.record(z.string(), z.string()).optional(),
   }),
   status: z.object({
     raw_status: z.string().nullable(),
@@ -44,7 +47,11 @@ export const proposal = z.object({
     updated_at: z.string().nullable(),
     collected_at: z.string(),
   }),
-  source: z.object({ protocol: z.string().nullable() }),
+  source: z.object({
+    protocol: z.string().nullable(),
+    proposal_url: z.string().nullish(),
+    observed_fields: z.record(z.string(), z.string()).optional(),
+  }),
 });
 export const history = z.object({
   items: z.array(
@@ -107,6 +114,8 @@ export const review = z.object({
 export type BankOperation = {
   id: string;
   lead_id: string;
+  active: boolean;
+  import_context?: { participants?: { role: string; name: string }[] };
   institution: Bank;
   stage: string;
   mode: z.infer<typeof mode>;

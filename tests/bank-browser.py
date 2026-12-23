@@ -171,6 +171,19 @@ def main():
             assert [box.is_enabled() for box in boxes] == [True, False, False]
             if not args.baseline:
                 browser.get("about:blank")
+                browser.get(page + "#portfolio")
+                click(browser, "Importar operações bancárias")
+                click(browser, "Consultar selecionadas")
+                wait_text(browser, "Autenticação pendente.")
+                click(browser, "Selecionar")
+                wait_text(browser, "Cliente da carteira")
+                assert len(browser.find_elements(By.CSS_SELECTOR, "tbody input[type=checkbox]")) == 1
+                browser.find_element(By.CSS_SELECTOR, "tbody input[type=checkbox]").click()
+                click(browser, "Revisar seleção (1)")
+                click(browser, "Aprovar importação")
+                wait_text(browser, "1 leads criados")
+                assert not browser.execute_script("return window.bankRequests.some(r=>r.action==='submitProposal')")
+                browser.get("about:blank")
                 browser.get(page + "#documents-select")
                 wait_text(browser, "Associe a pasta")
                 click(browser, "Pesquisar")

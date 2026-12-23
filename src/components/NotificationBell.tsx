@@ -106,7 +106,15 @@ export function NotificationBell() {
     if (!n.read_at) await markOne(n.id);
     if (n.link) {
       setOpen(false);
-      navigate({ to: n.link });
+      if (n.type === "bank_operation_update" && n.lead_id) {
+        navigate({
+          to: "/leads/$id",
+          params: { id: n.lead_id },
+          search: { tab: "bank-integration" },
+        });
+      } else {
+        navigate({ to: n.link });
+      }
     }
   };
 
