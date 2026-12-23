@@ -208,7 +208,10 @@ async function bindFolder(lead: string, actor: string, id: string) {
 
 async function board() {
   const cards = await readAllRows((after, limit) => {
-    const query = db.from("bank_operations").select("*, leads(client_name,client_type,city)");
+    const query = db
+      .from("bank_operations")
+      .select("*, leads(client_name,client_type,city)")
+      .not("proposal_id", "is", null);
     return (after ? query.gt("id", after) : query).order("id").limit(limit);
   });
   const mapping = checked(
