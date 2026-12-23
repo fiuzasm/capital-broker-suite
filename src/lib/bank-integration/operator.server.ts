@@ -232,9 +232,7 @@ export async function bankOperator(request: Request) {
     }
     const portfolio = portfolioActions.safeParse(raw);
     if (portfolio.success)
-      return bankResponse(
-        await portfolioOperator(portfolio.data, await requireAdmin(request, true)),
-      );
+      return bankResponse(await portfolioOperator(portfolio.data, await requireAdmin(request)));
     const actor = await requireAdmin(request);
     const parsed = await bankSpan("decode", () => actions.safeParse(raw));
     if (!parsed.success) return bankResponse({ error: "Ação ou dados inválidos." }, 400);
@@ -435,7 +433,6 @@ export async function bankOperator(request: Request) {
       case "details":
         return bankResponse(await historyPage(input.institution, input.proposal, input.page));
       case "link": {
-        await requireAdmin(request, true);
         const candidate = await engine(
           "/proposals/" + encodeURIComponent(input.proposal),
           proposal,

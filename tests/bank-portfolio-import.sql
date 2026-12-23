@@ -31,6 +31,9 @@ BEGIN
   answer := public.bank_import_proposal(actor_id,'creditas','synthetic-port-a','create',NULL,NULL,
     batch_id,holder,'cgi',initial,now());
   ASSERT answer->>'result'='created';
+  ASSERT EXISTS (SELECT FROM public.bank_operation_audit
+    WHERE operation_id=(answer->>'operation')::uuid AND action='portfolio_import'
+      AND details @> '{"confirmed_admin":true}' AND NOT details ? 'confirmed_mfa');
   lead_id_result := (answer->>'lead')::uuid;
   cred := (answer->>'operation')::uuid;
   ASSERT (SELECT origin='Importação de proposta bancária existente' AND phone IS NULL AND status='novo_lead'
@@ -99,10 +102,11 @@ END $$;
 
 SET LOCAL ROLE authenticated;
 SELECT set_config('request.jwt.claims','{"sub":"ade00000-0000-4000-8000-000000000001","aal":"aal1","role":"authenticated"}',true);
-SELECT 1 / CASE WHEN NOT EXISTS (SELECT FROM public.notifications WHERE type='bank_operation_update') THEN 1 ELSE 0 END;
+SELECT 1 / CASE WHEN (SELECT count(*) FROM public.notifications WHERE type='bank_operation_update')=2 THEN 1 ELSE 0 END;
 SELECT 1 / CASE WHEN NOT has_function_privilege(current_user,
   'public.bank_import_proposal(uuid,text,text,text,uuid,text,uuid,jsonb,text,jsonb,timestamptz)','EXECUTE') THEN 1 ELSE 0 END;
-SELECT set_config('request.jwt.claims','{"sub":"ade00000-0000-4000-8000-000000000001","aal":"aal2","role":"authenticated"}',true);
-SELECT 1 / CASE WHEN (SELECT count(*) FROM public.notifications WHERE type='bank_operation_update')=2 THEN 1 ELSE 0 END;
+SELECT set_config('request.jwt.claims','{"sub":"ade00000-0000-4000-8000-000000000002","aal":"aal1","role":"authenticated"}',true);
+SELECT 1 / CASE WHEN NOT public.bank_integration_admin() THEN 1 ELSE 0 END;
+SELECT 1 / CASE WHEN NOT EXISTS (SELECT FROM public.notifications WHERE type='bank_operation_update') THEN 1 ELSE 0 END;
 
 ROLLBACK;
