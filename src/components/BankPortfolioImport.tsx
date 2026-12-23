@@ -626,9 +626,11 @@ export function BankPortfolioImport() {
                     ? "Importação interrompida após o lote em execução."
                     : "Processamento encerrado."}{" "}
                 {results.filter((r) => r.result === "created").length} leads criados ·{" "}
-                {results.filter((r) => r.result === "linked").length} propostas vinculadas a leads
-                existentes · {results.filter((r) => r.result === "already").length} operações já
-                vinculadas · {results.filter((r) => r.result === "failed").length} falhas
+                {results.filter((r) => r.result === "created" || r.result === "linked").length}{" "}
+                propostas vinculadas · {results.filter((r) => r.result === "linked").length}{" "}
+                propostas vinculadas a leads existentes ·{" "}
+                {results.filter((r) => r.result === "already").length} operações já vinculadas ·{" "}
+                {results.filter((r) => r.result === "failed").length} falhas
               </p>
               {pending && (
                 <Button

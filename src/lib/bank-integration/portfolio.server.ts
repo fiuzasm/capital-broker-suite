@@ -116,7 +116,17 @@ async function apply(actor: string, batch: string, accepted: Selection) {
   const revisions = await readObservations(accepted.institution, accepted.proposal, 0);
   if (revisions.at(-1)?.revision !== row.revision)
     throw new BankError(409, "O histórico mudou após a revisão. Atualize a seleção.");
-  const proposedProduct = leadProduct(null, row.proposal.operation_type);
+  const operationName = row.proposal.operation_type?.trim().toLowerCase() ?? "";
+  const exactPortalTypes: Record<string, string> = {
+    "imóvel em garantia": "cgi",
+    "empréstimo com garantia de imóvel": "cgi",
+    "veículo em garantia": "auto_equity",
+    "financiamento de imóvel": "real_estate_financing",
+    "financiamento até 50% ltv": "real_estate_financing",
+  };
+  const proposedProduct = leadProduct(null, operationName);
+  const crmProduct =
+    exactPortalTypes[operationName] ?? (proposedProduct && operationTypes[proposedProduct]) ?? null;
   return checked(
     await db.rpc("bank_import_proposal", {
       p_actor: actor,
@@ -126,7 +136,7 @@ async function apply(actor: string, batch: string, accepted: Selection) {
       p_lead: accepted.lead,
       p_reason: accepted.reason ?? null,
       p_batch: batch,
-      p_product: proposedProduct ? (operationTypes[proposedProduct] ?? null) : null,
+      p_product: crmProduct,
       p_holder: {
         name: row.proposal.customer.name,
         document: identity(row),
