@@ -18,7 +18,7 @@ export const proposalId = z
 export const product = z.string().regex(/^[A-Z0-9_]{1,32}$/);
 export const fieldValues = z
   .record(z.string().regex(/^[a-z][a-z0-9_]{0,63}$/), z.string().max(1500))
-  .refine((values) => Object.keys(values).length <= 50);
+  .refine((values) => Object.keys(values).length <= 96);
 
 export const proposal = z.object({
   platform: bank,
@@ -99,16 +99,35 @@ export const form = z.object({
   ),
   preview_available: z.boolean(),
   sfi_draft_available: z.boolean().optional(),
+  sfi_participant_draft_available: z.boolean().optional(),
   portal_limit: z.string(),
 });
 export const profile = z.object({
   client_id: engineId,
   folder: z.object({ status: z.string(), path: z.array(z.string()) }),
 });
+const participantModel = z.object({
+  institution: z.literal("cashme"),
+  operation: z.literal("REAL_ESTATE_FINANCING"),
+  participants: z.array(
+    z.object({
+      id: z.string(),
+      role: z.string(),
+      name: z.string(),
+      composes_income: z.boolean(),
+      spouse_of: z.string().nullish(),
+    }),
+  ),
+  property_owner_id: z.string().nullable(),
+  ownership_confirmed: z.boolean(),
+  unassigned_documents: z.array(z.string()).optional(),
+});
+
 export const review = z.object({
   revision: engineId,
   values: z.record(z.string(), z.string()),
   pending: z.record(z.string(), z.string()),
+  participant_model: participantModel.optional(),
 });
 
 export type BankOperation = {

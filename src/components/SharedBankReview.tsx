@@ -2,6 +2,7 @@ import { BankSubmissionDialog } from "./BankSubmissionDialog";
 import { useEffect, useRef, useState } from "react";
 import { AlertCircle, Check, ChevronDown, Cloud, Loader2, Monitor, Play } from "lucide-react";
 import { Input } from "./ui/input";
+import { Badge } from "./ui/badge";
 import { Skeleton } from "./ui/skeleton";
 import {
   fieldIssue,
@@ -17,6 +18,7 @@ import {
   bankValue,
   canonicalOption,
   sharedKey,
+  sellerDocumentValues,
   visibleFields,
   type Field,
   type Values,
@@ -196,7 +198,12 @@ export function SharedBankReview({
         bankCall<
           Pick<
             BankForm,
-            "checklist" | "fields" | "preview_available" | "sfi_draft_available" | "portal_limit"
+            | "checklist"
+            | "fields"
+            | "preview_available"
+            | "sfi_draft_available"
+            | "sfi_participant_draft_available"
+            | "portal_limit"
           >
         >({ action: "form", lead, institution: bank, product, sharedContext: true }, signal),
     })),
@@ -615,6 +622,32 @@ export function SharedBankReview({
                   />
                 </summary>
                 <div className="grid gap-4 border-t p-4 sm:grid-cols-2">
+                  {group === "Titularidade do imóvel — CashMe" &&
+                    common.cashme_ownership_structure &&
+                    common.cashme_ownership_structure !== "Único proprietário PF" && (
+                      <p
+                        className="col-span-full rounded-lg border border-amber-600/30 p-3 text-sm text-amber-800"
+                        role="alert"
+                      >
+                        Esta estrutura de titularidade exige revisão administrativa.
+                      </p>
+                    )}
+                  {group === "Vendedor e proprietário do imóvel — CashMe" &&
+                    common.cashme_client_is_owner === "Não" && (
+                      <div className="col-span-full rounded-lg bg-muted/40 p-3 text-sm">
+                        <Badge variant="outline">Vendedor</Badge>
+                        <p className="mt-2">
+                          O vendedor será o proprietário associado ao imóvel. Sua renda fica
+                          excluída da operação.
+                        </p>
+                      </div>
+                    )}
+                  {group === "Dados do cônjuge do vendedor" && (
+                    <div className="col-span-full rounded-lg bg-muted/40 p-3 text-sm">
+                      <Badge variant="outline">Anuente</Badge>
+                      <p className="mt-2">Vinculado ao vendedor, sem composição de renda.</p>
+                    </div>
+                  )}
                   {fields.map(([key, field]) => {
                     const errors = rows.flatMap((row) =>
                       row.fields
@@ -626,6 +659,14 @@ export function SharedBankReview({
                         .map(
                           (item) => banks[row.bank] + " · " + row.checked!.review.pending[item.key],
                         ),
+                    );
+                    const cashme = rows.find((row) => row.bank === "cashme");
+                    const matchedCandidates = sellerDocumentValues(
+                      key,
+                      common,
+                      cashme?.progressData?.prepared?.result?.profile as Parameters<
+                        typeof sellerDocumentValues
+                      >[2],
                     );
                     const localIssue = fieldIssue(field.type, common[key] ?? "");
                     if (localIssue) errors.unshift(localIssue);
@@ -640,7 +681,25 @@ export function SharedBankReview({
                             {banks[field.banks[0]]}
                           </small>
                         )}
-                        {field.choices.size ? (
+                        {isCashmeDocument(key) ? (
+                          <select
+                            className={inputClass}
+                            value={common[key] ?? ""}
+                            aria-invalid={errors.length > 0}
+                            onChange={(event) => {
+                              const value = event.target.value;
+                              setEdits((old) => ({ ...old, [key]: value }));
+                              if (value) setDocs((old) => [...new Set([...old, value])]);
+                            }}
+                          >
+                            <option value="">Sem arquivo confirmado</option>
+                            {[...documents].map(([id, name]) => (
+                              <option key={id} value={id}>
+                                {name}
+                              </option>
+                            ))}
+                          </select>
+                        ) : field.choices.size ? (
                           <select
                             className={inputClass + " min-h-9"}
                             value={common[key] ?? ""}
@@ -672,6 +731,18 @@ export function SharedBankReview({
                             }
                           />
                         )}
+                        {matchedCandidates.map((value) => (
+                          <Button
+                            key={value}
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            className="mt-1 h-auto max-w-full whitespace-normal text-left"
+                            onClick={() => setEdits((previous) => ({ ...previous, [key]: value }))}
+                          >
+                            Confirmar dado do documento · {fieldText(field.type, value)}
+                          </Button>
+                        ))}
                         {errors.map((error) => (
                           <small className="block text-destructive" key={error}>
                             {error}
@@ -871,6 +942,12 @@ export function SharedBankReview({
                     {value.replaceAll("_", " ")}
                   </p>
                 ))}
+              {r.bank === "cashme" && r.product === "REAL_ESTATE_FINANCING" && (
+                <CashmeParticipants
+                  values={r.checked?.review.values ?? r.values}
+                  model={r.checked?.review.participant_model}
+                />
+              )}
               <details>
                 <summary>Conferir dados da instituição</summary>
                 <dl>
@@ -933,6 +1010,9 @@ export function SharedBankReview({
                 !busy &&
                 !r.error &&
                 !!submission?.available &&
+                (r.bank !== "cashme" ||
+                  (r.values.cashme_client_is_owner === "Sim" &&
+                    sourceResult?.reviewed_property_owner === "buyer")) &&
                 !submission.job &&
                 !!r.checked &&
                 !Object.keys(r.checked.review.pending).length &&
@@ -948,6 +1028,14 @@ export function SharedBankReview({
                     </p>
                   )}
                   <ExecutionStatus preview={preview} fields={r.fields} />
+                  {r.bank === "cashme" &&
+                    preview?.status === "completed" &&
+                    preview.result?.preview_scope === "simulation" && (
+                      <p className="text-sm text-muted-foreground">
+                        Simulador conferido. A titularidade do imóvel ainda depende da conferência
+                        no rascunho.
+                      </p>
+                    )}
                   {preview && ["queued", "running"].includes(preview.status) && (
                     <LiveView
                       lead={lead}
@@ -998,11 +1086,15 @@ export function SharedBankReview({
                     )}
                   {!submission?.job && !canSubmit && (
                     <p className="text-xs text-muted-foreground">
-                      {submission?.available
-                        ? r.bank === "cashme"
-                          ? "Conclua o rascunho vinculado à revisão."
-                          : "Conclua a prévia da revisão vigente."
-                        : "Envio final indisponível para esta modalidade."}
+                      {r.bank === "cashme" &&
+                      r.product === "REAL_ESTATE_FINANCING" &&
+                      r.values.cashme_client_is_owner !== "Sim"
+                        ? "Envio final bloqueado para aquisição com vendedor ou titularidade pendente."
+                        : submission?.available
+                          ? r.bank === "cashme"
+                            ? "Conclua o rascunho vinculado à revisão."
+                            : "Conclua a prévia da revisão vigente."
+                          : "Envio final indisponível para esta modalidade."}
                     </p>
                   )}
                   {submission?.job && (
@@ -1053,7 +1145,9 @@ export function SharedBankReview({
                           busy ||
                           !r.checked ||
                           !!Object.keys(r.checked.review.pending).length ||
-                          !!r.progressData?.draft
+                          !!r.progressData?.draft ||
+                          (r.values.cashme_client_is_owner === "Não" &&
+                            !r.schema.sfi_participant_draft_available)
                         }
                         onClick={() => {
                           if (
@@ -1066,10 +1160,24 @@ export function SharedBankReview({
                       >
                         Criar rascunho na CashMe
                       </Button>
-                      <p>
-                        O rascunho pode receber RG e comprovante de residência em PDF selecionados
-                        na revisão.
-                      </p>
+                      {r.values.cashme_client_is_owner === "Não" &&
+                      !r.schema.sfi_participant_draft_available ? (
+                        <p role="status" className="text-sm text-amber-700">
+                          Gravação de vendedor, anuente e proprietário aguardando homologação no
+                          portal CashMe.
+                        </p>
+                      ) : (
+                        <p>
+                          O rascunho pode receber RG e comprovante de residência do comprador em
+                          PDF.
+                        </p>
+                      )}
+                      {r.values.cashme_client_is_owner === "Não" && (
+                        <p className="text-sm">
+                          A prévia do simulador não confirma a titularidade. Confira o resultado da
+                          gravação do rascunho.
+                        </p>
+                      )}
                       {r.progressData?.draft && (
                         <>
                           <p role="status">
@@ -1082,6 +1190,13 @@ export function SharedBankReview({
                                 {r.progressData.draft.result.attached_roles.length}.
                               </p>
                             )}
+                          {r.progressData.draft.result?.property_owner_verified === true && (
+                            <div className="rounded-lg border p-3 text-sm" role="status">
+                              <Check className="mr-1 inline size-4 text-emerald-700" /> Vendedor
+                              confirmado como proprietário no portal. Papéis e composição de renda
+                              conferidos.
+                            </div>
+                          )}
                           {r.progressData.draft.error && (
                             <p role="alert">{r.progressData.draft.error}</p>
                           )}
@@ -1121,7 +1236,101 @@ export function SharedBankReview({
   );
 }
 
+function isCashmeDocument(key: string) {
+  return key.startsWith("cashme_") && key.endsWith("_doc");
+}
+
+function CashmeParticipants({
+  values,
+  model,
+}: {
+  values: Values;
+  model?: z.infer<typeof review>["participant_model"];
+}) {
+  const third = values.cashme_client_is_owner === "Não";
+  const consent = values.cashme_seller_consent_required === "Sim";
+  const confirmedOwner =
+    values.cashme_owner_confirmed === "Sim" &&
+    values.cashme_ownership_structure === "Único proprietário PF";
+  const owner =
+    confirmedOwner &&
+    (!model || model.property_owner_id) &&
+    (third
+      ? values.cashme_seller_name
+      : values.cashme_client_is_owner === "Sim"
+        ? values.name
+        : "");
+  const expected = [
+    { id: "buyer", name: values.name, role: "Comprador", composes_income: true },
+    ...(["Casado", "União estável"].includes(values.marital_status)
+      ? [
+          {
+            id: "buyer_spouse",
+            name: values.spouse_name,
+            role: "Cônjuge do comprador",
+            composes_income: values.spouse_composes_income === "Sim",
+          },
+        ]
+      : []),
+    ...(third
+      ? [
+          {
+            id: "seller",
+            name: values.cashme_seller_name,
+            role: "Vendedor",
+            composes_income: false,
+          },
+        ]
+      : []),
+    ...(third && consent
+      ? [
+          {
+            id: "seller_spouse",
+            name: values.cashme_seller_spouse_name,
+            role: "Anuente",
+            composes_income: false,
+          },
+        ]
+      : []),
+  ];
+  const people = expected.map(
+    (person) => model?.participants.find((confirmed) => confirmed.id === person.id) ?? person,
+  );
+  return (
+    <div className="space-y-2 rounded-lg border p-3 text-sm">
+      <h4 className="font-medium">Participantes e titularidade</h4>
+      {people.map((person) => (
+        <div key={person.id} className="flex flex-wrap items-center gap-2">
+          <Badge variant="outline">{person.role}</Badge>
+          <span>{person.name || "Pendente"}</span>
+          <small className="text-muted-foreground">
+            {person.composes_income ? "Compõe renda" : "Sem composição de renda"}
+          </small>
+        </div>
+      ))}
+      <p>
+        <strong>Proprietário do imóvel</strong> {owner || "Pendente de confirmação"}
+      </p>
+      {third && consent && <p>O anuente está vinculado ao vendedor.</p>}
+      {model?.unassigned_documents?.length ? (
+        <p className="text-muted-foreground">
+          {model.unassigned_documents.length} arquivo(s) sem destino indicado na CashMe. Permanecem
+          na pasta Nextcloud.
+        </p>
+      ) : null}
+    </div>
+  );
+}
+
 function groupFor(field: Field, key: string) {
+  if (key.startsWith("cashme_seller_spouse_")) return "Dados do cônjuge do vendedor";
+  if (key.startsWith("cashme_seller_") || key === "cashme_ownership_doc")
+    return "Vendedor e proprietário do imóvel — CashMe";
+  if (key.startsWith("cashme_buyer_")) return "Documentos do comprador — CashMe";
+  if (
+    ["cashme_client_is_owner", "cashme_ownership_structure", "cashme_owner_confirmed"].includes(key)
+  )
+    return "Titularidade do imóvel — CashMe";
   if (key === "marital_status" || key === "marriage_regime" || key.startsWith("spouse_"))
     return "Estado civil e cônjuge";
   if (key.startsWith("residential_") || ["email", "phone"].includes(key))

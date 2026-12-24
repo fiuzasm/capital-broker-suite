@@ -8,7 +8,7 @@ if (!directory) throw new Error("Informe o diretório temporário de saída.");
 const fixture = `
 const ops = new Map();
 let linkedFolder = location.hash === "#documents-existing" ? "pasta-existente" : location.hash.startsWith("#documents") ? null : "cliente-sintetico";
-const product = location.hash === "#auto" ? "AUTO_EQUITY" : ["#sfi","#retry","#submission-ready"].includes(location.hash) ? "REAL_ESTATE_FINANCING" : "HOME_EQUITY";
+const product = location.hash === "#auto" ? "AUTO_EQUITY" : ["#sfi","#seller","#retry","#submission-ready"].includes(location.hash) ? "REAL_ESTATE_FINANCING" : "HOME_EQUITY";
 const requests = window.bankRequests = [];
 if(["#outcomes","#submission-ready"].includes(location.hash)){
  for(const bank of ["creditas","cashme","galleria"])ops.set(bank,{institution:bank,product,preparation_id:bank,preview_id:bank,mode:"automatic"});
@@ -27,7 +27,16 @@ export async function bankCall(input){
  requests.push({action,bank});
  const op=ops.get(bank);
  const sfi=bank==="cashme" && product==="REAL_ESTATE_FINANCING";
- const fields=sfi?[field("credit_amount","Crédito desejado","credit_amount"),field("property_value","Valor do imóvel","property_value")]:[field(bank+"_cpf","CPF","cpf"),field(bank+"_civil","Estado civil","marital_status",bank==="galleria"?{"Casado(a)":"Casado"}:{Casado:"Casado"})];
+ const fields=sfi?[field("credit_amount","Crédito desejado","credit_amount"),field("property_value","Valor do imóvel","property_value"),
+   field("cashme_client_is_owner","O cliente já é o proprietário do imóvel?","cashme_client_is_owner",{Sim:"Sim","Não":"Não"}),
+   field("cashme_owner_confirmed","Titularidade confirmada na documentação do imóvel?","cashme_owner_confirmed",{Sim:"Sim","Não":"Não"}),
+   field("cashme_ownership_structure","Estrutura da titularidade","cashme_ownership_structure",{"Único proprietário PF":"Único proprietário PF","Múltiplos proprietários":"Múltiplos proprietários"}),
+   {...field("cashme_seller_name","Nome completo do vendedor","cashme_seller_name"),when:["cashme_client_is_owner","Não"]},
+   {...field("cashme_seller_cpf","CPF do vendedor","cashme_seller_cpf"),type:"cpf",when:["cashme_client_is_owner","Não"]},
+   {...field("cashme_seller_marital_status","Estado civil do vendedor","cashme_seller_marital_status",{Casado:"Casado",Solteiro:"Solteiro"}),when:["cashme_client_is_owner","Não"]},
+   {...field("cashme_seller_consent_required","A CashMe confirmou a necessidade de anuência?","cashme_seller_consent_required",{Sim:"Sim","Não":"Não",Pendente:"Pendente"}),when:["cashme_seller_marital_status","Casado"]},
+   {...field("cashme_seller_spouse_name","Nome completo do cônjuge do vendedor","cashme_seller_spouse_name"),when:["cashme_seller_consent_required","Sim"]},
+   {...field("cashme_seller_spouse_cpf","CPF do cônjuge do vendedor","cashme_seller_spouse_cpf"),type:"cpf",when:["cashme_seller_consent_required","Sim"]}]:[field(bank+"_cpf","CPF","cpf"),field(bank+"_civil","Estado civil","marital_status",bank==="galleria"?{"Casado(a)":"Casado"}:{Casado:"Casado"})];
  if(bank==="galleria")fields.push(field("galleria_responsible","Responsável","galleria_responsible"),field("galleria_property_area","Área construída","property_area"));
  switch(action){
  case "portfolioStart":
@@ -51,16 +60,18 @@ export async function bankCall(input){
  case "folderSearch":if(location.hash==="#documents-offline")throw new Error("Nextcloud indisponível.");return [{id:"pasta-existente",name:"Cliente Sintético",path:"Crédito/Cliente Sintético"}];
  case "folderSelect":if(!input.confirmed || input.client!=="pasta-existente")throw new Error("Confirmação obrigatória.");linkedFolder=input.client;return {};
  case "folderCreate":linkedFolder="pasta-existente";return {reused_folder:true};
- case "formContext":return {defaults:{cpf:"00000000000",marital_status:"Casado",property_value:"500000",credit_amount:"200000",property_area:"120.50"},documents:[]};
+ case "formContext":return {defaults:{cpf:"00000000000",marital_status:"Casado",property_value:"500000",credit_amount:"200000",property_area:"120.50",cashme_client_is_owner:location.hash==="#seller"?"Não":"Sim",
+ cashme_owner_confirmed:"Sim",cashme_ownership_structure:"Único proprietário PF",cashme_seller_name:"Vendedor Sintético",cashme_seller_cpf:"11144477735",
+ cashme_seller_marital_status:"Casado",cashme_seller_consent_required:"Sim",cashme_seller_spouse_name:"Anuente Sintético",cashme_seller_spouse_cpf:"12345678909"},documents:[]};
  case "catalog":return ["creditas","cashme","galleria"].map(id=>({id,products:id==="creditas"?["HOME_EQUITY","AUTO_EQUITY","REAL_ESTATE_FINANCING"]:id==="galleria"?["HOME_EQUITY","GALLERIA_FINANCING_50_LTV"]:["HOME_EQUITY","REAL_ESTATE_FINANCING"]}));
  case "details":return {items:[],total:0};
- case "form":return {fields,documents:[],checklist:{items:[]},defaults:sfi?{property_value:"500000",credit_amount:"200000"}:{cpf:"00000000000"},preview_available:true,sfi_draft_available:sfi,portal_limit:"Prévia de teste"};
+ case "form":return {fields,documents:[],checklist:{items:[]},defaults:sfi?{property_value:"500000",credit_amount:"200000"}:{cpf:"00000000000"},preview_available:true,sfi_draft_available:sfi,sfi_participant_draft_available:false,portal_limit:"Prévia de teste"};
  case "saveReview":return {revision:input.revision+1};
  case "prepare":{const item=op?.preparation_id===bank ? op : {institution:bank,product,preparation_id:bank,mode:"automatic"};ops.set(bank,item);return {...item,preparation:{job_id:bank,status:"completed",result:{}}};}
  case "progress":if(location.hash==="#submission-ready"){
  return {prepared:{job_id:bank,status:"completed",result:{}},
   preview:{job_id:bank,status:"completed",result:{revision:"teste-analise-"+bank,preview_mode:"official_portal",portal_steps:bank==="galleria"?["Revisão final"]:["/home-financing/lead/step-final"]}},
-  draft:bank==="cashme"?{job_id:"rascunho-sintetico",status:"completed",result:{product:"ACQUISITION_SFI",draft_id:"rascunho-sintetico"}}:null,
+  draft:bank==="cashme"?{job_id:"rascunho-sintetico",status:"completed",result:{product:"ACQUISITION_SFI",draft_id:"rascunho-sintetico",reviewed_property_owner:"buyer"}}:null,
   submission:{available:true,job:null}};
  }
  if(location.hash==="#outcomes"){
@@ -72,7 +83,7 @@ export async function bankCall(input){
  return {prepared:{job_id:bank,status:"completed",result:{}},draft:null,preview:{job_id:bank,...data[bank]}};
  }
  return {prepared:{job_id:bank,status:"completed",result:{}},draft:op.draft?{...op.draft,progress:{browser_phase:op.draft_phase}}:null,preview:op.preview_id==="legacy"?{status:"completed",result:{revision:"teste-analise-galleria",preview_mode:"isolated_fixture"}}:op.preview_id?op.preview_error?{status:"failed",error:op.preview_error}: {job_id:op.preview_id,status:"running",created_at:new Date(Date.now()-12000).toISOString(),updated_at:new Date().toISOString(),progress:{browser_phase:"authenticating"}}:null};
- case "validate":return {values:input.values,revision:"teste-"+input.eligibility,pending:Object.fromEntries(fields.filter(f=>f.required&&!input.values[f.key]).map(f=>[f.key,"obrigatorio"]))};
+ case "validate":return {values:input.values,revision:"teste-"+input.eligibility,pending:Object.fromEntries(fields.filter(f=>f.required&&(!f.when||input.values[f.when[0]]===f.when[1])&&!input.values[f.key]).map(f=>[f.key,"obrigatorio"]))};
  case "ltv":return {analysis_id:"analise-"+bank,results:{[bank]:{status:"within_limit",current_ltv:"0.5"}}};
  case "cashmeDraft":if(!sfi || !input.saveDraft || input.revision!=="teste-"+input.eligibility)throw new Error("Sem autorização.");op.draft_phase="authenticating";op.draft={job_id:"rascunho-sintetico",status:"running"};setTimeout(()=>op.draft_phase="filling",4000);return op.draft;
  case "preview":if(input.revision!=="teste-"+input.eligibility || (product!=="AUTO_EQUITY" && !input.eligibility))throw new Error("A revisão mudou.");op.preview_id=bank;return {};

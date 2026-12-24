@@ -45,6 +45,19 @@ export function leadDefaults(lead: Record<string, unknown>) {
     profession: lead.professional_situation,
     credit_amount: lead.desired_credit,
     property_value: lead.property_value,
+    cashme_client_is_owner:
+      property.client_is_owner === true
+        ? "Sim"
+        : property.client_is_owner === false
+          ? "Não"
+          : undefined,
+    cashme_ownership_structure: property.ownership_structure,
+    cashme_owner_confirmed:
+      property.ownership_confirmed === true
+        ? "Sim"
+        : property.ownership_confirmed === false
+          ? "Não"
+          : undefined,
     property_zip: lead.property_cep,
     property_address: lead.property_street,
     property_number: hasNumber ? number : undefined,

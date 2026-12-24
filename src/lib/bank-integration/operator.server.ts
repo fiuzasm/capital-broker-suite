@@ -559,6 +559,9 @@ export async function bankOperator(request: Request) {
             "Envio indisponível ou já registrado. Consulte o acompanhamento.",
           );
         if (op.institution === "cashme") {
+          const draft = await engine("/proposals/cashme/drafts/" + input.source, job);
+          if (draft.result?.reviewed_property_owner !== "buyer")
+            throw new BankError(409, "Envio SFI bloqueado para vendedor ou titularidade pendente.");
           const saved = checked(
             await db
               .from("bank_operation_audit")
